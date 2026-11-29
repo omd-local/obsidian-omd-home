@@ -35,7 +35,7 @@ capture and experimental answer-verification prototypes are outside this release
 
 - [ ] OMD Home loads with OMD, Python, Ollama, and EventKit absent; unrelated modules remain usable.
 - [ ] First-use OMD setup checks documented common CLI locations automatically; a manual executable is available only under **Advanced OMD paths**.
-- [ ] Missing OMD exposes Copy install steps, the official CLI install guide, and Check again in Settings and Needs attention without executing a shell, installer, package manager, or privilege prompt.
+- [ ] Missing OMD in Needs attention exposes Download OMD engine; its window checks Homebrew, links to its official installer when absent, copies the OMD install command and checks readiness before enabling Capture URL or file. Settings retains its independent install-guide and retry actions. Neither path executes a shell, installer, package manager or privilege prompt.
 - [ ] Automatic discovery can skip a missing or outdated earlier candidate and retain the compatible resolved executable for capture, Vault Q&A, and enrichment.
 - [ ] Home, Inbox, Markdown events, capture entry points, tags, drag/push layout, visible resizing, standard-size reset, light/dark themes, narrow windows, and keyboard focus work.
 - [ ] Recent-note titles and paths share one left edge; an expanded omnibox result reflows the grid and never overlays another widget.

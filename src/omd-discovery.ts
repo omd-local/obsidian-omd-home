@@ -27,6 +27,22 @@ export interface OmdInstallInstructions {
 }
 
 export type OmdCapabilityProbe = (executable: string) => Promise<unknown>;
+
+export async function findHomebrew(
+  run: (executable: string, args: string[], options: SpawnOptions) => Promise<SpawnResult>,
+): Promise<string | null> {
+  for (const executable of ["/opt/homebrew/bin/brew", "/usr/local/bin/brew", "brew"]) {
+    try {
+      const result = await run(executable, ["--version"], {
+        timeoutMs: 2_000, maxStdoutChars: 4_096, maxStderrChars: 4_096,
+      });
+      if (result.code === 0 && /^Homebrew \d/mu.test(result.stdout)) return executable;
+    } catch {
+      // GUI apps may not inherit Terminal's PATH; try each standard prefix.
+    }
+  }
+  return null;
+}
 export type OmdExecutableResolver = (candidate: string) => Promise<string>;
 export type OmdExecutableLocator = (
   command: string,

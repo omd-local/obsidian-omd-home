@@ -46,11 +46,12 @@ test("default dashboard uses coherent rows without the redundant Continue widget
     .sort((a, b) => a.x - b.x)
     .map((item) => ({ x: item.x, w: item.w, h: item.h }));
 
-  assert.deepEqual(rowAt(2), [
+  assert.deepEqual(DEFAULT_LAYOUT[0], { id: "attention", x: 0, y: 0, w: 12, h: 4 });
+  assert.deepEqual(rowAt(6), [
     { x: 0, w: 6, h: 8 },
     { x: 6, w: 6, h: 8 },
   ]);
-  assert.deepEqual(rowAt(14), [
+  assert.deepEqual(rowAt(18), [
     { x: 0, w: 6, h: 5 },
     { x: 6, w: 3, h: 5 },
     { x: 9, w: 3, h: 5 },
@@ -58,6 +59,23 @@ test("default dashboard uses coherent rows without the redundant Continue widget
   assert.equal(DEFAULT_LAYOUT.some((item) => item.id === "continue"), false);
   assert.equal(DEFAULT_LAYOUT.some((item) => item.id === "upcoming"), false);
   assert.equal(DEFAULT_LAYOUT.some((item) => item.id === "pinned"), false);
+});
+
+test("the former Home default moves Needs attention above Capture and preserves hidden choices", () => {
+  const previous = [
+    { id: "omnibox" as const, x: 0, y: 0, w: 12, h: 2 },
+    { id: "today" as const, x: 0, y: 2, w: 6, h: 8 },
+    { id: "inbox" as const, x: 6, y: 2, w: 6, h: 8 },
+    { id: "processing" as const, x: 0, y: 10, w: 6, h: 4 },
+    { id: "attention" as const, x: 6, y: 10, w: 6, h: 4, hidden: true },
+    { id: "recent" as const, x: 0, y: 14, w: 6, h: 5 },
+    { id: "tags" as const, x: 6, y: 14, w: 3, h: 5 },
+    { id: "status" as const, x: 9, y: 14, w: 3, h: 5 },
+  ];
+  assert.deepEqual(migrateLegacyLayout(previous), DEFAULT_LAYOUT.map((item) => ({ ...item, hidden: item.id === "attention" })));
+  const customized = previous.map((item) => ({ ...item }));
+  customized[1]!.h = 7;
+  assert.equal(migrateLegacyLayout(customized).find((item) => item.id === "today")?.h, 7);
 });
 
 test("normalization retires the standalone Upcoming and Pinned panels", () => {

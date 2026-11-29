@@ -5,6 +5,17 @@ export const MIN_WIDGET_WIDTH = 3;
 export const MIN_WIDGET_HEIGHT = 2;
 
 export const DEFAULT_LAYOUT: WidgetPlacement[] = [
+  { id: "attention", x: 0, y: 0, w: 12, h: 4 },
+  { id: "omnibox", x: 0, y: 4, w: 12, h: 2 },
+  { id: "today", x: 0, y: 6, w: 6, h: 8 },
+  { id: "inbox", x: 6, y: 6, w: 6, h: 8 },
+  { id: "processing", x: 0, y: 14, w: 12, h: 4 },
+  { id: "recent", x: 0, y: 18, w: 6, h: 5 },
+  { id: "tags", x: 6, y: 18, w: 3, h: 5 },
+  { id: "status", x: 9, y: 18, w: 3, h: 5 },
+];
+
+const PREVIOUS_HOME_LAYOUT: WidgetPlacement[] = [
   { id: "omnibox", x: 0, y: 0, w: 12, h: 2 },
   { id: "today", x: 0, y: 2, w: 6, h: 8 },
   { id: "inbox", x: 6, y: 2, w: 6, h: 8 },
@@ -60,7 +71,7 @@ const ACTIVE_WIDGET_IDS = new Set(DEFAULT_LAYOUT.map((placement) => placement.id
 
 export function migrateLegacyLayout(layout: WidgetPlacement[]): WidgetPlacement[] {
   const normalized = normalizeLayout(layout);
-  const matchesKnownDefault = [LEGACY_DEFAULT_LAYOUT, PREVIOUS_DEFAULT_LAYOUT, SPLIT_DASHBOARD_DEFAULT_LAYOUT]
+  const matchesKnownDefault = [LEGACY_DEFAULT_LAYOUT, PREVIOUS_DEFAULT_LAYOUT, SPLIT_DASHBOARD_DEFAULT_LAYOUT, PREVIOUS_HOME_LAYOUT]
     .some((knownDefault) => knownDefault
       .filter((fallback) => ACTIVE_WIDGET_IDS.has(fallback.id))
       .every((fallback) => {

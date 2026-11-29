@@ -1,20 +1,27 @@
 export const FIRST_USE_GUIDE_PATH = "OMD Home/Welcome to OMD Home.md";
 
-export const FIRST_USE_GUIDE_TEXT = `# Welcome to OMD Home
+const MAC_SETUP_GUIDE = "https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.en.md";
 
-Your plugin is ready to use. Image text recognition defaults to English, and audio transcription detects the spoken language automatically. If your images contain text in another language, or you prefer a fixed language for transcription, you can change either setting below.
-
-[Open language settings](obsidian://omd-home-language-settings)
+// Obsidian displays the filename as an inline title above this note.
+export const FIRST_USE_GUIDE_TEXT = `Set up the local OMD converter to save webpages and files as Markdown notes in this vault.
 
 ## Before you begin
 
-- **OMD converter:** Capture needs a separate local OMD CLI installation. On macOS, follow the [CLI installation guide](https://github.com/omd-local/markdown-everything#quick-start), install it outside Obsidian, then open OMD Home settings and choose **Check again**. Homebrew may require current Command Line Tools. The plugin does not install the backend for you.
-- **Local AI:** Note formatting, summaries, links, and tags use the optional local writing model you choose. Installing Ollama does not download a model; settings provide a model install command and **Check setup** to verify it afterward.
-- **Cloud answers:** Cloud providers are opt-in. OMD Home previews the exact selected excerpts and asks before every request.
-- **Social capture:** Douyin and Xiaohongshu / Rednote cookies are optional local file paths for posts that need signed-in access.
-- **Calendar:** Apple Calendar integration is optional and available on macOS when its helper is installed.
+1. **Check the converter.** [Open OMD settings](obsidian://omd-home-settings) → **Capture and processing** → **Detect OMD** (or **Check again**). If you see **OMD ready**, skip to step 3.
 
-You can close this note and use Home and your existing notes now. Start capturing after the OMD converter is ready; configure AI only when you want to use it.
+2. **Install OMD if needed.** On macOS, follow the [Mac backend setup](${MAC_SETUP_GUIDE}#install-backend): install Homebrew if needed, then run \`brew install omd-local/omd/omd\` in Terminal. On other desktop systems, follow the [CLI quick start](https://github.com/omd-local/markdown-everything#quick-start). Already installed? Run \`omd --version\` in your terminal to check it. Once it prints a version, return to [OMD settings](obsidian://omd-home-settings) and select **Check again**. Continue when it shows **OMD ready**. If installation reports a Command Line Tools error, follow the Mac guide's troubleshooting before continuing.
+
+3. **Capture a webpage.** Close Settings. Open the command palette (**⌘P** on Mac; **Ctrl+P** on Windows/Linux) and run **OMD Home: Capture URL or file**. Paste \`https://example.com/\` into **URL, share text, or file path**. Turn off **Polish Markdown** and **Review links and tags**, then select **Capture**.
+
+4. **Open your saved note.** Run **OMD Home: Open home** from the command palette, then open the new note in **OMD Inbox**. Check its text and source link. The Markdown file is saved under \`Sources/<source type>/\` in this vault. If capture fails, read **Needs attention** at the top of Home, fix the reported issue, and select **Retry capture**.
+
+## Optional — after your first capture
+
+- **Audio transcription:** Turn recordings into text. Follow [Apple Silicon transcription setup](${MAC_SETUP_GUIDE}#7-optional-local-transcription-on-apple-silicon) to install ffmpeg, Whisper and a model; use the [CLI guide](https://github.com/omd-local/markdown-everything#quick-start) for other systems.
+- **Local AI:** Add formatting and answers from your notes. Follow [local AI setup](${MAC_SETUP_GUIDE}#8-optional-local-ai-formatting-and-semantic-search) to install Ollama and a model, then return to **AI answers → Check setup**. [Cloud answers](${MAC_SETUP_GUIDE}#9-optional-cloud-answers) have separate, opt-in setup.
+- **Calendar:** Create Markdown events without extra setup. To sync Apple Calendar on macOS 14+, follow [Calendar helper setup](${MAC_SETUP_GUIDE}#11-optional-apple-calendar).
+
+Image text recognition defaults to English; audio transcription detects the spoken language automatically. [Open language settings](obsidian://omd-home-language-settings) to change these defaults.
 `;
 
 export function shouldShowFirstUseGuide(stored: unknown): boolean {

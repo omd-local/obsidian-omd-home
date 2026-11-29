@@ -51,8 +51,11 @@ see [GitHub's instructions](https://docs.github.com/en/actions/how-tos/manage-wo
 - Missing selected local answer/writing/embedding models show an exact, validated
   Ollama command, a copy action and a fresh **Check setup** path. Copying does not
   install, select or change the provider/model.
-- Missing OMD offers **Copy install steps**, **Install guide** and **Check again**.
-  The plugin never runs Homebrew, pip, an installer or a privilege prompt.
+- Missing OMD in **Needs attention** offers **Download OMD engine**. Its window
+  checks Homebrew, links to the official Homebrew installer when needed, and
+  offers **Copy install command → Terminal → Check again**. A successful OMD
+  check enables **Capture URL or file**. The plugin never runs Homebrew, pip,
+  an installer or a privilege prompt.
 - Common CLI discovery and explicit executable/Python overrides remain available.
   The resolved executable's capability contract determines readiness.
 - OCR/languages, transcription, local AI and the Calendar helper remain optional
@@ -66,7 +69,10 @@ Login are not needed.
 
 1. Back up an existing vault; preferably create a test vault. Install the three
    plugin files from one matching run. Confirm Home opens without OMD and shows
-   copyable CLI steps, a working install guide and a retry action.
+   a welcome note with one inline title and a working settings shortcut.
+   **Needs attention** appears first; **Download OMD engine** opens Homebrew
+   detection, the official Homebrew installer link when missing, a copyable
+   OMD install command, and **Check again**. Copying must not start installation.
 2. Install/connect the public b5 CLI outside Obsidian. Record `omd --version`,
    `omd doctor` and `omd capabilities --json` using the exact executable resolved
    by Home. Under **Capture and processing**, choose **Check again**.

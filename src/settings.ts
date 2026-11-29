@@ -676,6 +676,12 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     target?.querySelector<HTMLElement>("select, input, button")?.focus();
   }
 
+  showCaptureSettings(): void {
+    const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-omd-status");
+    target?.scrollIntoView({ block: "center" });
+    target?.querySelector<HTMLButtonElement>("button:enabled")?.focus({ preventScroll: true });
+  }
+
   showRecognitionSettings(): void {
     this.recognitionDefaultsExpanded = true;
     this.display();

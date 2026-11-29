@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   discoverOmdExecutable,
+  findHomebrew,
   isAutomaticOmdExecutable,
   omdExecutableCandidates,
   omdInstallInstructions,
@@ -14,6 +15,23 @@ const macEnvironment = {
   homeDirectory: "/Users/example",
   condaPrefix: "/Users/example/active-conda",
 };
+
+test("Homebrew detection supports Apple Silicon, Intel and Terminal PATH without installing anything", async () => {
+  for (const available of ["/opt/homebrew/bin/brew", "/usr/local/bin/brew", "brew"]) {
+    const attempts: string[] = [];
+    const result = await findHomebrew(async (executable, args, options) => {
+      attempts.push(executable);
+      assert.deepEqual(args, ["--version"]);
+      assert.equal(options.timeoutMs, 2_000);
+      if (executable !== available) throw new Error("unavailable");
+      return { code: 0, stdout: "Homebrew 5.0.0", stderr: "" };
+    });
+    assert.equal(result, available);
+    assert.equal(attempts.at(-1), available);
+  }
+  assert.equal(await findHomebrew(async () => ({ code: 1, stdout: "", stderr: "failed" })), null);
+  assert.equal(await findHomebrew(async () => ({ code: 0, stdout: "different program", stderr: "" })), null);
+});
 
 test("automatic OMD discovery includes PATH, environment, package manager, and user locations", () => {
   const candidates = omdExecutableCandidates("omd", macEnvironment);

@@ -2,8 +2,9 @@
 
 > **2026-11-29 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
 > Home 从 PR 构建产物安装；后端继续用现有 Homebrew／源码 Python 环境路线，Engine PR #16
-> 仅更新安装连接文档，没有 app／PKG／引擎构建产物。缺少 OMD 时验证 **Copy install steps →
-> Terminal 外部安装 → Check again**。CLT 过旧或 Tahoe 错误按“安装未完成”记录，不计为 PASS。
+> 仅更新安装连接文档，没有 app／PKG／引擎构建产物。缺少 OMD 时验证 **Download OMD engine →
+> Homebrew 检测 → Copy install command → Terminal 外部安装 → Check again**。
+> CLT 过旧或 Tahoe 错误按“安装未完成”记录，不计为 PASS。
 > 插件发布保留完整 npm audit 与第三方 notices 检查；不要求 Apple Developer 会员、签名公证或独立引擎包验收。
 > Qwen／bge 模型继续 **Copy install command → Terminal → Check setup**，embedding 再点 **Test semantic search**。
 
@@ -1469,7 +1470,14 @@ omd doctor
 6. 点击 **Use automatic**；确认 override 视觉上恢复为空，并重新找到原来的兼容 OMD。
 
 如需验证真正的 **OMD not installed** 状态，只能在没有任何 OMD 的干净测试账户/虚拟机中进行；
-不要为了这个 case 删除日常使用的安装。该状态也必须提供 Copy、Install guide 和 Check again。
+   不要为了这个 case 删除日常使用的安装。Settings 保留 Copy、Install guide 和 Check again；
+   Home 的 **Needs attention** 则只提供 **Download OMD engine**（错误 override 另有 **Use automatic**）。
+
+7. 在 Home 点 **Download OMD engine**。确认窗口检测 Homebrew；未安装时提供
+   **Open Homebrew website**，完成官方安装后用 **Check Homebrew** 重试。检测到 Homebrew
+   后可点 **Copy install command**，内容为 `brew install omd-local/omd/omd`，仅复制，不执行。
+   在错误 override 仍保留时点 **Check again** 不得误报成功；恢复兼容 OMD 后重试，应显示
+   **OMD ready**，按钮变为 **Capture URL or file** 并可打开 Capture。
 
 #### C. 旧版候选
 
@@ -1486,11 +1494,10 @@ omd doctor
 
 1. 在 Home 右上角打开 widget/layout 菜单，选择重置布局。
 2. 确认默认布局：
-   - Today 与 OMD Inbox 是两列一行。
-   - Current task 与 Needs attention 是两列一行。
-   - Recent notes 与 Upcoming 是两列一行。
-   - Pinned、Vault tags、System 是三列一行。
-   - 默认没有 Continue widget。
+   - Needs attention 在最上方，占整行；其下是占整行的 Omnibox。
+   - Today 与 OMD Inbox 是两列一行；Current task 随后占整行。
+   - Recent notes、Vault tags、System 同行，宽度为 6／3／3 列。
+   - 已知旧默认布局会迁移并保留隐藏选项；自定义布局不被强制重排。
 3. 使用已经预装在 `Manual Test Notes/` 的 5 篇 Markdown fixtures，观察 Recent notes：
    - `A.md`：最短文件名。
    - `English Markdown Note.md`：英文正文和 `language/en`、`project/omd-home` nested tags。

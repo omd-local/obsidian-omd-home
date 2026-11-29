@@ -31,6 +31,7 @@ import {
   scopedAiAnswerText,
 } from "./ai-answer";
 import { HOME_VIEW_TYPE, OmdHomeView } from "./home-view";
+import { OmdSetupModal } from "./omd-setup-modal";
 import { CALENDAR_VIEW_TYPE, OmdCalendarView, setCalendarModalActionGuard } from "./calendar-view";
 import { DEFAULT_LAYOUT, migrateLegacyLayout, normalizeLayout } from "./layout";
 import type { CalendarEventRecord, ExternalCalendarDescriptor, OmdProgressEvent, WidgetPlacement } from "./model";
@@ -330,6 +331,7 @@ export default class OmdHomePlugin extends Plugin {
       callback: () => void this.openLanguageSettings(),
     });
     this.registerObsidianProtocolHandler("omd-home-language-settings", () => void this.openLanguageSettings());
+    this.registerObsidianProtocolHandler("omd-home-settings", () => void this.openOmdSettings());
     this.addCommand({ id: "open-calendar", name: "Open calendar", callback: () => void this.openCalendar() });
     this.addCommand({ id: "new-event", name: "Create event", callback: () => void this.createCalendarEvent() });
     this.addCommand({
@@ -2649,6 +2651,33 @@ export default class OmdHomePlugin extends Plugin {
       window.setTimeout(() => this.settingTab?.showLocalWritingSettings(), 0);
     } catch {
       new Notice("Open settings → OMD Home → advanced AI controls → local writing model.");
+    }
+  }
+
+  openOmdSetup(): void {
+    const modal = new OmdSetupModal(this);
+    this.register(() => modal.close());
+    modal.open();
+  }
+
+  async openOmdSettings(): Promise<void> {
+    const settings = (this.app as App & {
+      setting?: { open?: () => void; openTabById?: (id: string) => void };
+    }).setting;
+    if (!settings || typeof settings.open !== "function" || typeof settings.openTabById !== "function" || !this.settingTab) {
+      new Notice("Open settings → OMD Home → Capture and processing.");
+      return;
+    }
+    try {
+      settings.open();
+      settings.openTabById(this.manifest.id);
+      if (this.enrichmentCapability.status === "unchecked") await this.checkEnrichmentCapability();
+      if (this.unloaded) return;
+      window.setTimeout(() => {
+        if (!this.unloaded) this.settingTab?.showCaptureSettings();
+      }, 0);
+    } catch {
+      new Notice("Open settings → OMD Home → Capture and processing.");
     }
   }
 

@@ -135,6 +135,12 @@ Homebrew 及其 Python／转换依赖可能需要 Command Line Tools；本候选
 
 ### 4A. 在 Obsidian 外安装 CLI
 
+在 Home 点 **Needs attention → Download OMD engine**。窗口会检查 Homebrew；
+未安装时点 **Open Homebrew website**，完成官方安装和 Next steps，回窗口点
+**Check Homebrew**。再点 **Copy install command**，到 Terminal 粘贴运行。
+安装成功后回窗口点 **Check again**；显示 **OMD ready** 后，按钮会变为
+**Capture URL or file**。插件不会替你执行安装命令。
+
 已经有可用的兼容 b5 后端时，可以保留它，不必为了测试插件重装。
 首次安装时，先按 [Homebrew 官方说明](https://brew.sh/)准备 Homebrew，再在 Terminal 运行：
 

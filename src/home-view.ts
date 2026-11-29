@@ -349,27 +349,28 @@ export class OmdHomeView extends ItemView {
           }));
         }
         if (this.plugin.enrichmentCapability.code === "missing_executable") {
-          const copy = controls.createEl("button", {
+          const download = controls.createEl("button", {
             cls: "omd-inline-action",
             type: "button",
-            text: "Copy install steps",
+            text: "Download OMD engine",
           });
-          copy.addEventListener("click", () => void this.plugin.copyOmdInstallInstructions());
+          download.addEventListener("click", () => this.plugin.openOmdSetup());
+        } else {
+          const guide = controls.createEl("button", {
+            cls: "omd-inline-action",
+            type: "button",
+            text: "Update guide",
+          });
+          guide.addEventListener("click", () => this.plugin.openOmdInstallGuide());
+          const check = controls.createEl("button", {
+            cls: "omd-inline-action",
+            type: "button",
+            text: "Check again",
+          });
+          check.addEventListener("click", () => void this.plugin.checkEnrichmentCapability(true).then((ready) => {
+            new Notice(ready ? "OMD is ready." : this.plugin.enrichmentCapability.message);
+          }));
         }
-        const guide = controls.createEl("button", {
-          cls: "omd-inline-action",
-          type: "button",
-          text: this.plugin.enrichmentCapability.code === "missing_executable" ? "Install guide" : "Update guide",
-        });
-        guide.addEventListener("click", () => this.plugin.openOmdInstallGuide());
-        const check = controls.createEl("button", {
-          cls: "omd-inline-action",
-          type: "button",
-          text: "Check again",
-        });
-        check.addEventListener("click", () => void this.plugin.checkEnrichmentCapability(true).then((ready) => {
-          new Notice(ready ? "OMD is ready." : this.plugin.enrichmentCapability.message);
-        }));
       }
       for (const event of attention.slice(0, 5)) {
         const row = body.createEl("button", { cls: "omd-attention-item", type: "button" });

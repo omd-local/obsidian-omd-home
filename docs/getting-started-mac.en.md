@@ -138,6 +138,13 @@ this candidate does not remove those external prerequisites.
 
 ### 4A. Install the CLI outside Obsidian
 
+In Home, select **Needs attention → Download OMD engine**. The window checks
+Homebrew; if missing, select **Open Homebrew website**, complete its official
+installation and Next steps, then return and select **Check Homebrew**.
+Select **Copy install command** and run it in Terminal. After it succeeds,
+return to the window and select **Check again**; **OMD ready** enables
+**Capture URL or file**. The plugin does not run the install command.
+
 Keep an existing compatible b5 installation; you do not need to reinstall it to test the plugin.
 For a new installation, prepare Homebrew using its [official instructions](https://brew.sh/), then run in Terminal:
 

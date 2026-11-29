@@ -604,12 +604,14 @@ used by Homebrew, MacPorts, user installs, and local Python environments. It
 probes candidates for the compatible OMD capability contract and can continue
 past a missing or outdated candidate to find a current one.
 
-If no compatible install is found, **Settings > OMD Home > Capture and processing**
-and Home's **Needs attention** offer **Copy install steps**, **Install guide**
-and **Check again**. On macOS, the guide covers the public CLI/Homebrew route
-and diagnoses incomplete Command Line Tools setup. The user installs the CLI
-outside Obsidian. These actions do not execute an installer, run a package
-manager, request administrator access or change a Python environment.
+If no compatible install is found, Home's **Needs attention** appears first and
+offers **Download OMD engine**. It opens an installation window that checks
+Homebrew on macOS, links to its official installer when needed, and provides
+`brew install omd-local/omd/omd` to copy into Terminal. Return to that window and
+select **Check again** after installation; a successful check enables
+**Capture URL or file**. Settings still offers **Copy install steps** and
+**Check again** under **Capture and processing**. Installation runs outside
+Obsidian; the plugin only checks readiness and copies commands.
 
 Most users should leave **Advanced OMD paths** closed. Open it only to select a
 specific OMD or Python environment when automatic discovery cannot reach the
