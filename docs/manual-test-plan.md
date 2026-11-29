@@ -1465,7 +1465,7 @@ omd doctor
 
 4. 点击 **Install guide**，确认打开官方
    `https://github.com/omd-local/markdown-everything#quick-start`。
-5. 确认插件没有自动打开 Terminal、没有执行 Homebrew/pip、没有弹管理员授权，也没有修改
+5. 确认插件没有自动打开 Terminal、没有执行 `brew install` / `pip install`、没有弹管理员授权，也没有修改
    OMD/Python 安装。
 6. 点击 **Use automatic**；确认 override 视觉上恢复为空，并重新找到原来的兼容 OMD。
 
@@ -1473,9 +1473,14 @@ omd doctor
    不要为了这个 case 删除日常使用的安装。Settings 保留 Copy、Install guide 和 Check again；
    Home 的 **Needs attention** 则只提供 **Download OMD engine**（错误 override 另有 **Use automatic**）。
 
-7. 在 Home 点 **Download OMD engine**。确认窗口检测 Homebrew；未安装时提供
+7. 在 Home 点 **Download OMD engine**。确认窗口只读检测 Homebrew、CLT 实际编译器与 SDK，
+   不把安装记录或 `install requested` 当作安装成功。缺失、文件不完整、版本过旧及工具路径错误
+   应显示不同修复步骤、Apple 官方链接和 **Check tools again**；仅有可选更新不阻断可用工具。
+   Homebrew 未安装时提供
    **Open Homebrew website**，完成官方安装后用 **Check Homebrew** 重试。检测到 Homebrew
-   后可点 **Copy install command**，内容为 `brew install omd-local/omd/omd`，仅复制，不执行。
+   且工具检查通过后可点 **Copy install command**，内容为 `brew install omd-local/omd/omd`，仅复制，不执行。
+   **Copy repair command** 也仅复制，不执行安装、切换目录或接受许可证；修复后重新检查须运行新检测。
+   检查中关闭窗口不应出现过期结果。**Technical details → Copy diagnostics** 不应复制 Homebrew 环境变量。
    在错误 override 仍保留时点 **Check again** 不得误报成功；恢复兼容 OMD 后重试，应显示
    **OMD ready**，按钮变为 **Capture URL or file** 并可打开 Capture。
 

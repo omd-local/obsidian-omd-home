@@ -52,10 +52,14 @@ see [GitHub's instructions](https://docs.github.com/en/actions/how-tos/manage-wo
   Ollama command, a copy action and a fresh **Check setup** path. Copying does not
   install, select or change the provider/model.
 - Missing OMD in **Needs attention** offers **Download OMD engine**. Its window
-  checks Homebrew, links to the official Homebrew installer when needed, and
+  checks Homebrew, the actual CLT compiler/SDK and Homebrew's focused tool checks.
+  Missing, incomplete or outdated tools and developer-directory errors get numbered
+  repair instructions, official Apple links and **Check tools again**. Commands are
+  copied for the user to run in Terminal. The window links to Homebrew when needed and
   offers **Copy install command → Terminal → Check again**. A successful OMD
-  check enables **Capture URL or file**. The plugin never runs Homebrew, pip,
-  an installer or a privilege prompt.
+  check enables **Capture URL or file**. Automatic Homebrew commands are read-only
+  checks; the plugin never runs `brew install`, `pip install`, an installer or a
+  privilege prompt.
 - Common CLI discovery and explicit executable/Python overrides remain available.
   The resolved executable's capability contract determines readiness.
 - OCR/languages, transcription, local AI and the Calendar helper remain optional
@@ -71,13 +75,18 @@ Login are not needed.
    plugin files from one matching run. Confirm Home opens without OMD and shows
    a welcome note with one inline title and a working settings shortcut.
    **Needs attention** appears first; **Download OMD engine** opens Homebrew
-   detection, the official Homebrew installer link when missing, a copyable
+   and CLT detection, the official Homebrew installer link when missing, a copyable
    OMD install command, and **Check again**. Copying must not start installation.
 2. Install/connect the public b5 CLI outside Obsidian. Record `omd --version`,
    `omd doctor` and `omd capabilities --json` using the exact executable resolved
    by Home. Under **Capture and processing**, choose **Check again**.
 3. If Homebrew reports outdated CLT or **Xcode alone is not sufficient on Tahoe**,
-   record the error and tool diagnostics from section 4. Treat installation as
+   check the matching repair steps in **Download OMD engine**, then run **Check tools again**.
+   Verify that a receipt without a compiler is treated as incomplete, the working-CLT/Xcode-error
+   case offers the CLT selection command, and an optional newer CLT release does not block a
+   usable installation. Unknown checks must allow a retry without claiming success. Close the
+   window during a check and confirm no late update appears. Record focused diagnostics from
+   **Technical details**, reviewing them before sharing. Treat installation as
    incomplete; `install requested` or downloaded bottles are not a success result.
    Plugin-only testing can continue while this external prerequisite is unresolved.
 4. Once OMD reports ready, capture a small HTML/PDF and a simple public URL with

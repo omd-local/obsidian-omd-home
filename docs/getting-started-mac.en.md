@@ -139,9 +139,13 @@ this candidate does not remove those external prerequisites.
 ### 4A. Install the CLI outside Obsidian
 
 In Home, select **Needs attention → Download OMD engine**. The window checks
-Homebrew; if missing, select **Open Homebrew website**, complete its official
-installation and Next steps, then return and select **Check Homebrew**.
-Select **Copy install command** and run it in Terminal. After it succeeds,
+Homebrew, the actual CLT compiler and SDK, and whether Homebrew can use them.
+If a problem appears, follow the numbered repair steps at the top. Use **Copy repair command**
+when offered, run it in Terminal, wait for installation to finish, then select **Check tools again**.
+An installation receipt or an `install requested` message alone does not confirm completion.
+If Homebrew is missing, select **Open Homebrew website**, complete its official installation
+and Next steps, then return and select **Check Homebrew**. After the tool check passes,
+select **Copy install command** and run it in Terminal. After it succeeds,
 return to the window and select **Check again**; **OMD ready** enables
 **Capture URL or file**. The plugin does not run the install command.
 
@@ -208,14 +212,20 @@ Record the complete error and these diagnostic results:
 sw_vers
 xcode-select -p
 pkgutil --pkg-info=com.apple.pkg.CLTools_Executables
+/Library/Developer/CommandLineTools/usr/bin/clang --version
 ```
 
-Previously installed CLT can still be outdated, or the selected developer-tools
-location can differ. Follow the Homebrew/system update guidance before retrying.
-Do not repeatedly accept licenses, reinstall full Xcode or disable system protection
-without diagnosing the cause. The plugin does not repair developer tools or mark
-this failure as a successful install. If blocked, continue testing plugin features
-that do not need OMD and report the diagnostic output.
+Return to **Download OMD engine → Check tools again**. The window distinguishes missing,
+incomplete and outdated tools from a developer-directory selection problem. If a receipt exists
+but the compiler is missing, finish any running installation. If files remain missing, install the
+CLT update in **System Settings → General → Software Update**, or download a
+[compatible version](https://developer.apple.com/support/xcode/) from
+[Apple's downloads](https://developer.apple.com/download/all/?q=Command%20Line%20Tools).
+Open the `.dmg`, then run its `.pkg`. A switch-to-CLT command is offered only when the installed
+CLT works and the selected developer directory is unusable or Xcode reports an error.
+The plugin checks tools and copies commands; it does not install tools, accept licenses or change
+system paths. If still blocked, open **Technical details → Copy diagnostics**, review the content
+before reporting it, and continue testing features that do not need OMD.
 
 ## 5. Check recognition and first-capture options
 

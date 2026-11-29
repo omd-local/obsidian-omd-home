@@ -2070,9 +2070,20 @@
 .omd-modal-actions .setting-item-control { width: 100%; justify-content: flex-end; }
 .omd-modal-actions button { min-height: 32px; height: auto; white-space: normal; }
 
-.modal:has(.omd-setup-content) { width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.modal:has(.omd-setup-content) { box-sizing: border-box; width: min(600px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); }
+.modal:has(.omd-setup-content) .modal-content { min-height: 0; min-width: 0; overflow-y: auto; }
 .omd-setup-content { container: omd-setup / inline-size; }
 .omd-setup-steps { display: grid; gap: 16px; }
+.omd-setup-tools { min-width: 0; }
+.omd-setup-tool-result { padding-bottom: 16px; border-bottom: 1px solid var(--omd-line); }
+.omd-setup-tool-result h3 { margin: 0 0 8px; font-size: var(--omd-font-body); font-weight: 600; line-height: 1.4; }
+.omd-setup-tool-result.is-warning h3 { color: var(--text-warning); }
+.omd-setup-tool-result:not(.is-warning) > p { color: var(--omd-muted); font-size: var(--omd-font-ui); }
+.omd-setup-repair-steps { margin: 12px 0; padding-left: 22px; }
+.omd-setup-repair-steps > li { margin-bottom: 12px; padding-left: 2px; }
+.omd-setup-repair-steps a, .omd-setup-help > a { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+.omd-setup-diagnostics { margin-top: 12px; }
+.omd-setup-diagnostics[open] { padding-top: 8px; }
 .omd-setup-step { padding: 16px; border: 1px solid var(--omd-line); border-radius: var(--radius-s, 6px); }
 .omd-setup-step h3 { margin: 0 0 8px; font-size: var(--omd-font-body); font-weight: 600; }
 .omd-setup-content p { margin: 0 0 12px; line-height: 1.5; }
@@ -2095,6 +2106,14 @@
 .omd-setup-footer .setting-item { gap: 8px; flex-wrap: wrap; }
 .omd-setup-footer .setting-item-name { font-size: var(--omd-font-ui); }
 .omd-setup-footer button { min-height: 32px; white-space: normal; height: auto; }
+
+@container omd-setup (max-width: 420px) {
+  .omd-setup-step { padding: 12px; }
+  .omd-setup-command { display: block; }
+  .omd-setup-command .setting-item { margin-top: 8px; }
+  .omd-setup-command .setting-item-control { width: 100%; }
+  .omd-setup-command button { width: 100%; }
+}
 
 .omd-formatting-modal {
   width: min(680px, calc(100vw - 24px));

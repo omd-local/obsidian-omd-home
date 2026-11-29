@@ -131,7 +131,8 @@ omd capabilities --json
 Homebrew may require current Command Line Tools and installs its own Python and
 conversion dependencies. A downloaded bottle or an `xcode-select: install requested`
 message does not prove installation completed. If Homebrew fails with an outdated
-Command Line Tools or Tahoe error, stop there and follow the diagnostic steps in
+Command Line Tools or Tahoe error, open **Download OMD engine** for automatic tool
+checks and specific repair steps, then choose **Check tools again**. Manual diagnostics are in
 [English](docs/getting-started-mac.en.md#install-backend) or
 [简体中文](docs/getting-started-mac.md#install-backend). This candidate improves
 guidance; it does not remove those external prerequisites. Existing source/Python
