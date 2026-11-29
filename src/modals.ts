@@ -10,6 +10,7 @@ import {
   type CaptureRequest,
 } from "./capture-request.ts";
 import type { OmdSearchHit } from "./model";
+import { redditPageTextInputError } from "./reddit-capture.ts";
 import {
   captureSourceFromDataTransfer,
   captureSourceInputError,
@@ -39,6 +40,87 @@ export interface CaptureSourceAccessDraft {
 
 export interface CapturePreflightResult {
   cookieRuntimeRecheck: boolean;
+}
+
+export class RedditPageTextModal extends Modal {
+  private title = "Reddit post";
+  private text = "";
+  private saving = false;
+  private feedback?: HTMLElement;
+  private readonly controls: Array<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement> = [];
+  private saveButton?: HTMLButtonElement;
+
+  constructor(app: App, private readonly sourceUrl: string, private readonly onSave: (title: string, text: string) => Promise<void>) {
+    super(app);
+  }
+
+  onOpen(): void {
+    this.contentEl.empty();
+    this.controls.length = 0;
+    this.modalEl.addClass("omd-capture-modal", "omd-reddit-page-modal");
+    this.titleEl.setText("Save Reddit page text");
+    this.contentEl.createEl("p", {
+      cls: "omd-modal-intro",
+      text: "Open the post in your browser, sign in if needed, and copy the title and body. Paste them below to save a Markdown note in your inbox.",
+    });
+    new Setting(this.contentEl).setName("Original post").addButton((button) => {
+      button.setButtonText("Open Reddit").onClick(() => window.open(this.sourceUrl, "_blank", "noopener,noreferrer"));
+    });
+    new Setting(this.contentEl).setName("Title").addText((input) => {
+      input.setValue(this.title).onChange((value) => { this.title = value; });
+      input.inputEl.maxLength = 160;
+      input.inputEl.setAttribute("aria-label", "Title");
+      this.controls.push(input.inputEl);
+    });
+    const textSetting = new Setting(this.contentEl).setName("Post text").setDesc("Only the text you paste is saved. AI is not used.").addTextArea((input) => {
+      input.setPlaceholder("Paste the readable post body here…").onChange((value) => { this.text = value; });
+      input.inputEl.rows = 10;
+      input.inputEl.setAttribute("aria-label", "Post text");
+      this.controls.push(input.inputEl);
+    });
+    textSetting.settingEl.addClass("omd-capture-source-setting");
+    this.feedback = this.contentEl.createDiv({ cls: "omd-capture-error", attr: { role: "alert" } });
+    this.feedback.hidden = true;
+    const actions = new Setting(this.contentEl).addButton((button) => {
+      button.setButtonText("Cancel").onClick(() => this.close());
+      this.controls.push(button.buttonEl);
+    }).addButton((button) => {
+      button.setCta().setButtonText("Save to inbox").onClick(() => this.submit());
+      this.saveButton = button.buttonEl;
+      this.controls.push(button.buttonEl);
+    });
+    actions.settingEl.addClass("omd-modal-actions");
+  }
+
+  private async submit(): Promise<void> {
+    if (this.saving) return;
+    const error = redditPageTextInputError(this.title, this.text);
+    if (error) { this.showError(error); return; }
+    this.saving = true;
+    if (this.feedback) this.feedback.hidden = true;
+    this.contentEl.setAttribute("aria-busy", "true");
+    for (const control of this.controls) control.disabled = true;
+    this.saveButton?.setText("Saving…");
+    try {
+      await this.onSave(this.title, this.text);
+      this.close();
+    } catch (error) {
+      this.showError(error instanceof Error ? error.message : "The note could not be saved. Try again.");
+    } finally {
+      this.saving = false;
+      this.contentEl.setAttribute("aria-busy", "false");
+      for (const control of this.controls) control.disabled = false;
+      this.saveButton?.setText("Save to inbox");
+    }
+  }
+
+  private showError(message: string): void {
+    if (!this.feedback) return;
+    this.feedback.setText(message);
+    this.feedback.hidden = false;
+  }
+
+  onClose(): void { this.contentEl.empty(); }
 }
 
 export class CaptureModal extends Modal {

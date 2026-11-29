@@ -6,6 +6,7 @@ import ts from "typescript";
 import * as capture from "../src/capture-request.ts";
 import { omdCaptureArgs } from "../src/omd-events.ts";
 import * as omniboxUtils from "../src/omnibox-utils.ts";
+import * as redditCapture from "../src/reddit-capture.ts";
 
 type Harness = Record<string, any>;
 
@@ -100,16 +101,17 @@ function loadModals() {
   }).outputText;
   const dependencies = {
     Modal, Setting, Notice: class { constructor(value: string) { notices.push(value); } },
-    ...capture, ...omniboxUtils,
+    ...capture, ...omniboxUtils, ...redditCapture,
     window: {
       setTimeout(callback: () => void) { const id = timers.size + 1; timers.set(id, callback); return id; },
       clearTimeout(id: number) { timers.delete(id); },
       open(url: string) { openedUrls.push(url); },
     },
   };
-  const classes = new Function(...Object.keys(dependencies), `${compiled}\nreturn {CaptureModal, CloudAnswerConsentModal};`)(...Object.values(dependencies)) as {
+  const classes = new Function(...Object.keys(dependencies), `${compiled}\nreturn {CaptureModal, CloudAnswerConsentModal, RedditPageTextModal};`)(...Object.values(dependencies)) as {
     CaptureModal: new (...args: any[]) => Harness;
     CloudAnswerConsentModal: new (...args: any[]) => Harness;
+    RedditPageTextModal: new (...args: any[]) => Harness;
   };
   return {
     ...classes, notices, settings, timers, openedUrls,
@@ -715,4 +717,47 @@ test("mixed Chinese OCR reaches capture argv while speech uses No language prefe
   assert.equal(args[args.indexOf("--ocr-lang") + 1], "chi_sim+eng");
   assert.equal(args.includes("--whisper-lang"), false);
   assert.equal(submitted[0]!.source, "/fixtures/简体中文-2.png");
+});
+
+test("pasted Reddit text requires content and never reads the clipboard automatically", async () => {
+  const harness = loadModals();
+  let saves = 0;
+  const modal = new harness.RedditPageTextModal({}, "https://www.reddit.com/comments/abc/", async () => { saves += 1; });
+  modal.open();
+  await harness.button("Save to inbox").click();
+  assert.equal(saves, 0);
+  assert.equal(modal.isOpen, true);
+  assert.match(modal.feedback.textContent, /Paste the post text/u);
+  assert.equal(modal.titleEl.textContent, "Save Reddit page text");
+  assert.ok(harness.settings.some((setting) => setting.name === "Post text"));
+  harness.button("Open Reddit").click();
+  assert.deepEqual(harness.openedUrls, ["https://www.reddit.com/comments/abc/"]);
+});
+
+test("pasted Reddit text keeps drafts after failure and prevents duplicate saves", async () => {
+  const harness = loadModals();
+  let rejectSave!: (error: Error) => void;
+  let calls = 0;
+  const modal = new harness.RedditPageTextModal({}, "https://www.reddit.com/comments/abc/", async () => {
+    calls += 1;
+    if (calls === 1) await new Promise<void>((_resolve, reject) => { rejectSave = reject; });
+  });
+  modal.open();
+  harness.settings.find((setting) => setting.name === "Title")!.controls[0].change("My post");
+  harness.settings.find((setting) => setting.name === "Post text")!.controls[0].change("Body from Reddit");
+  const save = harness.button("Save to inbox");
+  const pending = save.click();
+  await save.click();
+  assert.equal(calls, 1);
+  assert.equal(save.buttonEl.disabled, true);
+  assert.equal(save.buttonEl.textContent, "Saving…");
+  rejectSave(new Error("The vault is read-only. Try again."));
+  await pending;
+  assert.equal(modal.isOpen, true);
+  assert.equal(modal.text, "Body from Reddit");
+  assert.equal(save.buttonEl.disabled, false);
+  assert.match(modal.feedback.textContent, /vault is read-only/u);
+  await save.click();
+  assert.equal(calls, 2);
+  assert.equal(modal.isOpen, false);
 });

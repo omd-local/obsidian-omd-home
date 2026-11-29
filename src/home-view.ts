@@ -1,6 +1,7 @@
 import { ItemView, Menu, Modal, Notice, TFile, WorkspaceLeaf, getAllTags, setIcon, type App } from "obsidian";
 import { aiProviderLabel } from "./ai-provider.ts";
 import type { CaptureFailureRecord } from "./capture-request";
+import { redditCaptureUrl } from "./reddit-capture.ts";
 import { omdHomeStatus } from "./inbox.ts";
 import {
   buildHomeNoteSnapshot,
@@ -939,6 +940,7 @@ export class OmdHomeView extends ItemView {
     if (failure) {
       const retry = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
       retry.addEventListener("click", () => this.plugin.retryFailedCapture(failure.id));
+      this.renderCaptureRecoveryActions(controls, failure);
     }
     if (sourcePath) {
       const open = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Open note" });
@@ -967,8 +969,20 @@ export class OmdHomeView extends ItemView {
       cls: "omd-attention-detail",
       text: failure.detail,
     });
-    const retry = item.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
+    const controls = item.createDiv({ cls: "omd-process-actions" });
+    const retry = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
     retry.addEventListener("click", () => this.plugin.retryFailedCapture(failure.id));
+    this.renderCaptureRecoveryActions(controls, failure);
+  }
+
+  private renderCaptureRecoveryActions(parent: HTMLElement, failure: CaptureFailureRecord): void {
+    const url = failure.issueContext === "capture" ? redditCaptureUrl(failure.request.source) : null;
+    if (!url) return;
+    const open = parent.createEl("button", { cls: "omd-inline-action", type: "button", text: "Open Reddit" });
+    open.addEventListener("click", () => window.open(url, "_blank", "noopener,noreferrer"));
+    const paste = parent.createEl("button", { cls: "omd-inline-action", type: "button", text: "Paste page text" });
+    paste.disabled = this.plugin.captureActive || this.plugin.enrichmentActive;
+    paste.addEventListener("click", () => this.plugin.openRedditPageText(failure.id));
   }
 
   private createAttentionDismissButton(parent: HTMLElement, label: string, onDismiss: () => void): void {

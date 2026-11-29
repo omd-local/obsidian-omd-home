@@ -42,7 +42,7 @@ export default defineConfig(
       "obsidianmd/ui/sentence-case": [
         "warn",
         {
-          brands: ["OMD", "OMD Home", "Apple Calendar", "EventKit", "Ollama", "OpenAI", "Anthropic", "DeepSeek", "Google", "Outlook", "Markdown", "Obsidian", "macOS", "KiB", "Homebrew", "Command Line Tools"],
+          brands: ["OMD", "OMD Home", "Apple Calendar", "EventKit", "Ollama", "OpenAI", "Anthropic", "DeepSeek", "Google", "Outlook", "Markdown", "Obsidian", "macOS", "KiB", "Homebrew", "Command Line Tools", "Reddit"],
           // Preserve Apple's app name while allowing the generic lowercase word.
           ignoreWords: ["Terminal"],
           acronyms: ["AI", "CNZ", "HTTPS", "OMD", "URL"],

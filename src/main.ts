@@ -80,9 +80,11 @@ import { eventNotePath, recordFromFrontmatter, serializeEventNote, updateEventNo
 import {
   CaptureModal,
   CloudAnswerConsentModal,
+  RedditPageTextModal,
   type CapturePreflightResult,
   type CaptureSourceAccessDraft,
 } from "./modals";
+import { prepareRedditTextCapture, redditCaptureUrl } from "./reddit-capture.ts";
 import { MarkdownFormattingModal } from "./markdown-formatting-modal.ts";
 import {
   TranscriptRepairModal,
@@ -1317,6 +1319,48 @@ export default class OmdHomePlugin extends Plugin {
       return;
     }
     this.openCaptureModal(failure.request, failure.id);
+  }
+
+  openRedditPageText(failureId: number): void {
+    const failure = this.lastCaptureFailure;
+    const url = failure?.issueContext === "capture" ? redditCaptureUrl(failure.request.source) : null;
+    if (!failure || failure.id !== failureId || !url) {
+      new Notice("That Reddit capture failure is no longer available.");
+      return;
+    }
+    if (this.captureActive || this.enrichmentActive) {
+      new Notice("Another OMD action is already active.");
+      return;
+    }
+    new RedditPageTextModal(this.app, url, (title, text) => this.saveRedditPageText(failure.id, title, text)).open();
+  }
+
+  private async saveRedditPageText(failureId: number, title: string, text: string): Promise<void> {
+    const failure = this.lastCaptureFailure;
+    if (!failure || failure.id !== failureId || failure.issueContext !== "capture") {
+      throw new Error("This capture has changed. Close this window and use the current failure card.");
+    }
+    if (this.captureActive || this.enrichmentActive) throw new Error("Another OMD action is already active. Try again when it finishes.");
+    const prepared = prepareRedditTextCapture(failure.request.source, title, text, failure.request.tags);
+    this.captureActive = true;
+    this.captureCancelable = false;
+    let file: TFile;
+    try {
+      await this.ensureFolder("Sources/Reddit");
+      const path = await this.uniquePath(prepared.path);
+      if (this.unloaded) throw new Error("OMD Home was disabled. Enable it again before saving.");
+      file = await this.app.vault.create(path, prepared.markdown);
+    } finally {
+      this.captureActive = false;
+    }
+    this.clearIssueById(failure.issueId);
+    this.dismissCaptureFailure(failure.id);
+    new Notice("Saved pasted Reddit text to OMD inbox.");
+    try {
+      await this.app.workspace.getLeaf("tab").openFile(file);
+    } catch {
+      new Notice("The Reddit note was saved. Open it from OMD inbox.");
+    }
   }
 
   async openTagSearch(tag: string): Promise<void> {

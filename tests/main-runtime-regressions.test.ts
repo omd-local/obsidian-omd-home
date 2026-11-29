@@ -5870,3 +5870,58 @@ test("an obsolete local Ask preserves its abort through the safety gate without 
   assert.equal(plugin.localAiFailure, priorFailure);
   assert.deepEqual(notices, []);
 });
+
+test("pasted Reddit capture saves a unique Inbox note without invoking OMD or AI", async () => {
+  const { prepareRedditTextCapture } = await import("../src/reddit-capture.ts");
+  const notices: string[] = [];
+  const writes: Array<{ path: string; content: string }> = [];
+  const opened: string[] = [];
+  const plugin = loadMethods("src/main.ts", ["saveRedditPageText", "ensureFolder", "uniquePath"], {
+    prepareRedditTextCapture, normalizePath: (value: string) => value,
+    Notice: class { constructor(value: string) { notices.push(value); } },
+  });
+  const source = "https://www.reddit.com/r/test/comments/abc/post/";
+  plugin.lastCaptureFailure = { id: 5, issueId: 9, issueContext: "capture", request: { source, tags: ["research"] } };
+  const existing = new Set(["Sources", "Sources/Reddit", "Sources/Reddit/My post.md"]);
+  let clearedIssue = 0;
+  plugin.clearIssueById = (id: number) => { clearedIssue = id; };
+  plugin.dismissCaptureFailure = (id: number) => { if (plugin.lastCaptureFailure?.id === id) plugin.lastCaptureFailure = null; };
+  plugin.app = {
+    vault: {
+      getAbstractFileByPath: (path: string) => existing.has(path) ? { path } : null,
+      createFolder: async (path: string) => { existing.add(path); },
+      create: async (path: string, content: string) => { assert.ok(!existing.has(path)); writes.push({ path, content }); existing.add(path); return { path }; },
+    },
+    workspace: { getLeaf: () => ({ openFile: async (file: { path: string }) => { opened.push(file.path); } }) },
+  };
+  await plugin.saveRedditPageText(5, "My post", "Actual pasted text, 6 GB.");
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].path, "Sources/Reddit/My post-2.md");
+  assert.match(writes[0].content, /capture_method: "pasted_text"/u);
+  assert.ok(writes[0].content.includes(`source_url: "${source}"`));
+  assert.ok(writes[0].content.endsWith("Actual pasted text, 6 GB.\n"));
+  assert.deepEqual(opened, [writes[0].path]);
+  assert.equal(clearedIssue, 9);
+  assert.equal(plugin.lastCaptureFailure, null);
+  assert.equal(plugin.captureActive, false);
+  assert.match(notices[0], /Saved.+OMD inbox/u);
+});
+
+test("stale, busy and failed pasted captures do not clear the saved failure", async () => {
+  const { prepareRedditTextCapture } = await import("../src/reddit-capture.ts");
+  const plugin = loadMethods("src/main.ts", ["saveRedditPageText"], { prepareRedditTextCapture });
+  const failure = { id: 5, issueId: 9, issueContext: "capture", request: { source: "https://www.reddit.com/comments/abc/", tags: [] } };
+  plugin.lastCaptureFailure = failure;
+  let writes = 0;
+  plugin.app = { vault: { create: async () => { writes += 1; throw new Error("Vault is read-only"); } } };
+  plugin.ensureFolder = async () => {};
+  plugin.uniquePath = async (path: string) => path;
+  await assert.rejects(plugin.saveRedditPageText(4, "Post", "body"), /capture has changed/u);
+  plugin.captureActive = true;
+  await assert.rejects(plugin.saveRedditPageText(5, "Post", "body"), /already active/u);
+  plugin.captureActive = false;
+  await assert.rejects(plugin.saveRedditPageText(5, "Post", "body"), /Vault is read-only/u);
+  assert.equal(writes, 1);
+  assert.equal(plugin.lastCaptureFailure, failure);
+  assert.equal(plugin.captureActive, false);
+});

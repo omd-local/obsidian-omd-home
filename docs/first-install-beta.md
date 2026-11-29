@@ -94,6 +94,13 @@ Login are not needed.
    Plugin-only testing can continue while this external prerequisite is unresolved.
 4. Once OMD reports ready, capture a small HTML/PDF and a simple public URL with
    AI options off. Open each generated note and check its content/source.
+   Test a Reddit post separately. If denied, **Needs attention** must show a
+   specific access/content message (and HTTP status when available), not just
+   **Capture failed**. Choose **Open Reddit**, copy the readable title/body,
+   return to **Paste page text**, and choose **Save to inbox**. Check the opened
+   note under `Sources/Reddit/`, its original URL/tags, `capture_method: pasted_text`
+   and Inbox status. Empty input and failed saves must retain the draft; repeated
+   Save clicks must not create duplicates. Reusing a title must preserve the old note.
 5. With Ollama running but the chosen text or embedding model absent, copy its
    exact command and run it yourself. **Check setup** must retain the selected
    provider/model; **Test semantic search** verifies embeddings after installation.

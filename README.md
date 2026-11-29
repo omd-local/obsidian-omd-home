@@ -591,12 +591,30 @@ Start with the matching check below, or use the [Mac troubleshooting guide](docs
 | Audio transcription fails | Check the Whisper program, downloaded model and ffmpeg; follow the Apple Silicon transcription steps in the Mac guide. |
 | Local AI cannot connect or use a model | Start Ollama, confirm a compatible downloaded model, then run **Check setup**. |
 | A social post cannot be captured | Check source access, the matching platform cookie file and the readiness message. A browser login does not guarantee converter access. |
+| Reddit Capture fails | The failure card distinguishes HTTP access restrictions, rate limiting, unavailable posts and missing readable content. Use **Open Reddit**, then **Paste page text** if you can read the post in your browser. |
 | Apple Calendar is missing | Check the separate helper, macOS permission and explicitly selected calendars. |
 
 [Report a bug or request a feature](https://github.com/omd-local/obsidian-omd-home/issues)
 with your plugin/backend versions and relevant check output. Remove private
 paths and credentials; never include cookies or API keys. Use the
 [security policy](SECURITY.md) for private vulnerability reports.
+
+### Save a Reddit post when automatic access is blocked
+
+Reddit may deny automatic requests even when a post opens in your browser.
+Turning off **Polish Markdown** and **Review links and tags** does not change
+Reddit's access restrictions. A browser sign-in is not shared with OMD.
+
+1. In the failed Capture card, choose **Open Reddit** and confirm you can read the post.
+2. Copy the post title and body, return to Home and choose **Paste page text**.
+3. Fill in **Title** and **Post text**, then choose **Save to inbox**. The saved
+   Markdown note opens and appears in **OMD Inbox**, under `Sources/Reddit/`.
+
+This recovery path saves only explicitly pasted text, retains the original post
+URL and tags, and labels the note `capture_method: pasted_text`. It does not
+read browser cookies or the clipboard, fetch missing comments, use AI, or require
+a new engine version. Existing notes are not overwritten. If Reddit returns
+HTTP 429, wait before retrying automatic Capture.
 
 ### Connect OMD
 

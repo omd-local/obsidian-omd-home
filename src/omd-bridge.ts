@@ -23,6 +23,7 @@ import type { CaptureRequest } from "./capture-request.ts";
 import type { MarkdownFormattingMode } from "./markdown-formatting.ts";
 import type { ReplacementTranscriptSegment } from "./transcript-repair.ts";
 import { isXhsShortlinkSource, socialCaptureProvider } from "./omnibox-utils.ts";
+import { redditCaptureFailureMessage } from "./reddit-capture.ts";
 
 export interface SpawnResult {
   stdout: string;
@@ -519,6 +520,7 @@ export class OmdBridge {
   ): Promise<string | null> {
     this.assertDesktop();
     const captureStartedAt = Date.now();
+    const diagnosticLines: string[] = [];
     let result: SpawnResult;
     try {
       result = await this.spawnManagedProcess(
@@ -530,10 +532,12 @@ export class OmdBridge {
           maxStdoutChars: 32_000,
           maxStderrChars: 1_000_000,
           onStderrLine: (line) => {
+            diagnosticLines.push(line.slice(0, 2_000));
+            if (diagnosticLines.length > 16) diagnosticLines.shift();
             const event = parseOmdEvent(line);
             if (event) {
               const surfacedEvent = event.event === "error" || event.event === "fatal"
-                ? { ...event, message: mapCaptureEventToUserMessage(event, request.source) }
+                ? { ...event, message: mapCaptureEventToUserMessage(event, request.source, diagnosticLines.join("\n")) }
                 : event;
               onEvent(sanitizeCaptureProgressEvent(surfacedEvent, [
                 sourceAccess.douyinCookiesPath,
@@ -1390,12 +1394,15 @@ export function captureErrorMessage(value: string, source = ""): string {
   ) {
     return "OMD cannot convert PDFs because MarkItDown PDF support is missing. Install markitdown[pdf] in the detected OMD environment, then retry.";
   }
-  const lines = value.trim().split(/\r?\n/).filter(Boolean).reverse();
-  for (const line of lines) {
-    const event = parseOmdEvent(line);
-    if (event) return mapCaptureEventToUserMessage(event, source);
+  const events = value.trim().split(/\r?\n/).map(parseOmdEvent);
+  const terminal = events.findLast((event) => event?.event === "error" || event?.event === "fatal");
+  if (terminal) {
+    return mapCaptureEventToUserMessage(terminal, source, value);
   }
-  return "OMD capture failed. Check the OMD setup and try again.";
+  const warning = events.findLast((event) => event?.event === "warn" || event?.event === "warning");
+  if (warning) return mapCaptureEventToUserMessage(warning, source);
+  return redditCaptureFailureMessage(undefined, value, source)
+    ?? "OMD capture failed. Check the OMD setup and try again.";
 }
 
 function extractBridgeErrorDetail(error: unknown): BridgeErrorDetail | null {
@@ -1642,7 +1649,9 @@ function captureProcessErrorMessage(error: unknown): string {
   return "OMD capture failed. Check the OMD setup and try again.";
 }
 
-function mapCaptureEventToUserMessage(event: OmdProgressEvent, source = ""): string {
+function mapCaptureEventToUserMessage(event: OmdProgressEvent, source = "", diagnosticContext = event.message ?? ""): string {
+  const redditFailure = redditCaptureFailureMessage(event.kind, diagnosticContext, source);
+  if (redditFailure) return redditFailure;
   const socialFailure = socialCaptureEventMessage(event.kind, source);
   if (socialFailure) return socialFailure;
   if (event.kind === "ocr_language_pack_missing") return missingOcrLanguagePackMessage(event);

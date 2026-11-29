@@ -4422,3 +4422,26 @@ async function withPlatform<T>(platform: NodeJS.Platform, run: () => Promise<T>)
     Object.defineProperty(process, "platform", descriptor);
   }
 }
+
+test("Reddit Capture preserves HTTP diagnostics in both live events and the final failure", async () => {
+  const source = "https://www.reddit.com/r/test/comments/abc/post/";
+  const lines = [
+    JSON.stringify({ v: 1, ts: 1, event: "info", message: "Reddit JSON fetch failed (HTTP Error 403: Forbidden); trying old.reddit HTML fallback" }),
+    JSON.stringify({ v: 1, ts: 2, event: "error", kind: "parse_failed", message: "old.reddit HTML contained no post data. /Users/private/SECRET" }),
+    JSON.stringify({ v: 1, ts: 3, event: "stage", name: "Cleanup" }),
+  ];
+  await withNodeRequire(async () => {
+    const bridge = new OmdBridge(() => "omd", () => "python3", () => "");
+    const managed = bridge as unknown as { spawnManagedProcess: (command: string, args: string[], options: { onStderrLine?: (line: string) => void }) => Promise<{ stdout: string; stderr: string; code: number }> };
+    managed.spawnManagedProcess = async (_command, _args, options) => {
+      for (const line of lines) options.onStderrLine?.(line);
+      return { stdout: "", stderr: lines.join("\n"), code: 1 };
+    };
+    const events: OmdProgressEvent[] = [];
+    await assert.rejects(bridge.capture("omd", createCaptureRequest({ source, polish: false, suggest: false }), "/vault", { enabled: false, model: "", host: "" }, { douyinCookiesPath: "", xhsCookiesPath: "" }, (event) => events.push(event)), /Reddit.+HTTP 403/u);
+    const error = events.find((event) => event.event === "error");
+    assert.match(error?.message ?? "", /Reddit.+HTTP 403/u);
+    assert.doesNotMatch(JSON.stringify(error), /SECRET|\/Users\/private/u);
+    bridge.dispose();
+  });
+});
