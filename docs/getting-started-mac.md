@@ -2,11 +2,11 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home PR 构建产物。**新引擎安装包的上传目前被许可缺口及 Intel 依赖漏洞门槛阻止**；先测试插件本身，或连接已有的兼容 b5 引擎。不要退回旧成功构建绕过门槛。引擎检查通过并提供匹配产物后，再按[第 4 节](#install-backend)测试首次安装。两者尚未发布 Release；当前公开发行版仍是 Home 0.2.2／OMD 0.3.0b5。见[候选状态与验收说明](first-install-beta.md)。
+> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 PR 构建产物，后端使用已公开的 OMD 0.3.0b5 CLI，按[第 4 节](#install-backend)在 Obsidian 外安装。Engine PR #16 仅更新安装与连接文档，不提供 app、安装器或引擎构建产物。Home 0.2.3 尚未发布 Release；当前公开发行版仍是 Home 0.2.2／OMD 0.3.0b5。见[候选状态与验收说明](first-install-beta.md)。
 
 按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序操作。**本轮候选测试按第 1 → 3 → 4–6 节操作**；第 2 节留待版本发布后使用。语音转录、AI 和 Apple Calendar 都是之后的选装项。
 
-本指南对应 **OMD Home 0.2.3 + OMD Engine 0.3.0b6 候选**。插件提供 Obsidian 界面，独立后端负责转换；安装插件不会同时安装后端或模型。OMD 的独立浏览器 UI 暂未发布，也不是使用 Home 的前提。
+本指南对应 **OMD Home 0.2.3 候选 + 公开 OMD CLI 0.3.0b5**。插件提供 Obsidian 界面，独立后端负责转换；安装插件不会同时安装后端或模型。OMD 的独立浏览器 UI 暂未发布，也不是使用 Home 的前提。
 
 | 你想做什么 | 安装到哪里为止 |
 |---|---|
@@ -16,7 +16,7 @@
 
 ## 1. 检查 Mac 并准备 Vault
 
-1. 点屏幕左上角 **苹果菜单 → 关于本机（About This Mac）**，查看芯片和 macOS 版本。独立文档引擎要求 **macOS 14+**；Apple Silicon 对应 **arm64**，Intel 对应 **x86_64**。Intel 与全新 Mac 的候选验收仍待完成。
+1. 点屏幕左上角 **苹果菜单 → 关于本机（About This Mac）**，记录芯片和 macOS 版本。CLI 安装遵循 Homebrew 或已有 Python 环境的要求；Apple Calendar 选装功能要求 **macOS 14+**。本指南不提供独立 app 安装包。
 2. 已安装 Obsidian 时直接打开。尚未安装时，从 [Obsidian 官网](https://obsidian.md/download)下载 Mac 版，打开下载文件，把 Obsidian 拖到 **Applications / 应用程序**，再从应用程序打开。需要桌面版 **1.11.4 或以上**。
 3. **已有 Vault：** 打开自己打算使用 OMD 的资料库。插件是按 Vault 安装的，要始终在同一个 Vault 中操作。
 4. **第一次用 Obsidian：** 在资料库管理窗口找到 **Create new vault → Create**，名称填 `OMD Demo`，点 **Browse** 选择自己的 Documents 文件夹，再点 **Create**。已在笔记界面时，可从左下角资料库菜单进入 **Manage Vaults…**。详见[官方资料库说明](https://obsidian.md/help/manage-vaults)。
@@ -128,60 +128,74 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 <a id="install-backend"></a>
 
-**只有 Capture 需要独立引擎。** 文档转换 app 要求 macOS 14+，自带 Python；
-基础安装不要求 Homebrew、Xcode、Command Line Tools 或接受 Xcode 许可证。
+**Capture 需要单独安装本地 OMD CLI；Home 界面、已有笔记和 Markdown 日历可先使用。**
+本轮配套后端是已公开的 **0.3.0b5**，不是新的 app 或 `.pkg`。
+安装步骤见[后端候选 macOS CLI 指南](https://github.com/omd-local/markdown-everything/blob/agent/public-beta-first-install/docs/macos-engine.md)。
+Homebrew 及其 Python／转换依赖可能需要 Command Line Tools；本候选没有免除这些系统前置要求。
 
-### 4A. 选择对应架构的独立安装包
+### 4A. 在 Obsidian 外安装 CLI
 
-以下下载步骤在新引擎的许可与依赖门槛通过后使用；当前不要从历史运行下载旧包代替。
-
-1. 在 **苹果菜单 → 关于本机** 确认芯片：Apple Silicon 对应 **arm64**，Intel 对应 **x86_64**。
-2. 本轮测试打开 [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16)，从 **Checks** 进入 **Build independent macOS engine** 的成功运行概览；也可从[该候选的构建列表](https://github.com/omd-local/markdown-everything/actions/workflows/macos-engine.yml?query=branch%3Aagent%2Fpublic-beta-first-install)进入。保持 GitHub 登录，在 **Artifacts** 下载 Apple Silicon 的 **omd-engine-unsigned-arm64** 或 Intel 的 **omd-engine-unsigned-x86_64**。选择对应 PR 当前引擎提交的成功构建；引擎与插件有各自独立的 commit。
-   解压外层下载 ZIP，在其中的目录里找到 `OMD-Engine-arm64.zip` 或 `OMD-Engine-x86_64.zip`，再解压得到 app；也附有同架构 `.pkg`、校验文件和构建清单。本轮建议先用 app ZIP。产物保留 14 天，过期处理同第 3A 节。正式发布后也可从[引擎发布页](https://github.com/omd-local/markdown-everything/releases)下载匹配架构资产；wheel、源码包或 Homebrew 依赖不是独立 app。
-3. 运行匹配的 `.pkg`，或解压 ZIP，将 **OMD Engine.app** 放进 **Applications** 或
-   用户目录下的 **Applications**。ZIP 路线无需管理员安装。当前候选未签名、未公证，
-   全新 Mac 和 Intel 验收尚未完成；遇到 Gatekeeper 拦截请记录反馈，不要关闭系统保护。
-
-### 4B. 回 Obsidian 检查
-
-打开 **Settings → OMD Home → Capture and processing**，点 **Detect OMD** 或
-**Check again**。插件可直接发现两个 Applications 位置，不需要修改终端 PATH。
-后端显示 ready 后继续；这里与 AI answers 的 **Check setup** 是两个独立检查。
-
-如果 **Advanced OMD paths** 留有旧 override，清空以恢复自动发现，或明确选择新 app 内
-`Contents/MacOS/omd`。插件不会悄悄覆盖已有自定义路径。
-
-### 4C. 需要时才检查命令行
-
-ZIP 不会创建裸 `omd` 命令。在 Terminal 使用完整路径：
+已经有可用的兼容 b5 后端时，可以保留它，不必为了测试插件重装。
+首次安装时，先按 [Homebrew 官方说明](https://brew.sh/)准备 Homebrew，再在 Terminal 运行：
 
 ```bash
-"/Applications/OMD Engine.app/Contents/MacOS/omd" --version
-"/Applications/OMD Engine.app/Contents/MacOS/omd" capabilities --json
+brew install omd-local/omd/omd
 ```
 
-用户目录安装时，将引号内的 `/Applications` 改为 `$HOME/Applications`。当前候选应为
-**0.3.0b6**、protocol **1**。安装器另建 `/usr/local/bin/omd` 和 `omd-mcp`；若已有其他
-Homebrew 或用户命令，它会拒绝覆盖，可改用 ZIP 和 app 完整路径。
+等待安装成功后，再逐行检查：
 
-<details>
-<summary><strong>已有 Homebrew 安装，或此前遇到开发工具错误？</strong></summary>
+```bash
+command -v omd
+omd --version
+omd doctor
+omd capabilities --json
+```
 
-此前公开的 **0.3.0b5** Homebrew 后端仍兼容 Home 0.2.3。已经可用的安装可以保留，
-仅测试模型安装提示时无需重装后端。Homebrew 自己的升级方式仍是：
+本轮配套验收应记录 **0.3.0b5** 和 protocol **1**。`doctor` 中可选模型、OCR 或转录工具未就绪，
+不等于所有基础功能都不可用；按实际要测试的功能处理。若没有可用 `omd`，先完成安装，不继续 Capture。
+已有 Homebrew 安装需要升级时使用：
 
 ```bash
 brew update
 brew upgrade omd-local/omd/omd
-omd --version
 ```
 
-配方更新前不要把它当成 b6 的安装方式。此前若卡在 **Xcode alone is not sufficient on Tahoe**，
-下载完成 bottle 不代表 OMD 已安装。独立 app 路线避开这项前置要求；若继续排查 Homebrew，
-提供 macOS、CLT 版本和完整日志。`install requested` 只表示发出了请求，不代表更新完成；
-不要未查明原因就反复接受许可证或重装开发工具。
+已有源码或 Python 环境安装的用户，继续使用[公开源码安装路线](https://github.com/omd-local/markdown-everything#quick-start)，
+不要把两个环境的 Python 和 `omd` 混用。核心支持 Python 3.10+，当前可选文档转换器需要 Python 3.11+；Homebrew 路线使用其配方管理的 Python。
 
-</details>
+### 4B. 回 Obsidian 检查连接
+
+打开 **Settings → OMD Home → Capture and processing**，点 **Detect OMD** 或 **Check again**。
+插件扫描常用 CLI 位置；后端显示 ready 后继续。这里与 AI answers 的 **Check setup** 是两个独立检查。
+
+如果 Terminal 中能运行、Obsidian 却没找到，先重开 Obsidian；仍失败时运行：
+
+```bash
+echo "$(brew --prefix omd-local/omd/omd)/bin/omd"
+```
+
+把实际输出的完整可执行文件路径填进 **Advanced OMD paths → OMD executable override**，
+再点 **Check again**。源码／Python 环境安装则使用 `command -v omd` 的实际路径。
+旧 override 不会被悄悄覆盖；清空它可恢复自动发现。不要填源码文件夹或 Python 程序路径到 OMD 字段。
+对照版本／能力时，用这个实际 OMD 路径运行 `--version` 和 `capabilities --json`。
+
+### 4C. Command Line Tools／Tahoe 错误仍表示未安装完成
+
+如果出现 **Your Command Line Tools are outdated**、**Xcode alone is not sufficient on Tahoe**，
+或之后的 **zsh: command not found: omd**，本次 OMD 安装尚未完成。下载依赖 bottle 并不等于 OMD 安装成功。
+`xcode-select --install` 的 **install requested** 也只表示发出了安装请求，不表示已安装或已更新。
+
+先记录完整错误，以及以下诊断输出：
+
+```bash
+sw_vers
+xcode-select -p
+pkgutil --pkg-info=com.apple.pkg.CLTools_Executables
+```
+
+已安装过 CLT 仍可能版本过旧，或当前选中的开发工具目录不同。按 Homebrew／系统更新提示核对后再重试；
+不要反复执行许可证接受、重装完整 Xcode 或关闭系统保护来碰运气。本插件不会代为修复开发工具，
+也不会把这类失败显示为安装成功。暂时无法完成时，可继续测试不依赖 OMD 的插件功能，并报告诊断。
 
 ## 5. 确认语言与首次 Capture 选项
 
@@ -207,7 +221,7 @@ OCR 只影响支持的图片文字识别，不翻译正文，也不表示普通�
 
 ## 7. 选装：Apple Silicon 本地语音转录
 
-**基础 Capture 成功后再做。** 需要 Apple M 系列芯片；MLX 不是 Intel 路线。独立引擎不包含 ffmpeg、Whisper 或模型。这条选装路线使用 [Homebrew](https://brew.sh/)；只有需要语音转录时才另行安装，并按它自己的要求准备环境。仅转换文档可跳过本节。
+**基础 Capture 成功后再做。** 需要 Apple M 系列芯片；MLX 不是 Intel 路线。CLI 的转录功能还需要 ffmpeg、Whisper 和模型。这条选装路线使用 [Homebrew](https://brew.sh/)；只有需要语音转录时才另行安装，并按它自己的要求准备环境。仅转换文档可跳过本节。
 
 在 Terminal 运行下面整个代码框，等每行完成：
 
@@ -283,7 +297,7 @@ b5 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享�
 
 ### 11A. 编译 helper
 
-目前需要在这台 Mac 上从匹配插件的源码编译。只有这个选装 helper 需要 Xcode Command Line Tools，基础引擎安装不需要。缺少时用 `xcode-select --install` 发出请求，等系统安装真正完成后，再在 Terminal 检查：
+目前需要在这台 Mac 上从匹配插件的源码编译。这个选装 helper 需要 Xcode Command Line Tools；Homebrew 后端安装也可能要求当前 CLT。缺少时用 `xcode-select --install` 发出请求，等系统安装真正完成后，再在 Terminal 检查：
 
 ```bash
 swift --version
@@ -327,7 +341,7 @@ open dist
 
 - **BRAT 安装：** 第 2 节固定在 0.2.3，后续版本不会自动替换它。准备升级时在 BRAT 的插件列表中修改该插件的版本选择；选择要用的新版本后再更新，不必改成 Latest version。
 - **手动安装：** 从目标 release 下载同版本三个文件，只替换 `main.js`、`manifest.json`、`styles.css`，保留 `data.json` 和 `omd-eventkit`。不要删除整个插件文件夹来更新。
-- **后端：** 独立下载匹配的新 app 包，停止任务后替换 app；插件不代为更新。已有 Homebrew 安装仍按第 4 节独立升级。
+- **后端：** 按第 4 节通过原有 Homebrew 或源码／Python 环境路线升级；插件不代为更新。先停止任务，升级后重新检查版本和能力。
 - **Calendar helper：** 有更新时按第 11 节从匹配 tag 重新编译并替换。
 
 重新启用插件并重开 Obsidian，检查 OMD 及实际使用的 AI / Calendar。回退时停用插件，恢复备份文件和设置，不删除笔记。不要用演示 Vault 的设置覆盖自己的资料库。
@@ -347,7 +361,7 @@ open dist
 | BRAT 没出现版本列表或请求被限流 | 核对仓库地址，点输入框外并等待；稍后重试，或用手动方法。公开仓库不要求 token。 |
 | Finder 看不到 .obsidian，或前往文件夹找不到路径 | 优先点 Obsidian 的插件文件夹图标；再看第 3 节展开的备用步骤，确认是实际 Vault。 |
 | Installed plugins 没有 OMD Home | 确认同一个 Vault、三个文件名和一层 omd-home 目录；刷新列表，必要时 ⌘Q 后重开。 |
-| Terminal 找不到 omd | ZIP 安装不会创建裸命令；按第 4 节使用 app 内完整路径，再回 Home 点 Check again。 |
+| Terminal 找不到 omd | 安装可能未完成或当前 PATH 不包含 CLI；按第 4 节核对 Homebrew 安装结果和实际可执行路径，再回 Home 点 Check again。 |
 | OMD 没检测到或版本旧 | 看第 4 节诊断，更新后回 Capture and processing 点 Check again；不要用 AI 的检查按钮代替。 |
 | OCR 语言包缺失 | 用 tesseract --list-langs 检查并安装所需包；不要靠清空偏好来掩盖缺失依赖。 |
 | mlx_whisper 不可用 | 检查 Apple Silicon、pipx 和程序路径，重开 Obsidian，再做短音频 Capture。 |

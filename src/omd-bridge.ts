@@ -907,7 +907,7 @@ export class OmdBridge {
         signal,
       );
       if (!interpreter) {
-        throw new Error("The OMD Engine runtime could not be verified. Reinstall the independent OMD Engine app, then choose Check again in OMD Home settings.");
+        throw new Error("The OMD Engine runtime could not be verified. Select a compatible OMD CLI executable in Advanced OMD paths, then choose Check again in OMD Home settings.");
       }
       return { executable: interpreter, isolated: true };
     }
@@ -1610,7 +1610,7 @@ function bridgeProcessErrorMessage(error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   const tokens = normalize(detail);
   if (tokens.includes("omd engine runtime could not be verified")) {
-    return "The OMD Engine runtime could not be verified. Reinstall the independent OMD Engine app, then choose Check again in OMD Home settings.";
+    return "The OMD Engine runtime could not be verified. Select a compatible OMD CLI executable in Advanced OMD paths, then choose Check again in OMD Home settings.";
   }
   if (tokens.includes("could not find the configured omd executable") || tokens.includes("spawn enoent")) {
     return "The detected OMD executable could not be found. Run Check OMD setup and try again.";

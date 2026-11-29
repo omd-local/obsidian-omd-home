@@ -254,14 +254,16 @@ test("blank and command-name settings use automatic discovery", () => {
   assert.equal(isAutomaticOmdExecutable("/usr/local/bin/omd"), false);
 });
 
-test("macOS install guidance uses the independent engine and an absolute verification command", () => {
+test("macOS install guidance uses the existing external CLI route and reports incomplete tool setup", () => {
   const mac = omdInstallInstructions("darwin");
   const linux = omdInstallInstructions("linux");
   const windows = omdInstallInstructions("win32");
-  assert.match(mac.commands, /OMD Engine\.app/u);
-  assert.match(mac.commands, /No terminal PATH change is needed/u);
-  assert.match(mac.commands, /"\/Applications\/OMD Engine\.app\/Contents\/MacOS\/omd" --version$/u);
-  assert.doesNotMatch(mac.commands, /brew install|xcode|sudo|pip install/u);
+  assert.match(mac.commands, /brew install omd-local\/omd\/omd/u);
+  assert.match(mac.commands, /omd doctor/u);
+  assert.match(mac.commands, /omd capabilities --json/u);
+  assert.match(mac.commands, /markdown-everything#quick-start/u);
+  assert.match(mac.commands, /Command Line Tools.*installation is not complete/u);
+  assert.doesNotMatch(mac.commands, /OMD Engine\.app|\.pkg|omd-engine-unsigned|sudo|pip install/u);
   assert.match(linux.commands, /python3 -m pip install/u);
   assert.match(windows.commands, /py -m pip install/u);
   for (const instructions of [linux, windows]) {

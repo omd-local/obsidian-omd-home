@@ -1,4 +1,12 @@
-# OMD Home v0.2.1 人工测试计划
+# OMD Home 0.2.3 候选人工测试计划与历史记录
+
+> **2026-11-29 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
+> Home 从 PR 构建产物安装；后端继续用现有 Homebrew／源码 Python 环境路线，Engine PR #16
+> 仅更新安装连接文档，没有 app／PKG／引擎构建产物。缺少 OMD 时验证 **Copy install steps →
+> Terminal 外部安装 → Check again**。CLT 过旧或 Tahoe 错误按“安装未完成”记录，不计为 PASS。
+> 插件发布保留完整 npm audit 与第三方 notices 检查；不要求 Apple Developer 会员、签名公证或独立引擎包验收。
+> Qwen／bge 模型继续 **Copy install command → Terminal → Check setup**，embedding 再点 **Test semantic search**。
+
 
 > **2026-11-25 公开版说明：**当前配套安装版本为 Home **0.2.2** 与 OMD 后端
 > **0.3.0b5**，新用户请使用[中文安装指南](getting-started-mac.md)或
@@ -89,10 +97,11 @@ node --version
 npm --version
 npm ci
 npm run check
+npm audit
 npm audit --omit=dev
 ```
 
-预期：typecheck、lint、全部自动测试和 production build 通过；production vulnerability 为 0。
+预期：typecheck、零 warning lint、全部自动测试和 production build 通过；完整依赖（含构建链）及 production audit 均为 0。
 如果 `npm ci` 失败，不要继续人工测试，先记录完整错误。
 
 ### 1.2 打开 Obsidian 开发者控制台

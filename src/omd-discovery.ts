@@ -3,8 +3,7 @@ import { posix, win32 } from "node:path";
 import type { SpawnOptions, SpawnResult } from "./omd-bridge.ts";
 
 export const OMD_INSTALL_GUIDE_URL = "https://github.com/omd-local/markdown-everything#quick-start";
-export const OMD_MAC_INSTALL_GUIDE_URL = "https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md";
-export const OMD_ENGINE_DOWNLOAD_URL = "https://github.com/omd-local/markdown-everything/releases";
+export const OMD_MAC_INSTALL_GUIDE_URL = OMD_INSTALL_GUIDE_URL;
 
 export type OmdDiscoveryMode = "automatic" | "custom";
 
@@ -184,12 +183,17 @@ export function omdInstallInstructions(platform: NodeJS.Platform): OmdInstallIns
   if (platform === "darwin") {
     return {
       buttonLabel: "Copy install steps",
-      notice: "Copied the independent OMD Engine installation steps.",
+      notice: "Copied the OMD CLI install steps. Run them in a terminal, then check OMD setup.",
       commands: [
-        `Download the macOS OMD Engine package for your Mac's architecture from ${OMD_ENGINE_DOWNLOAD_URL}`,
-        "Run the .pkg installer, or unzip the .zip download and move OMD Engine.app to /Applications or ~/Applications.",
-        "In Obsidian, open OMD Home settings and choose Check again. No terminal PATH change is needed for the plugin.",
-        'Optional terminal check: "/Applications/OMD Engine.app/Contents/MacOS/omd" --version',
+        `# Official macOS CLI guide: ${OMD_MAC_INSTALL_GUIDE_URL}`,
+        "# Homebrew may require current Command Line Tools. If it fails, installation is not complete.",
+        "(",
+        "set -e",
+        "brew install omd-local/omd/omd",
+        "omd doctor",
+        "omd capabilities --json",
+        ")",
+        "# After successful installation, choose Check again in OMD Home settings.",
       ].join("\n"),
     };
   }

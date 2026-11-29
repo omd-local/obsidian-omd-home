@@ -118,6 +118,25 @@ test("Mac installation guides match the plugin and paired backend release", () =
   }
 });
 
+test("candidate setup stays paired with the public CLI and excludes removed engine distributions", () => {
+  for (const file of [
+    "README.md", "docs/first-install-beta.md", "docs/getting-started-mac.md",
+    "docs/getting-started-mac.en.md", "docs/release-checklist.md", "docs/manual-test-plan.md", "docs/ui-backlog.md",
+  ]) {
+    const text = readText(file);
+    assert.match(text, /0\.3\.0b5/u, `${file} must identify the paired public CLI`);
+    assert.doesNotMatch(text, /0\.3\.0b6|omd-engine-unsigned|Build independent macOS engine|actions\/workflows\/macos-engine\.yml|docs\/macos-signing\.md|build_bundle\.py --strict-release/u, `${file} must not require a removed engine distribution`);
+  }
+  for (const guide of ["docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
+    const text = readText(guide);
+    assert.match(text, /brew install omd-local\/omd\/omd/u);
+    assert.match(text, /Xcode alone is not sufficient on Tahoe/u);
+    assert.match(text, /install requested/u);
+    assert.match(text, /markdown-everything\/blob\/agent\/public-beta-first-install\/docs\/macos-engine\.md/u);
+    assert.doesNotMatch(text, /basic engine installation does not need|基础安装不要求 Homebrew|基础引擎安装不需要/u);
+  }
+});
+
 test("release docs keep social single-source and local-batch boundaries explicit", () => {
   const readme = readText("README.md");
   const captureFlow = readText("docs/assets/omd-home-capture-flow.svg");

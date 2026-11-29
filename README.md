@@ -39,10 +39,10 @@ suggested links and tags before choosing **Apply**.
 ## Install
 
 > **First-install candidate testing:** download Home 0.2.3 from its PR workflow
-> artifact and follow the Mac guide in a test vault. New engine 0.3.0b6 binary
-> uploads are blocked pending the Cobble copyright notice and Intel dependency
-> vulnerability resolution. Test plugin-only features or an existing compatible
-> b5 engine first; do not bypass the gates with an older engine build.
+> artifact and follow the Mac guide in a test vault. Connect the existing public
+> OMD 0.3.0b5 CLI, installed separately with its documented Homebrew or source
+> route. Engine PR #16 updates installation/connection documentation only;
+> it does not provide an app, installer or engine build artifact.
 > Release assets are not published; versioned download/BRAT instructions apply
 > after publication. The current public
 > pair remains [Home 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2)
@@ -51,7 +51,7 @@ suggested links and tags before choosing **Apply**.
 
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
 or [简体中文指南](docs/getting-started-mac.md). The steps below pair **OMD Home 0.2.3**
-with **OMD Engine 0.3.0b6**. Install the plugin and backend separately; basic
+with the public **OMD CLI 0.3.0b5**. Install the plugin and backend separately; basic
 conversion does not need AI.
 
 <a id="from-a-github-release"></a>
@@ -118,33 +118,31 @@ directory and create only the ordinary `plugins` and `omd-home` folders.
 OMD performs conversion on your computer. OMD Home does not install, update,
 or bundle OMD, Python, Ollama, or the EventKit helper.
 
-Once the license and dependency gates pass, on **macOS 14+** independently obtain the **OMD Engine 0.3.0b6** package matching
-your Mac: **arm64** for Apple Silicon or **x86_64** for Intel. For this candidate,
-open [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16), then
-the successful **Build independent macOS engine** run under **Checks**. Download
-**omd-engine-unsigned-arm64** or **omd-engine-unsigned-x86_64** from its summary's
-**Artifacts**. Unpack the download, find the matching `OMD-Engine-…zip` inside
-its directories, then unpack that app ZIP and move **OMD Engine.app** to **Applications** or
-`~/Applications`. Candidate packages are unsigned and not notarized; they are
-for controlled testing and have not passed fresh-Mac or Intel acceptance.
-After release, matching assets can instead be obtained from the
-[official engine releases](https://github.com/omd-local/markdown-everything/releases).
-The source-code archive and Python wheel are not the independent app package.
+On macOS, use the [candidate CLI installation guide](https://github.com/omd-local/markdown-everything/blob/agent/public-beta-first-install/docs/macos-engine.md).
+The Home 0.2.3 candidate is tested against public **OMD 0.3.0b5**. If Homebrew
+is already installed and its prerequisites are ready, run in Terminal:
 
-The app contains Python and basic document converters. The basic route needs
-no Homebrew, Xcode, Command Line Tools or Xcode license acceptance. OCR,
-ffmpeg/yt-dlp, transcription, Ollama/models and Calendar remain optional.
-See the [English](docs/getting-started-mac.en.md#install-backend) or
-[简体中文](docs/getting-started-mac.md#install-backend) steps for installation,
-existing Homebrew commands and conflict recovery.
+```bash
+brew install omd-local/omd/omd
+omd doctor
+omd capabilities --json
+```
+
+Homebrew may require current Command Line Tools and installs its own Python and
+conversion dependencies. A downloaded bottle or an `xcode-select: install requested`
+message does not prove installation completed. If Homebrew fails with an outdated
+Command Line Tools or Tahoe error, stop there and follow the diagnostic steps in
+[English](docs/getting-started-mac.en.md#install-backend) or
+[简体中文](docs/getting-started-mac.md#install-backend). This candidate improves
+guidance; it does not remove those external prerequisites. Existing source/Python
+environment users can retain the [public source-install route](https://github.com/omd-local/markdown-everything#quick-start).
 
 In **Settings > OMD Home**, scroll to **Capture and processing** and select
 **Detect OMD** or **Check again**. These backend checks are separate from AI's
-**Check setup**. Home finds system and user Applications without a shell PATH
-change. A ZIP install does not create the bare `omd` command; use the executable
-inside the app when testing in Terminal. Existing custom paths stay authoritative;
-see [Connect OMD](#connect-omd) to clear an old override. Windows and Linux retain
-the [backend source-install route](https://github.com/omd-local/markdown-everything#quick-start).
+**Check setup**. Home scans common CLI locations and preserves custom paths;
+see [Connect OMD](#connect-omd) if Obsidian resolves a different installation from
+Terminal. Continue after the backend reports ready. AI, OCR, transcription and
+Calendar are configured separately according to the features you use.
 
 ### 3. Save your first Markdown note
 
@@ -159,8 +157,8 @@ Home provides the Obsidian interface.
 
 **Upgrading:** back up your vault, stop captures and disable the plugin before
 replacing the three plugin files. Preserve `data.json`, your notes and any
-separately installed helper. Upgrade the engine independently using a matching
-app package; existing Homebrew installations retain their separate upgrade path.
+separately installed helper. Upgrade the external CLI through its existing
+Homebrew or source/Python environment route; the plugin does not update it.
 See the Mac guides for recovery and helper upgrades.
 
 ## Core workflows
@@ -393,9 +391,8 @@ Settings provide:
 5. If local models changed on disk, run **OMD Home: Refresh local AI models**
    from the command palette, then return to **Check setup**.
 6. Leave the Python bridge override blank to use the bridge bundled in
-   `main.js`. For OMD Engine.app, Home verifies and uses Python inside the
-   same app, including paths with spaces and a CLI symlink. Other macOS/Linux
-   installs retain launcher-shebang discovery. On Windows, it verifies `python.exe`
+   `main.js`. On macOS/Linux, Home follows the installed CLI launcher's
+   shebang to find its Python environment. On Windows, it verifies `python.exe`
    beside the launcher or at the root of its `Scripts` environment. For a
    non-standard environment, set an explicit Python executable.
 
@@ -529,7 +526,7 @@ a repaired or replaced file is used.
 
 | Platform | Available now |
 |---|---|
-| **macOS desktop** | Home, Inbox, omnibox, and Markdown events; capture and AI require compatible tools. Selected-calendar sync requires macOS 14+ and the helper. The independent document engine requires macOS 14+; see the guide for candidate test limits. |
+| **macOS desktop** | Home, Inbox, omnibox, and Markdown events; capture and AI require compatible tools. Selected-calendar sync requires macOS 14+ and the helper. The external CLI follows its documented Homebrew/Python prerequisites; see the guide for candidate test limits. |
 | **Windows and Linux desktop** | Home, capture, Inbox, omnibox, Markdown events, and local AI; no Apple Calendar integration |
 | **Mobile** | The plugin is desktop-only. |
 
@@ -602,18 +599,17 @@ paths and credentials; never include cookies or API keys. Use the
 
 ### Connect OMD
 
-On startup, OMD Home checks the app executable path and safe common locations
+On startup, OMD Home checks safe common executable locations
 used by Homebrew, MacPorts, user installs, and local Python environments. It
 probes candidates for the compatible OMD capability contract and can continue
 past a missing or outdated candidate to find a current one.
 
-If no compatible install is found on macOS, **Settings > OMD Home > Capture and processing**
-and Home's **Needs attention** offer **Download OMD engine**, **Install guide**
-and **Check again**. Home discovers `/Applications/OMD Engine.app` and
-`~/Applications/OMD Engine.app`. Download opens the official release page; the
-user downloads and installs the engine independently. Other desktop systems
-retain copyable source-install steps. These actions do not execute an installer,
-run a package manager, request administrator access or change a Python environment.
+If no compatible install is found, **Settings > OMD Home > Capture and processing**
+and Home's **Needs attention** offer **Copy install steps**, **Install guide**
+and **Check again**. On macOS, the guide covers the public CLI/Homebrew route
+and diagnoses incomplete Command Line Tools setup. The user installs the CLI
+outside Obsidian. These actions do not execute an installer, run a package
+manager, request administrator access or change a Python environment.
 
 Most users should leave **Advanced OMD paths** closed. Open it only to select a
 specific OMD or Python environment when automatic discovery cannot reach the
@@ -625,9 +621,9 @@ Capability checks determine readiness; a version number alone does not verify
 every optional tool or model.
 
 To launch the bundled bridge, OMD Home may read the detected OMD launcher's
-file to inspect its shebang, or resolve and validate the interpreter inside
-the selected OMD Engine.app. Portable bridge execution uses isolated Python
-with bytecode writes disabled. Home starts only the local executable you
+file to inspect its shebang and validate the selected interpreter. Existing
+optional app-runtime compatibility uses isolated Python with bytecode writes
+disabled; this release does not distribute an app. Home starts only the local executable you
 configured or that passed automatic capability checks.
 
 ### Commands and status

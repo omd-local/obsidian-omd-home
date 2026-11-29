@@ -1064,13 +1064,10 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           this.display();
         }));
     }
-    if (capability.status === "unavailable" && capability.code === "missing_executable" && process.platform === "darwin" && automatic) {
-      setting.setDesc(`${capability.message} Install the independent OMD Engine package for your Mac, or move its app to Applications, then choose Check again. The engine includes its Python runtime.`);
-      setting.addButton((button) => button
-        .setButtonText("Download OMD engine")
-        .setCta()
-        .onClick(() => this.plugin.openOmdEngineDownload()));
-    } else if (capability.status === "unavailable" && capability.code === "missing_executable" && process.platform !== "darwin") {
+    if (capability.status === "unavailable" && capability.code === "missing_executable") {
+      if (process.platform === "darwin" && automatic) {
+        setting.setDesc(`${capability.message} Install the OMD CLI outside Obsidian using the install guide, then choose Check again. Homebrew may require current Command Line Tools.`);
+      }
       setting.addButton((button) => {
         button.setButtonText(instructions.buttonLabel);
         if (automatic) button.setCta();

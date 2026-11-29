@@ -3,8 +3,8 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the current first-install candidate, pair Home **0.2.3** with Engine
-**0.3.0b6**. Neither candidate is a published release. The complete beginner installation route is available in
+For the current first-install candidate, pair Home **0.2.3** with the public OMD CLI
+**0.3.0b5**. Home 0.2.3 is not a published release; the engine PR changes installation/connection documentation only. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 Historical manual records remain historical; they do not assert that every
 native UI gate below was repeated for this candidate. Leave a manual gate unchecked
@@ -34,8 +34,8 @@ capture and experimental answer-verification prototypes are outside this release
 ## Desktop behavior
 
 - [ ] OMD Home loads with OMD, Python, Ollama, and EventKit absent; unrelated modules remain usable.
-- [ ] First-use OMD setup checks the app path and documented common locations automatically; a manual executable is available only under **Advanced OMD paths**.
-- [ ] Missing OMD exposes Download OMD Engine, the official install guide, and Check again in Settings and Needs attention without executing a shell, installer, package manager, or privilege prompt.
+- [ ] First-use OMD setup checks documented common CLI locations automatically; a manual executable is available only under **Advanced OMD paths**.
+- [ ] Missing OMD exposes Copy install steps, the official CLI install guide, and Check again in Settings and Needs attention without executing a shell, installer, package manager, or privilege prompt.
 - [ ] Automatic discovery can skip a missing or outdated earlier candidate and retain the compatible resolved executable for capture, Vault Q&A, and enrichment.
 - [ ] Home, Inbox, Markdown events, capture entry points, tags, drag/push layout, visible resizing, standard-size reset, light/dark themes, narrow windows, and keyboard focus work.
 - [ ] Recent-note titles and paths share one left edge; an expanded omnibox result reflows the grid and never overlays another widget.
@@ -51,7 +51,7 @@ capture and experimental answer-verification prototypes are outside this release
 - [ ] First-use hybrid indexing has a longer bounded timeout, remains cancellable, and namespaces cached vectors by the installed Ollama model digest when available.
 - [ ] D01 (`这些阳台番茄笔记给新手哪些建议？`) recalls both benchmark fixture notes with `bge-m3`, excludes distractors, and fails closed in the sparse-only control.
 - [ ] Optional semantic reranking uses the selected loopback embedding model, stays off by default, and cannot hide a fallback or change an evidence-grounded abstention into an unsupported answer.
-- [ ] Blank Python and bridge overrides resolve OMD's embedded interpreter and the bridge bundled in `main.js`; on Windows, environment-local Python discovery stops immediately on cancellation and missing Python guidance points to the advanced override.
+- [ ] Blank Python and bridge overrides resolve the installed OMD CLI's interpreter and the bridge bundled in `main.js`; on Windows, environment-local Python discovery stops immediately on cancellation and missing Python guidance points to the advanced override.
 - [ ] A blank EventKit helper override resolves only an executable regular file beside OMD Home; missing helpers and Calendar permission failures remain actionable.
 - [ ] Local Ollama mode accepts only `http://localhost:<port>`, `http://127.0.0.1:<port>`, or `http://[::1]:<port>` with an explicit port from 1–65535; credentials, paths, queries, fragments, redirects, proxy routing, LAN and remote hosts are rejected. Hosted answer providers never inherit an arbitrary loopback override.
 - [ ] Ollama Cloud and hosted APIs can validate model availability, and real hosted Vault Q&A only proceeds after per-request preview approval; cancel sends nothing, no fallback occurs, and no full vault leaves the device.
@@ -97,7 +97,7 @@ capture and experimental answer-verification prototypes are outside this release
 
 ## Release artifact
 
-- [ ] Final Home and Engine commits are reviewed and merged; the tagged source matches the tested candidate. Record both commits and the paired versions. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
+- [ ] The final Home commit and engine installation-documentation changes are reviewed and merged. The plugin tag matches the tested Home source; record that commit and the external public b5 CLI version/path used for acceptance. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
 - [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.
@@ -108,16 +108,13 @@ capture and experimental answer-verification prototypes are outside this release
 - [ ] The locally verified asset hashes match the published release assets.
 - [ ] The Community Plugins submission/reviewer feedback is complete before claiming Marketplace availability.
 
-## Independent macOS engine distribution
+## External CLI installation and connection
 
-- [ ] Build document-profile arm64 and x86_64 artifacts from the exact engine commit and pinned runtime/wheels. Retain the source revision, input provenance and full file/link manifest.
-- [ ] The bundle includes complete third-party license/notice materials and their inventory; `build_bundle.py --strict-release` passes with no release blockers. Cobble's missing original copyright notice is currently unresolved. Inspect the final app and expanded PKG, not only the source directory.
-- [ ] The exact architecture wheel requirements pass `pip-audit --disable-pip --require-hashes --strict`; do not substitute a newly resolved dependency set. Intel cryptography currently blocks Intel distribution because fixed upstream releases no longer provide Intel wheels. A clean ARM audit does not clear Intel.
-- [ ] Complete the [maintainer signing and notarization preparation](https://github.com/omd-local/markdown-everything/blob/agent/public-beta-first-install/docs/macos-signing.md). Sign nested native code and the app, sign PKG if distributing it, notarize and staple the supported containers. Record actual verification results, not just successful build commands.
-- [ ] Verify the final downloaded signed app with Gatekeeper and test basic Capture on a fresh Mac without Homebrew, Python setup, Xcode or CLT. Record each supported architecture, macOS 14 and the minimum Obsidian 1.11.4 separately; CI smoke is not a substitute.
-- [ ] If shipping PKG, run the real system Installer: clean installation, upgrade, existing CLI conflicts, canonical app location and optional CLI links. A ZIP-only release may defer PKG publication and this PKG-specific gate.
-- [ ] After signing/stapling, generate final checksums and an external bundle manifest. Do not mutate a signed app to update internal metadata. Publish the exact verified ZIP/PKG plus checksums as durable engine Release assets.
-- [ ] The plugin's Download OMD Engine button and main-branch guide lead to those actual artifacts. The guide distinguishes app ZIP, optional PKG, architecture, minimum macOS, independent Ollama/model setup and unsupported optional capabilities.
+- [ ] The plugin install-guide URL leads to the existing public README quick-start. After the engine documentation PR merges, switch candidate-branch documentation links to the main-branch CLI guide and verify each target; the source/Python alternative remains available. No plugin action or guide points to removed engine workflow artifacts or promises an app/PKG.
+- [ ] A real installation of public OMD 0.3.0b5 passes the feature-appropriate `omd doctor` checks and reports protocol 1 from `capabilities --json`. Run version/capability checks against the exact executable resolved by Home, including after upgrade or an override change.
+- [ ] Missing OMD, a Terminal/Obsidian PATH difference, an outdated executable and a stale explicit override each have actionable recovery. CLI installation happens outside Obsidian, followed by **Check again** under **Capture and processing**.
+- [ ] A Homebrew CLT/Tahoe failure remains an incomplete installation. Record macOS, selected CLT location/version and the error; downloaded bottles or `install requested` are not accepted as success. The plugin does not accept licenses, install developer tools or claim these prerequisites have been removed.
+- [ ] Record real-machine tests for the supported plugin environments and minimum Obsidian 1.11.4. macOS Calendar's separate macOS 14+/helper requirements do not become prerequisites for basic Home use.
 
 ## Community directory submission
 

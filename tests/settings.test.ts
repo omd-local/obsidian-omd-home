@@ -784,7 +784,7 @@ test("OMD setup makes automatic discovery primary and keeps path overrides advan
   assert.match(source, /renderOmdSetup\(containerEl\)/u);
   assert.doesNotMatch(source, /OMD Home finds compatible local tools automatically/u);
   assert.match(source, /OMD not found/u);
-  assert.match(source, /Download OMD engine/u);
+  assert.doesNotMatch(source, /Download OMD engine|openOmdEngineDownload/u);
   assert.match(source, /instructions\.buttonLabel/u);
   assert.match(source, /copyOmdInstallInstructions\(\)/u);
   assert.match(source, /Install guide/u);

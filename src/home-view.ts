@@ -348,17 +348,13 @@ export class OmdHomeView extends ItemView {
             new Notice(ready ? "OMD was found automatically." : this.plugin.enrichmentCapability.message);
           }));
         }
-        if (this.plugin.enrichmentCapability.code === "missing_executable"
-          && (process.platform !== "darwin" || this.plugin.usesAutomaticOmdDiscovery())) {
+        if (this.plugin.enrichmentCapability.code === "missing_executable") {
           const copy = controls.createEl("button", {
             cls: "omd-inline-action",
             type: "button",
-            text: process.platform === "darwin" ? "Download OMD engine" : "Copy install steps",
+            text: "Copy install steps",
           });
-          copy.addEventListener("click", () => {
-            if (process.platform === "darwin") this.plugin.openOmdEngineDownload();
-            else void this.plugin.copyOmdInstallInstructions();
-          });
+          copy.addEventListener("click", () => void this.plugin.copyOmdInstallInstructions());
         }
         const guide = controls.createEl("button", {
           cls: "omd-inline-action",

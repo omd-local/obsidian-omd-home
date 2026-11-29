@@ -8,7 +8,7 @@ Your plugin is ready to use. Image text recognition defaults to English, and aud
 
 ## Before you begin
 
-- **OMD converter:** Capture needs a separate local OMD Engine installation. On macOS, install the prebuilt engine package for your Mac, or move OMD Engine.app to Applications, then open OMD Home settings and choose **Check again**. The plugin does not install the engine for you.
+- **OMD converter:** Capture needs a separate local OMD CLI installation. On macOS, follow the [CLI installation guide](https://github.com/omd-local/markdown-everything#quick-start), install it outside Obsidian, then open OMD Home settings and choose **Check again**. Homebrew may require current Command Line Tools. The plugin does not install the backend for you.
 - **Local AI:** Note formatting, summaries, links, and tags use the optional local writing model you choose. Installing Ollama does not download a model; settings provide a model install command and **Check setup** to verify it afterward.
 - **Cloud answers:** Cloud providers are opt-in. OMD Home previews the exact selected excerpts and asks before every request.
 - **Social capture:** Douyin and Xiaohongshu / Rednote cookies are optional local file paths for posts that need signed-in access.
