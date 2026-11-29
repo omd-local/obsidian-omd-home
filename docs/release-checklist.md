@@ -3,15 +3,19 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the current first-install candidate, pair Home **0.2.3** with the public OMD CLI
-**0.3.0b5**. Home 0.2.3 is not a published release; the engine PR changes installation/connection documentation only. The complete beginner installation route is available in
+For the current first-install candidate, pair Home **0.2.3** with public OMD CLI
+**0.3.0b5** for basic Capture. Optional DeepSeek tests use the separate **0.3.0b6**
+wheel candidate from Engine PR #16. Home 0.2.3 is not a published release. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 Historical manual records remain historical; they do not assert that every
 native UI gate below was repeated for this candidate. Leave a manual gate unchecked
 until the final candidate is tested, recording commit/run, chip, macOS and Obsidian
 versions, result and evidence. PR artifacts expire after 14 days and are not release assets.
-DeepSeek stays unavailable until its disclosure is verified. iPhone direct
-capture and experimental answer-verification prototypes are outside this release.
+Public b5 blocks DeepSeek; b6 includes the previously validated disclosure fix
+while retaining review/expiry, credential, provider opt-in and per-question consent
+checks. The b6 wheel has offline regression evidence; its real account/manual
+acceptance remains open. iPhone direct capture and experimental answer-verification
+prototypes are outside this release.
 
 ## Source and contract
 
@@ -59,6 +63,7 @@ capture and experimental answer-verification prototypes are outside this release
 - [ ] Credential hydration settles without an automatic request/render loop, including missing-key and failed-check states; provider switches and aborted older work cannot overwrite a newer provider's state or task.
 - [ ] Hosted consent shows the exact selected bounded evidence excerpts and binds approval to that question/provider/model/evidence; Cancel, Escape, provider changes, and unload while awaiting approval send nothing and cannot reuse stale consent.
 - [ ] Hosted developer credentials never appear in plugin settings, notes, copied release assets, logs, or error details.
+- [ ] If releasing working DeepSeek, install the downloadable engine candidate containing the disclosure fix and record its exact version, build provenance and executable. For b6, follow guide section 9A: fresh venv, **Allow DeepSeek API answers**, **Developer key → Save & check**, available model, **Check setup**, Cancel then a fresh approved preview and a cited answer. Public b5 remains blocked; missing, unverified or expired disclosures fail closed. Historical development-version successes and offline b6 tests do not close this real-account gate.
 - [ ] AI setup actions are serialized across local and hosted providers; a late, cancelled, or provider-stale setup result cannot overwrite the current provider state.
 - [ ] Omnibox results obey latest-submission-wins across local answers, hosted consent, ordinary OMD search, capture, quick-note, and command submissions; obsolete work cannot restore a hidden result panel or leave a stale Needs attention error.
 - [ ] macOS Calendar lists only explicitly selected calendars; Google and Outlook are accessed only through accounts already added to Apple Calendar.
@@ -97,7 +102,7 @@ capture and experimental answer-verification prototypes are outside this release
 
 ## Release artifact
 
-- [ ] The final Home commit and engine installation-documentation changes are reviewed and merged. The plugin tag matches the tested Home source; record that commit and the external public b5 CLI version/path used for acceptance. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
+- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. Basic plugin/Capture release does not require Engine PR #16 to merge; advertising working DeepSeek requires a downloadable engine version containing its disclosure fix and the real-account gate above. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
 - [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.
@@ -110,8 +115,9 @@ capture and experimental answer-verification prototypes are outside this release
 
 ## External CLI installation and connection
 
-- [ ] The plugin install-guide URL leads to the existing public README quick-start. After the engine documentation PR merges, switch candidate-branch documentation links to the main-branch CLI guide and verify each target; the source/Python alternative remains available. No plugin action or guide points to removed engine workflow artifacts or promises an app/PKG.
+- [ ] The plugin install-guide URL leads to the public README quick-start, and every linked candidate/release guide matches the available version. Verify links independently of the engine PR's merge status; the Homebrew and source/Python alternatives remain available. Optional DeepSeek instructions point to the current **omd-engine-pr-wheel**, not a native installer or removed engine workflow.
 - [ ] A real installation of public OMD 0.3.0b5 passes the feature-appropriate `omd doctor` checks and reports protocol 1 from `capabilities --json`. Run version/capability checks against the exact executable resolved by Home, including after upgrade or an override change.
+- [ ] For optional b6 testing, download **omd-engine-pr-wheel** only from the successful CI for the intended Engine PR #16 commit, check `build-info.json` and `SHA256SUMS`, and keep the working b5 installation. Record artifact/run identity and its 14-day expiry. The core wheel includes no Python, converters, OCR, transcription or models; run the selected environment's doctor before Capture and verify switching the override back to b5.
 - [ ] Missing OMD, a Terminal/Obsidian PATH difference, an outdated executable and a stale explicit override each have actionable recovery. CLI installation happens outside Obsidian, followed by **Check again** under **Capture and processing**.
 - [ ] A Homebrew CLT/Tahoe failure remains an incomplete installation. Record macOS, selected CLT location/version and the error; downloaded bottles or `install requested` are not accepted as success. The plugin does not accept licenses, install developer tools or claim these prerequisites have been removed.
 - [ ] Record real-machine tests for the supported plugin environments and minimum Obsidian 1.11.4. macOS Calendar's separate macOS 14+/helper requirements do not become prerequisites for basic Home use.

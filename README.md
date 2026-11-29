@@ -22,7 +22,7 @@ integration are optional.
 
 [English installation guide](docs/getting-started-mac.en.md) · [简体中文安装指南](docs/getting-started-mac.md)
 
-[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow Jacquelin on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
+[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
 
 <a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="OMD Home in Obsidian with capture actions, upcoming events, and Markdown captures in Inbox." width="100%" /></a>
 
@@ -41,8 +41,10 @@ suggested links and tags before choosing **Apply**.
 > **First-install candidate testing:** download Home 0.2.3 from its PR workflow
 > artifact and follow the Mac guide in a test vault. Connect the existing public
 > OMD 0.3.0b5 CLI, installed separately with its documented Homebrew or source
-> route. Engine PR #16 updates installation/connection documentation only;
-> it does not provide an app, installer or engine build artifact.
+> route. Optional DeepSeek testing uses the separate **0.3.0b6** CLI wheel from
+> [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16);
+> follow the [DeepSeek candidate steps](docs/getting-started-mac.en.md#deepseek-candidate).
+> No app or native installer is required.
 > Release assets are not published; versioned download/BRAT instructions apply
 > after publication. The current public
 > pair remains [Home 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2)
@@ -51,7 +53,8 @@ suggested links and tags before choosing **Apply**.
 
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
 or [简体中文指南](docs/getting-started-mac.md). The steps below pair **OMD Home 0.2.3**
-with the public **OMD CLI 0.3.0b5**. Install the plugin and backend separately; basic
+with public **OMD CLI 0.3.0b5** for basic Capture; optional DeepSeek tests use
+**0.3.0b6** from PR #16. Install the plugin and backend separately; basic
 conversion does not need AI.
 
 <a id="from-a-github-release"></a>
@@ -150,7 +153,7 @@ Calendar are configured separately according to the features you use.
 1. Open **Capture URL or file**.
 2. Paste a simple public URL such as `https://example.com/`, or drag one small HTML or PDF file from Finder onto **Drop a local file here** inside the dialog.
 3. For this first conversion test, leave **Polish Markdown** and **Review links and tags** off. Enable them after setting up local AI.
-4. Select **Capture**, watch **Current task**, then open the saved note from **Inbox** and check its content and source.
+4. Select **Capture**, watch **Current task**, then open the saved note from **OMD Inbox** and check its content and source.
 
 Next, add [OCR languages, audio transcription, local AI or Calendar integration](#choose-your-setup)
 for the workflows you use. The separate backend browser UI is deferred; OMD
@@ -179,7 +182,7 @@ files remain the source of truth.
 | **Home** | A centered dashboard for Today, Upcoming, Recent notes, Pinned notes, Vault tags, system health, and the work that needs attention. |
 | **Omnibox** | Vault search, Obsidian and community commands, quick notes, URL or file capture, event creation, recording commands, and read-only `@` vault questions. |
 | **Calendar** | Month, week, day, and list views for Markdown events plus explicitly selected macOS calendars. |
-| **Inbox** | Recent OMD captures, review-first link and tag suggestions, current work, failures, timestamps, details, retry, and cancellation. |
+| **OMD Inbox** | Recent OMD captures, review-first link and tag suggestions, current work, failures, timestamps, details, retry, and cancellation. |
 
 Widgets use a 12-column grid, move occupied cards out of the way, and keep their
 layout per device viewport. Standard sizes are always available from each
@@ -291,15 +294,17 @@ want. The plugin checks each backend capability before enabling its integration.
 | Audio transcription | A local Whisper installation, its model, and ffmpeg | The Mac guide uses Apple Silicon MLX; tools and models are separate from the plugin |
 | Link and tag proposals | A compatible OMD executable and local Ollama | Review-first; no write before Apply |
 | Local Vault Q&A | OMD with retrieval support, a Python interpreter, and local Ollama | Bounded evidence over loopback; read-only |
-| Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek unavailable in b5 | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
+| Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek requires the b6 candidate | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
 | Keyword + semantic search | A local embedding model selected in settings | Derived vectors stay local; query vectors are not persisted |
 | Apple Calendar sync | macOS 14+, EventKit helper, Calendar permission | Explicitly selected calendars only |
 | Google or Outlook calendar sync | Account already added to macOS Calendar | Uses the same selected EventKit calendars |
 
 This table describes the plugin's integrations. Availability depends on the
 installed backend's advertised capabilities and optional tools. Public b5
-supplies the matching Mac interfaces; DeepSeek remains blocked by its verified
-provider policy. Start with basic capture, then add the tools you need.
+supplies the matching Mac interfaces for basic Capture. DeepSeek's disclosure
+fix is in the b6 candidate; public b5 still blocks that provider. Start with
+basic capture, then follow the [optional DeepSeek setup](docs/getting-started-mac.en.md#deepseek-candidate)
+only if you need it.
 
 ### OCR and audio transcription
 
@@ -330,8 +335,11 @@ access and disk space; complete a short real capture before a demo.
 
 OMD Home supports explicit answer-provider setup for local Ollama on this computer,
 Ollama Cloud through the local Ollama app, OpenAI API, and Anthropic API.
-DeepSeek API is visible as a setup choice but remains unavailable under the
-verified policy in OMD 0.3.0b5; requests fail closed.
+DeepSeek API is available for candidate testing with OMD **0.3.0b6**, which
+includes the previously validated development disclosure fix. Public b5 still
+blocks it. Follow the [b6 wheel installation and DeepSeek checks](docs/getting-started-mac.en.md#deepseek-candidate).
+Missing, unverified or expired disclosures still block requests; a ready
+disclosure does not validate an API key or guarantee model availability.
 
 Settings provide:
 
@@ -383,13 +391,14 @@ Settings provide:
      omits capability metadata; Check setup inspects it before use.
    - For **Ollama Cloud**, follow [Ollama Cloud](#ollama-cloud) for the
      first-run sign-in, model selection, and per-request preview flow.
-   - For **OpenAI API** or **Anthropic API**, configure a developer API key,
-     then choose a model from the catalog. **DeepSeek API** is unavailable
-     under the current backend policy, even if shown as a choice.
+   - For **OpenAI API**, **Anthropic API**, or **DeepSeek API**, configure a
+     developer API key, enable the selected provider's **Allow … answers**
+     setting, choose a model from the catalog, and run **Check setup**.
+     DeepSeek first requires the [b6 candidate backend](docs/getting-started-mac.en.md#deepseek-candidate).
      On macOS, paste the actual API key into the password field and press
      **Save & check** to store it in macOS Keychain and immediately check the
      provider connection. On Windows and
-     Linux, set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` before starting
+     Linux, set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `DEEPSEEK_API_KEY` before starting
      Obsidian. Keys never enter notes or plugin settings.
      OpenAI API billing stays separate from ChatGPT subscriptions, and Anthropic API billing stays separate from Claude subscriptions.
 5. If local models changed on disk, run **OMD Home: Refresh local AI models**
@@ -802,7 +811,7 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 ## Author
 
 OMD Home is maintained by [shion92](https://github.com/shion92) and OMD Local
-contributors. [Follow Jacquelin on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/).
+contributors.
 
 ## License
 
@@ -822,8 +831,6 @@ components remain under their own licences; see
 
 **CAPTURE ON REQUEST -> REVIEW AI CHANGES -> KEEP THE VAULT YOURS**
 
-[Get started](#install) ·
-[Star on GitHub](https://github.com/omd-local/obsidian-omd-home) ·
-[Follow Jacquelin on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
+[Get started](#install)
 
 </div>

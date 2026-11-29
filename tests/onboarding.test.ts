@@ -152,6 +152,9 @@ test("the guide relies on Obsidian's inline title and leads to a first capture b
   assert.match(FIRST_USE_GUIDE_TEXT, /\[Open OMD settings\]\(obsidian:\/\/omd-home-settings\)/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Detect OMD\*\*.*\*\*Check again\*\*/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /omd --version/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Needs attention → Download OMD engine\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Copy install command\*\*.*Terminal.*\*\*Check again\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /Windows\/Linux.*#manual-install/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /https:\/\/example\.com\//u);
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Polish Markdown\*\*.*\*\*Review links and tags\*\*/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*OMD Inbox\*\*/u);
@@ -159,6 +162,18 @@ test("the guide relies on Obsidian's inline title and leads to a first capture b
   assert.deepEqual([...FIRST_USE_GUIDE_TEXT.matchAll(/^(\d)\. /gmu)].map((match) => match[1]), ["1", "2", "3", "4"]);
   assert.match(FIRST_USE_GUIDE_TEXT, /\[Open language settings\]\(obsidian:\/\/omd-home-language-settings\)/u);
   assert.doesNotMatch(FIRST_USE_GUIDE_TEXT, /OMD Engine\.app|prebuilt engine package/u);
+});
+
+test("the welcome note's Mac setup links target existing guide sections", () => {
+  const guide = readFileSync(resolve("docs/getting-started-mac.en.md"), "utf8");
+  const anchors = new Set([
+    ...[...guide.matchAll(/<a id="([^"]+)"/gu)].map((match) => match[1]),
+    ...[...guide.matchAll(/^#{1,6} (.+)$/gmu)].map((match) => match[1]!.toLowerCase()
+      .replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/gu, "-")),
+  ]);
+  const links = [...FIRST_USE_GUIDE_TEXT.matchAll(/getting-started-mac\.en\.md#([^)]*)/gu)];
+  assert.ok(links.length >= 5);
+  for (const [, anchor] of links) assert.ok(anchors.has(anchor), `Missing Mac guide section: ${anchor}`);
 });
 
 test("the welcome settings action opens this plugin and focuses Capture after detection", async () => {

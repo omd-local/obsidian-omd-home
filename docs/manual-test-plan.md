@@ -1,20 +1,30 @@
 # OMD Home 0.2.3 候选人工测试计划与历史记录
 
 > **2026-11-29 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
-> Home 从 PR 构建产物安装；后端继续用现有 Homebrew／源码 Python 环境路线，Engine PR #16
-> 仅更新安装连接文档，没有 app／PKG／引擎构建产物。缺少 OMD 时验证 **Download OMD engine →
+> 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；选装 DeepSeek 使用 Engine PR #16
+> 的 **0.3.0b6** 候选与 **omd-engine-pr-wheel**。两个 PR 的 CI 成功后分别下载插件和 wheel，
+> 不需要 app／PKG。缺少 OMD 时验证 **Download OMD engine →
 > Homebrew 检测 → Copy install command → Terminal 外部安装 → Check again**。
 > CLT 过旧或 Tahoe 错误按“安装未完成”记录，不计为 PASS。
-> 插件发布保留完整 npm audit 与第三方 notices 检查；不要求 Apple Developer 会员、签名公证或独立引擎包验收。
+> 插件发布保留完整 npm audit 与第三方 notices 检查；不要求 Apple Developer 会员、签名公证或原生 app／PKG。
 > Qwen／bge 模型继续 **Copy install command → Terminal → Check setup**，embedding 再点 **Test semantic search**。
+> DeepSeek 按[中文第 9A 节](getting-started-mac.md#deepseek-candidate)或
+> [English section 9A](getting-started-mac.en.md#deepseek-candidate)核对 artifact provenance／checksum、
+> 新建 venv、选同环境 executable／Python、**Check again** 确认 b6；再设 key、开启
+> **Allow DeepSeek API answers**、选择可用模型并 **Check setup**，逐次 preview 后批准。
+> 本轮 b6 wheel 已做离线安装、readiness、disclosure 与 consent 回归，未调用实网 API。
+> 用最终下载的 b6 wheel 进行真实账号／原生问答仍待复测，不能由旧版 PASS 代替。
+> 基础插件／Capture 无需等 Engine PR #16 合并；若发布声明支持 DeepSeek，必须有包含修复的
+> 可下载引擎版本，并完成上述实际 key／model／preview 验收。
 
 
 > **2026-11-25 公开版说明：**当前配套安装版本为 Home **0.2.2** 与 OMD 后端
 > **0.3.0b5**，新用户请使用[中文安装指南](getting-started-mac.md)或
 > [English guide](getting-started-mac.en.md)。本计划保留此前 0.2.1 的人工测试步骤和
 > 历史记录；记录中的完成状态不是这次配套发布已重新执行全部原生 UI 测试的证明。
-> DeepSeek 的开发版验收记录不适用于公开 b5：公开版仍会阻止其未验证 disclosure，
-> 不应继续发送请求。iPhone 直送和实验性回答 verifier 均不属于这次公开 Mac 发布。
+> DeepSeek 的开发版验收记录不适用于公开 b5：b5 仍会阻止其未验证 disclosure。
+> 11 月 18／21 日记录中的修复已整合到本次 b6 候选；历史记录保留原日期和开发版版本号，
+> 不表示已为新 wheel 重做实网验收。iPhone 直送和实验性回答 verifier 均不属于这次公开 Mac 发布。
 
 本文件用于 OMD Home 发布候选版（Release Candidate，简称 RC）的人工验收。请先在可丢弃的
 vault 中完成安装和基础测试，再决定是否在日常 vault 中复测。不要用唯一一份重要 vault

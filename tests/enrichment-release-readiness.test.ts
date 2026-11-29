@@ -118,14 +118,18 @@ test("Mac installation guides match the plugin and paired backend release", () =
   }
 });
 
-test("candidate setup stays paired with the public CLI and excludes removed engine distributions", () => {
+test("candidate setup keeps public Capture and optional DeepSeek wheel installation distinct", () => {
   for (const file of [
     "README.md", "docs/first-install-beta.md", "docs/getting-started-mac.md",
     "docs/getting-started-mac.en.md", "docs/release-checklist.md", "docs/manual-test-plan.md", "docs/ui-backlog.md",
   ]) {
     const text = readText(file);
     assert.match(text, /0\.3\.0b5/u, `${file} must identify the paired public CLI`);
-    assert.doesNotMatch(text, /0\.3\.0b6|omd-engine-unsigned|Build independent macOS engine|actions\/workflows\/macos-engine\.yml|docs\/macos-signing\.md|build_bundle\.py --strict-release/u, `${file} must not require a removed engine distribution`);
+    assert.doesNotMatch(text, /omd-engine-unsigned|Build independent macOS engine|actions\/workflows\/macos-engine\.yml|docs\/macos-signing\.md|build_bundle\.py --strict-release/u, `${file} must not require a removed engine distribution`);
+    if (file !== "docs/ui-backlog.md") {
+      assert.match(text, /0\.3\.0b6/u, `${file} must identify the optional DeepSeek candidate`);
+      assert.doesNotMatch(text, /installation\/connection documentation only|仅更新安装连接文档/u, `${file} must describe the functional engine candidate`);
+    }
   }
   for (const guide of ["docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
     const text = readText(guide);
@@ -133,6 +137,15 @@ test("candidate setup stays paired with the public CLI and excludes removed engi
     assert.match(text, /Xcode alone is not sufficient on Tahoe/u);
     assert.match(text, /install requested/u);
     assert.match(text, /markdown-everything\/blob\/agent\/public-beta-first-install\/docs\/macos-engine\.md/u);
+    assert.match(text, /omd-engine-pr-wheel/u);
+    assert.match(text, /shasum -a 256 -c SHA256SUMS/u);
+    assert.match(text, /python3 -m venv/u);
+    assert.match(text, /pip install \.\/omd-0\.3\.0b6-py3-none-any\.whl/u);
+    assert.match(text, /OMD executable override/u);
+    assert.match(text, /Allow DeepSeek API answers/u);
+    assert.match(text, /Developer key → Save & check/u);
+    assert.match(text, /Check setup/u);
+    assert.match(text, /Send and answer/u);
     assert.doesNotMatch(text, /basic engine installation does not need|基础安装不要求 Homebrew|基础引擎安装不需要/u);
   }
 });

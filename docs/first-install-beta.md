@@ -1,9 +1,10 @@
-# First-install beta candidate: Home 0.2.3 / public OMD CLI 0.3.0b5
+# First-install beta: Home 0.2.3 / public OMD CLI 0.3.0b5 / optional DeepSeek 0.3.0b6
 
 Download the plugin candidate from its PR workflow artifact and use a separate
 test vault. Home 0.2.3 Release assets are not published; versioned Release and
 BRAT links apply after publication. The public Home 0.2.2 and OMD 0.3.0b5 releases
-are unchanged. This candidate pairs the new plugin with the existing public b5 CLI.
+are unchanged. Basic Capture pairs the new plugin with the existing public b5
+CLI. Optional DeepSeek tests use the separate b6 wheel candidate described below.
 
 ## Scope and release status
 
@@ -16,12 +17,14 @@ calls Ollama's model-download endpoint. The English/Chinese guides and manual
 test plan use **Copy install command → Terminal → Check setup**; embeddings also
 require **Test semantic search**.
 
-[Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) contains
-installation/connection documentation only. It keeps the public b5 runtime and
-version; it does not distribute an app, PKG or engine workflow artifact. Install
-the existing CLI using its documented Homebrew or source/Python environment
-route. Homebrew may require current Command Line Tools. This candidate improves
-setup guidance and does not claim those external installation problems are fixed.
+[Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) supplies
+the **0.3.0b6** candidate with the previously validated DeepSeek disclosure fix
+and an **omd-engine-pr-wheel** artifact after all CI checks pass. It contains
+the CLI wheel, checksums, build provenance and testing instructions; it is a
+separate optional download, with no app or native installer. Keep public b5 for
+basic Capture. Its documented Homebrew or source/Python route remains valid;
+Homebrew may require current Command Line Tools. This candidate improves setup
+guidance and does not claim those external installation problems are fixed.
 
 ## Download the plugin and follow the Mac guide
 
@@ -37,11 +40,14 @@ on the test Mac. Follow sections **1 → 3 → 4–6** for basic Capture.
    and this `TESTING.md` outside the plugin folder. Retain the recorded PR head,
    tested commit and run URL. No Git, Node.js or local plugin build is required.
 3. Follow guide section 4 to install the public b5 CLI outside Obsidian or connect
-   an existing compatible installation. The engine PR provides the explanatory
-   [CLI guide](https://github.com/omd-local/markdown-everything/blob/agent/public-beta-first-install/docs/macos-engine.md),
-   not a second artifact to download.
+   an existing compatible installation. Complete sections 5–6 for basic Capture.
+   For optional DeepSeek afterward, use the separate b6 wheel from Engine PR #16
+   and follow [English section 9A](getting-started-mac.en.md#deepseek-candidate)
+   or [中文第 9A 节](getting-started-mac.md#deepseek-candidate). Create a new Python
+   environment and connect its exact executable; changing a version label does
+   not upgrade the installed backend.
 
-Plugin artifacts last **14 days**. If missing or expired, use a newer successful
+Both PR artifacts last **14 days**. If missing or expired, use a newer successful
 run for the same PR commit, or report the run URL and wait for a rebuild.
 Downloading artifacts requires a signed-in GitHub account with read access;
 see [GitHub's instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
@@ -64,6 +70,11 @@ see [GitHub's instructions](https://docs.github.com/en/actions/how-tos/manage-wo
   The resolved executable's capability contract determines readiness.
 - OCR/languages, transcription, local AI and the Calendar helper remain optional
   feature setup. Public b5 runtime behavior is unchanged.
+- DeepSeek is blocked by public b5's unverified disclosure. The b6 candidate
+  restores the development behavior with current review/expiry checks. Configure
+  **Developer key → Save & check**, enable **Allow DeepSeek API answers**, choose
+  an available model, run **Check setup**, then inspect and approve each preview.
+  No credential, provider, or question approval is supplied by installing b6.
 
 iPhone capture, SSH/URI pairing and experimental answer-verification/evidence
 benchmark prototypes are outside this Home candidate. Phone pairing and Remote
@@ -73,7 +84,7 @@ Login are not needed.
 
 1. Back up an existing vault; preferably create a test vault. Install the three
    plugin files from one matching run. Confirm Home opens without OMD and shows
-   a welcome note with one inline title and a working settings shortcut.
+   a welcome note with one visible title, no duplicate Markdown heading and a working settings shortcut.
    Search and Capture appear first; **Needs attention** is below them and to the
    left of **OMD Inbox** in wider panes, stacking before Inbox in narrow panes.
    Existing attention-first defaults migrate while hidden choices and custom layouts
@@ -138,6 +149,27 @@ Login are not needed.
 6. Recheck an existing custom executable path, paths containing spaces, cancellation
    and reload. Missing optional tools should identify the affected feature.
 
+### Optional DeepSeek acceptance
+
+1. Download **omd-engine-pr-wheel** from a successful Engine PR #16 CI for its
+   current commit. Record `build-info.json`'s PR head, tested commit and run URL;
+   verify `SHA256SUMS`, install into a new venv using guide section 9A, and retain
+   the working b5 installation. The core wheel does not install converters or models.
+2. Select that venv's absolute **OMD executable override**, and its Python override
+   if needed. Choose **Check again**, confirm **0.3.0b6** / protocol **1**, and
+   verify disclosure readiness. Missing, unverified or expired disclosures must
+   still block requests; a ready disclosure does not establish key/model access.
+3. Configure the key, provider opt-in and available model, then run **Check setup**.
+   Preview one test-note question; check provider, model, `api.deepseek.com`, bounded
+   excerpts and **Data handling**. Choose **Cancel** first, request a new preview,
+   then **Send and answer** and check the answer's citations. Keep keys out of reports.
+
+The November 18/21 development-version records remain historical evidence. This
+candidate's wheel installation, readiness, disclosure and source-bound consent
+were verified offline; a real DeepSeek request with the final downloaded b6 wheel
+still needs a test-account/manual pass. Do not mark that gate complete from the
+earlier development success or a passing CI run.
+
 ## Remaining plugin release gates
 
 - Complete desktop acceptance for minimum Obsidian 1.11.4, supported environments,
@@ -150,6 +182,9 @@ Login are not needed.
 - Keep installation guides truthful about the CLI prerequisites and optional
   capabilities. A successful CI run does not establish real-machine acceptance
   or Obsidian directory approval.
+- A basic plugin/Capture release does not wait for Engine PR #16 to merge. A release
+  advertised with working DeepSeek needs a downloadable engine version containing
+  the disclosure fix and the live key/model/preview acceptance above.
 
 Record exact versions, chip/macOS/Obsidian versions, steps and errors. Never include
 API keys, cookies, vault content or personal paths in reports.
