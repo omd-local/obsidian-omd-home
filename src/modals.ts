@@ -61,6 +61,7 @@ export class CaptureModal extends Modal {
   private mutableControls: CaptureMutableControl[] = [];
   private disabledBeforePreflight: Array<{ control: CaptureMutableControl; disabled: boolean }> = [];
   private captureButton?: HTMLButtonElement;
+  private actionsEl?: HTMLElement;
   private preflightController: AbortController | null = null;
   private focusTimer: number | null = null;
   private submitting = false;
@@ -246,13 +247,14 @@ export class CaptureModal extends Modal {
         this.trackComponentControl(toggle.toggleEl, (disabled) => { toggle.setDisabled(disabled); });
       });
     reviewSetting.settingEl.addClass("omd-capture-section-last");
-    const actions = new Setting(this.contentEl)
+    const actions = new Setting(this.modalEl)
       .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()))
       .addButton((button) => {
         button.setCta().setButtonText("Capture").onClick(() => this.submit());
         this.captureButton = button.buttonEl;
       });
     actions.settingEl.addClass("omd-modal-actions");
+    this.actionsEl = actions.settingEl;
   }
 
   onClose(): void {
@@ -264,6 +266,8 @@ export class CaptureModal extends Modal {
       this.focusTimer = null;
     }
     this.contentEl.empty();
+    this.actionsEl?.remove();
+    this.actionsEl = undefined;
   }
 
   private async submit(): Promise<void> {

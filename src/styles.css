@@ -804,15 +804,13 @@
   margin: var(--omd-capture-control-gap) 0 var(--omd-capture-section-gap);
   padding: var(--omd-capture-control-gap) var(--omd-capture-field-block);
   border: 1px dashed var(--omd-line-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-s, 6px);
   background: color-mix(in srgb, var(--background-secondary) 90%, var(--background-primary));
   color: var(--omd-muted);
 }
 .omd-capture-dropzone strong {
   color: var(--omd-ink);
-  font: 600 var(--omd-font-small)/1.35 var(--font-monospace);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font: 500 var(--omd-font-ui)/1.35 var(--font-interface);
 }
 .omd-capture-dropzone.is-drop-target {
   border-color: var(--omd-accent);
@@ -825,6 +823,9 @@
   --dialog-width: 640px;
   width: min(640px, calc(100vw - 32px));
 }
+.omd-capture-modal .modal-content { min-height: 0; overflow: auto; }
+.omd-capture-modal .omd-capture-source-setting { flex-direction: column; align-items: stretch; }
+.omd-capture-source-setting .setting-item-control { width: 100%; }
 
 .omd-capture-recognition,
 .omd-capture-source-access,
@@ -832,8 +833,8 @@
   margin: var(--omd-capture-section-gap) 0;
   overflow: hidden;
   border: 1px solid var(--omd-line);
-  border-radius: 2px;
-  background: var(--omd-panel-alt);
+  border-radius: var(--radius-s, 6px);
+  background: var(--omd-panel);
 }
 .omd-capture-recognition > summary,
 .omd-capture-source-access > summary {
@@ -841,9 +842,7 @@
   padding: var(--omd-capture-control-gap) var(--omd-capture-field-block);
   border-bottom: 1px solid transparent;
   color: var(--omd-ink);
-  font: 600 var(--omd-font-small)/1.35 var(--font-monospace);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font: 500 var(--omd-font-ui)/1.35 var(--font-interface);
 }
 .omd-capture-recognition[open] > summary,
 .omd-capture-source-access[open] > summary {
@@ -902,7 +901,15 @@
   padding-block-end: var(--omd-capture-field-block) !important;
 }
 .omd-capture-modal .omd-modal-intro { margin-bottom: var(--omd-capture-section-gap); }
-.omd-capture-modal .omd-modal-actions { padding-top: var(--omd-capture-field-block); }
+.omd-capture-modal .omd-modal-actions {
+  position: static;
+  flex-shrink: 0;
+  margin-top: var(--omd-capture-control-gap);
+  padding-top: var(--omd-capture-field-block);
+  padding-bottom: 0;
+  border-top: 1px solid var(--omd-line);
+  background: var(--modal-background, var(--background-primary));
+}
 .omd-capture-recognition > .setting-item:last-child,
 .omd-capture-source-access > .setting-item:last-child,
 .omd-capture-ai > .setting-item:last-child {
