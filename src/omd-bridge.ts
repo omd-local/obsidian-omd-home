@@ -23,7 +23,7 @@ import type { CaptureRequest } from "./capture-request.ts";
 import type { MarkdownFormattingMode } from "./markdown-formatting.ts";
 import type { ReplacementTranscriptSegment } from "./transcript-repair.ts";
 import { isXhsShortlinkSource, socialCaptureProvider } from "./omnibox-utils.ts";
-import { redditCaptureFailureMessage } from "./reddit-capture.ts";
+import { redditCaptureFailureMessage, redditCaptureUrl } from "./reddit-capture.ts";
 
 export interface SpawnResult {
   stdout: string;
@@ -521,6 +521,9 @@ export class OmdBridge {
     this.assertDesktop();
     const captureStartedAt = Date.now();
     const diagnosticLines: string[] = [];
+    const canReadRedditEmbed = Boolean(redditCaptureUrl(request.source)
+      && (this.embeddedBridgeSource().trim() || this.bridgePath().trim()));
+    const deferredErrors: OmdProgressEvent[] = [];
     let result: SpawnResult;
     try {
       result = await this.spawnManagedProcess(
@@ -539,10 +542,14 @@ export class OmdBridge {
               const surfacedEvent = event.event === "error" || event.event === "fatal"
                 ? { ...event, message: mapCaptureEventToUserMessage(event, request.source, diagnosticLines.join("\n")) }
                 : event;
-              onEvent(sanitizeCaptureProgressEvent(surfacedEvent, [
+              const sanitized = sanitizeCaptureProgressEvent(surfacedEvent, [
                 sourceAccess.douyinCookiesPath,
                 sourceAccess.xhsCookiesPath,
-              ]));
+              ]);
+              if (canReadRedditEmbed && (event.event === "error" || event.event === "fatal")
+                && ["fetch_failed", "parse_failed"].includes(event.kind ?? "")) {
+                deferredErrors.push(sanitized);
+              } else onEvent(sanitized);
             }
           },
         },
@@ -551,7 +558,38 @@ export class OmdBridge {
       if (error instanceof Error && error.name === "AbortError") throw error;
       throw new Error(captureProcessErrorMessage(error), { cause: error as Error });
     }
-    if (result.code !== 0) throw new Error(captureErrorMessage(result.stderr, request.source));
+    signal?.throwIfAborted();
+    if (result.code !== 0) {
+      const failure = captureErrorMessage(result.stderr, request.source);
+      const terminal = result.stderr.split(/\r?\n/u).map(parseOmdEvent)
+        .findLast((event) => event?.event === "error" || event?.event === "fatal");
+      if (canReadRedditEmbed && ["fetch_failed", "parse_failed"].includes(terminal?.kind ?? "")
+        && !/\b(?:HTTP(?:\s*Error)?\s*:?\s*|returned error\s+)429\b/iu.test(result.stderr)) {
+        onEvent({ v: 1, ts: Date.now() / 1_000, event: "stage", name: "Reddit", message: "Reading Reddit's public embed" });
+        try {
+          const response = await this.callPythonBridge({
+            action: "capture_reddit_embed", source: request.source, vault: vaultPath,
+            tags: request.tags.map((tag) => tag.trim().replace(/^#/u, "")).filter(Boolean),
+            polish_md: request.polish && polish.enabled, model: polish.model, host: polish.host,
+          }, {
+            signal,
+            onStderrLine: (line) => {
+              const event = parseOmdEvent(line);
+              if (event) onEvent(sanitizeCaptureProgressEvent(event));
+            },
+          });
+          signal?.throwIfAborted();
+          if (typeof response.output !== "string") throw new Error("OMD returned no verified Reddit note.");
+          return await resolveOmdCaptureOutput(response.output, request.source, vaultPath, captureStartedAt);
+        } catch (error) {
+          if (error instanceof Error && error.name === "AbortError") throw error;
+          for (const event of deferredErrors) onEvent(event);
+          throw new Error(`${failure} Automatic recovery from Reddit's public embed also failed: ${error instanceof Error ? error.message : "Try again later."}`, { cause: error });
+        }
+      }
+      for (const event of deferredErrors) onEvent(event);
+      throw new Error(failure);
+    }
     const done = result.stderr.split(/\r?\n/).map(parseOmdEvent).findLast((event) => event?.event === "done");
     return await resolveOmdCaptureOutput(done?.output ?? null, request.source, vaultPath, captureStartedAt);
   }
@@ -838,7 +876,7 @@ export class OmdBridge {
 
   private async callPythonBridge(
     payload: Record<string, unknown>,
-    options: { signal?: AbortSignal } = {},
+    options: { signal?: AbortSignal; onStderrLine?: (line: string) => void } = {},
   ): Promise<Record<string, unknown>> {
     this.assertDesktop();
     const configuredBridgePath = this.bridgePath();
@@ -851,6 +889,7 @@ export class OmdBridge {
         stdin: pythonBridgeStdin(configuredBridgePath, embeddedBridgeSource, payload),
         timeoutMs: bridgeTimeoutMs(payload),
         signal: options.signal,
+        onStderrLine: options.onStderrLine,
         maxStdoutChars: DEFAULT_MAX_STDOUT_CHARS,
         maxStderrChars: DEFAULT_MAX_STDERR_CHARS,
       });
@@ -1089,6 +1128,7 @@ function isContainedPath(root: string, candidate: string): boolean {
 
 export function bridgeTimeoutMs(payload: Record<string, unknown>): number {
   const action = typeof payload.action === "string" ? payload.action : "";
+  if (action === "capture_reddit_embed") return CAPTURE_TIMEOUT_MS;
   if (action === "prepare_transcript_repair_media" || action === "retranscribe_transcript_range") {
     return TRANSCRIPT_REPAIR_TIMEOUT_MS;
   }

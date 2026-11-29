@@ -591,7 +591,7 @@ Start with the matching check below, or use the [Mac troubleshooting guide](docs
 | Audio transcription fails | Check the Whisper program, downloaded model and ffmpeg; follow the Apple Silicon transcription steps in the Mac guide. |
 | Local AI cannot connect or use a model | Start Ollama, confirm a compatible downloaded model, then run **Check setup**. |
 | A social post cannot be captured | Check source access, the matching platform cookie file and the readiness message. A browser login does not guarantee converter access. |
-| Reddit Capture fails | The failure card distinguishes HTTP access restrictions, rate limiting, unavailable posts and missing readable content. Use **Open Reddit**, then **Paste page text** if you can read the post in your browser. |
+| Reddit Capture fails | The bundled bridge automatically tries Reddit's public embed for the original post when the engine cannot read its JSON/old HTML. If all automatic sources fail, the card shows the reason; **Open Reddit → Paste page text** remains a manual recovery option. |
 | Apple Calendar is missing | Check the separate helper, macOS permission and explicitly selected calendars. |
 
 [Report a bug or request a feature](https://github.com/omd-local/obsidian-omd-home/issues)
@@ -599,9 +599,24 @@ with your plugin/backend versions and relevant check output. Remove private
 paths and credentials; never include cookies or API keys. Use the
 [security policy](SECURITY.md) for private vulnerability reports.
 
-### Save a Reddit post when automatic access is blocked
+### Capture a Reddit post
 
-Reddit may deny automatic requests even when a post opens in your browser.
+Paste a Reddit post URL into **Capture URL or file** and run Capture. If the
+engine cannot read Reddit's JSON or old HTML, the bundled plugin bridge
+automatically reads the original post from Reddit's official public embed.
+The resulting note appears in **OMD Inbox**, under
+`Sources/Reddit/`, with the source URL, author, body and your tags. No copy/paste
+of the body, browser session, AI, third-party proxy or engine update is required.
+The fallback includes the original text post only; comments and scores are not
+available from that source. The note identifies the public-embed method.
+
+The fallback uses the Python environment of your existing compatible OMD CLI.
+If you configured a custom Python bridge, update it or choose **Use bundled**
+beside **OMD Home bridge override** in **Advanced OMD paths**.
+
+#### If all automatic sources fail
+
+Reddit may deny all automatic sources even when a post opens in your browser.
 Turning off **Polish Markdown** and **Review links and tags** does not change
 Reddit's access restrictions. A browser sign-in is not shared with OMD.
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import http.client
 import ipaddress
 import json
@@ -18,6 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass, is_dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -280,6 +282,8 @@ def main() -> int:
     try:
         request = _request()
         action = _string(request, "action")
+        if action == "capture_reddit_embed":
+            return _send({"ok": True, "output": _capture_reddit_embed(request)})
         if action == "search":
             hits = _hits(request)
             return _send({"ok": True, "hits": [_hit_dict(hit) for hit in hits]})
@@ -371,6 +375,207 @@ def _request() -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("request must be a JSON object")
     return value
+
+
+def _reddit_embed_url(source: str) -> str:
+    parsed = urllib.parse.urlsplit(source)
+    if (
+        parsed.scheme not in {"http", "https"}
+        or parsed.netloc.lower() not in {"reddit.com", "www.reddit.com", "old.reddit.com", "new.reddit.com", "m.reddit.com", "redd.it"}
+    ):
+        raise ValueError("A public Reddit post URL is required.")
+    path = re.sub(r"/?\.json/?$", "/", parsed.path)
+    if parsed.hostname == "redd.it":
+        if not re.fullmatch(r"/[a-z0-9]+/?", path, re.I):
+            raise ValueError("A public Reddit post URL is required.")
+        path = f"/comments/{path.strip('/')}/"
+    if not re.fullmatch(r"(?:/(?:r|user|u)/[^/]+)?/comments/[a-z0-9]+(?:/[^/]*)*/?", path, re.I):
+        raise ValueError("A public Reddit post URL is required.")
+    return f"https://embed.reddit.com{path.rstrip('/')}/?embed=true"
+
+
+class _RedditEmbedParser(HTMLParser):
+    """Select only the requested post, never surrounding login/navigation text."""
+
+    _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+    def __init__(self, post_id: str) -> None:
+        super().__init__(convert_charrefs=True)
+        self.post_id = post_id
+        self.stack: list[str] = []
+        self.root_depth: int | None = None
+        self.root_closed = False
+        self.capture: tuple[str, int] | None = None
+        self.parts: dict[str, list[str]] = {"title": [], "body_html": []}
+        self.closed: set[str] = set()
+        self.author = ""
+        self.subreddit = ""
+        self.created_utc: float | None = None
+        self.canonical = ""
+        self.skip_depth: int | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr = dict(attrs)
+        depth = len(self.stack)
+        if tag not in self._VOID:
+            self.stack.append(tag)
+        if tag == "shreddit-screenview-data":
+            try:
+                metadata = json.loads(attr.get("data") or "{}")
+                post = metadata.get("post", {})
+                if post.get("id") == f"t3_{self.post_id}":
+                    self.subreddit = str(metadata.get("subreddit", {}).get("name") or "")
+                    timestamp = post.get("created_timestamp")
+                    if isinstance(timestamp, (float, int)) and not isinstance(timestamp, bool) and math.isfinite(timestamp) and timestamp > 0:
+                        self.created_utc = timestamp / 1000
+            except (ValueError, TypeError, AttributeError):
+                pass
+        if attr.get("id") == f"t3_{self.post_id}-embed-wrapper":
+            self.root_depth = depth
+        if self.root_depth is None:
+            return
+        if self.skip_depth is not None:
+            return
+        if tag in {"script", "style", "noscript"}:
+            self.skip_depth = depth
+            return
+        if self.capture:
+            if self.capture[0] == "body_html":
+                self.parts["body_html"].append(self.get_starttag_text())
+            return
+        if attr.get("id") == "embed-title":
+            self.capture = ("title", depth)
+            self.canonical = attr.get("href") or ""
+        elif attr.get("id") == f"t3_{self.post_id}-post-rtjson-content":
+            self.capture = ("body_html", depth)
+        elif not self.author and tag == "a":
+            author = re.fullmatch(r"https://(?:www\.)?reddit\.com/user/([^/?#]+)/?(?:\?[^#]*)?", attr.get("href") or "", re.I)
+            if author:
+                self.author = author.group(1)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag not in self.stack:
+            return
+        depth = len(self.stack) - 1 - self.stack[::-1].index(tag)
+        if self.skip_depth is not None:
+            if depth <= self.skip_depth:
+                self.skip_depth = None
+        elif self.capture:
+            name, start = self.capture
+            if depth == start:
+                self.closed.add(name)
+                self.capture = None
+            elif depth > start and name == "body_html":
+                self.parts[name].append(f"</{tag}>")
+        if self.root_depth == depth:
+            self.root_closed = True
+            self.root_depth = None
+        self.stack = self.stack[:depth]
+
+    def handle_data(self, data: str) -> None:
+        if self.capture and self.skip_depth is None:
+            name = self.capture[0]
+            self.parts[name].append(html.escape(data, quote=False) if name == "body_html" else data)
+
+
+def _parse_reddit_embed(markup: str, source: str) -> dict[str, Any]:
+    target = _reddit_embed_url(source)
+    post_id = re.search(r"/comments/([a-z0-9]+)", target, re.I).group(1).lower()
+    parser = _RedditEmbedParser(post_id)
+    parser.feed(markup)
+    parser.close()
+    title = re.sub(r"\s+", " ", "".join(parser.parts["title"])).strip()
+    body = "".join(parser.parts["body_html"]).strip()
+    try:
+        title_target = _reddit_embed_url(parser.canonical)
+    except ValueError:
+        title_target = ""
+    if (
+        not parser.root_closed or parser.closed != {"title", "body_html"} or not title or not body
+        or not re.search(r"\S", html.unescape(re.sub(r"<[^>]+>", "", body)))
+        or not re.search(rf"/comments/{re.escape(post_id)}(?:/|\?)", title_target, re.I)
+    ):
+        raise ValueError("Reddit's public embed did not return a complete readable post. The post may be unavailable or require sign-in.")
+    return {
+        "title": title, "body_html": body, "author": parser.author,
+        "subreddit": f"r/{parser.subreddit}" if parser.subreddit else "",
+        "created_utc": parser.created_utc,
+    }
+
+
+def _fetch_reddit_embed(source: str) -> dict[str, Any]:
+    from omd import reddit
+    from omd._download import max_download_bytes
+
+    target = _reddit_embed_url(source)
+    limit = min(max_download_bytes(), 4 * 1024 * 1024)
+    request = urllib.request.Request(target, headers={"User-Agent": reddit.UA, "Accept": "text/html"})
+    try:
+        # No browser session, cookies, proxy service or cross-host redirects.
+        with urllib.request.build_opener(_NoRedirectHandler()).open(request, timeout=30) as response:
+            try:
+                length = int(response.headers.get("Content-Length", "0"))
+            except ValueError:
+                length = 0
+            if length > limit:
+                raise ValueError("Reddit's public embed exceeded the capture size limit.")
+            data = response.read(limit + 1)
+            if len(data) > limit:
+                raise ValueError("Reddit's public embed exceeded the capture size limit.")
+            return _parse_reddit_embed(data.decode("utf-8", errors="replace"), source)
+    except urllib.error.HTTPError as exc:
+        raise ValueError(f"Reddit's public embed returned HTTP {exc.code}. Try again later or check the post in your browser.") from None
+    except (OSError, urllib.error.URLError, TimeoutError):
+        raise ValueError("OMD could not connect to Reddit's public embed. Check your connection and try again.") from None
+
+
+def _capture_reddit_embed(request: dict[str, Any]) -> str:
+    from omd import _events, capture, reddit
+    from omd._io import write_atomic
+
+    source = _string(request, "source")
+    resolved = source
+    if re.fullmatch(r"https?://(?:(?:www|old|new|m)\.)?reddit\.com/r/[^/]+/s/[^/?#]+/?(?:\?[^#]*)?", source, re.I):
+        resolved = reddit.resolve_share_url(source)
+    _reddit_embed_url(resolved)
+    vault = Path(_string(request, "vault")).expanduser().resolve(strict=True)
+    if not vault.is_dir():
+        raise ValueError("vault path does not exist")
+    data = _fetch_reddit_embed(resolved)
+    body = reddit._html_fragment_to_markdown(data["body_html"])
+    if not body.strip():
+        raise ValueError("Reddit's public embed returned an empty post body.")
+    post = reddit.RedditPost(
+        title=data["title"], author=data["author"], subreddit=data["subreddit"], selftext=body,
+        score=None, num_comments=None, created_utc=data["created_utc"], edited=False,
+        permalink=resolved, url=resolved, comments=[],
+    )
+    markdown = reddit.markdown_for_post(post, source) + "\n> Captured automatically from Reddit's public embed. Comments and scores are not included.\n"
+
+    def convert_embed(target: str, output: Path | None = None, *, include_comments: bool = False) -> int:
+        if target != source or output is None or include_comments:
+            raise ValueError("The Reddit capture source or content scope changed. Try again.")
+        write_atomic(output, markdown)
+        return 0
+
+    # Compatibility adapter in this bridge process only. Keep OMD's original
+    # source metadata, naming, polish, manifest and index pipeline; never edit
+    # the installed engine or replace the normal JSON/old-HTML path.
+    original = reddit.convert_url
+    reddit.convert_url = convert_embed
+    try:
+        _events.configure(True)
+        result = capture.capture_one(
+            source, vault, tags=[str(tag) for tag in request.get("tags", [])],
+            polish_md=request.get("polish_md") is True,
+            polish_md_model=_optional_string(request.get("model")) or None,
+            polish_md_host=_optional_string(request.get("host")) or "http://localhost:11434",
+        )
+        if result.return_code != 0:
+            raise ValueError("OMD could not save the automatically captured Reddit post.")
+        return str(result.output_path)
+    finally:
+        reddit.convert_url = original
 
 
 def _require_credentials() -> None:

@@ -94,7 +94,14 @@ Login are not needed.
    Plugin-only testing can continue while this external prerequisite is unresolved.
 4. Once OMD reports ready, capture a small HTML/PDF and a simple public URL with
    AI options off. Open each generated note and check its content/source.
-   Test a Reddit post separately. If denied, **Needs attention** must show a
+   Test the reported Reddit URL with both AI options off:
+   `https://www.reddit.com/r/LocalLLM/comments/1y7ycyj/what_can_i_run_on_a_gtx_1660_super_6gb_vram_and/`.
+   If JSON/old HTML fails, Capture should automatically show **Reading Reddit's
+   public embed** and save the original post with title, author, full returned
+   body, source URL and tags under `Sources/Reddit/` and **OMD Inbox**. No manual
+   body copying or engine upgrade is needed. Confirm that the note identifies
+   its public-embed source and does not claim to include comments or scores.
+   If all automatic sources are denied, **Needs attention** must show a
    specific access/content message (and HTTP status when available), not just
    **Capture failed**. Choose **Open Reddit**, copy the readable title/body,
    return to **Paste page text**, and choose **Save to inbox**. Check the opened
