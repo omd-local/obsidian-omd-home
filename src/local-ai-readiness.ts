@@ -76,7 +76,8 @@ export function textModelInstallGuidance(input: {
   connectionCode: LocalAiRuntimeState["daemonCode"];
   code: LocalAiWorkflowDisplayState["code"];
 }): { model: string; pullCommand: string | null } | null {
-  if (input.connectionCode !== "ready" && input.connectionCode !== "no_models_installed") return null;
+  if (input.connectionCode !== "ready" && input.connectionCode !== "no_models_installed"
+    && input.connectionCode !== "selected_model_missing") return null;
   if (input.code !== "selected_model_missing" && input.code !== "no_models_installed" && input.code !== "unchecked") return null;
   const model = input.model.trim();
   if (!model) return null;

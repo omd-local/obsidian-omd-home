@@ -16,6 +16,7 @@ import {
   type HomeNoteRow,
 } from "./home-note-list.ts";
 import { canOpenOllamaDesktopApp } from "./ollama-app";
+import { localModelNamesMatch, localModelPullCommand, textModelInstallGuidance } from "./local-ai-readiness";
 import { EVENT_SOURCE_ORDER, eventSourcePresentation } from "./calendar-ui";
 import type OmdHomePlugin from "./main";
 import type { CalendarEventRecord, WidgetId, WidgetPlacement } from "./model";
@@ -1010,6 +1011,29 @@ export class OmdHomeView extends ItemView {
         text: `${workflow.label}: ${workflow.detail}`,
       });
     }
+    const missingModels: { model: string; pullCommand: string | null }[] = [];
+    for (const workflow of Object.values(this.plugin.localAiState.workflows)) {
+      if (!workflow.enabled) continue;
+      const guidance = textModelInstallGuidance({
+        model: workflow.model,
+        host: this.plugin.settings.ollamaHost,
+        windows: process.platform === "win32",
+        models: this.plugin.localAiState.models,
+        catalogChecked: typeof this.plugin.localAiState.catalogCheckedAt === "number",
+        connectionCode: this.plugin.localAiState.connectionCode,
+        code: workflow.code,
+      });
+      if (guidance && !missingModels.some((entry) => localModelNamesMatch(entry.model, guidance.model))) {
+        missingModels.push(guidance);
+      }
+    }
+    for (const guidance of missingModels) this.renderLocalModelInstall(item, guidance.model, guidance.pullCommand);
+    if (missingModels.length) {
+      item.createDiv({
+        cls: "omd-attention-detail",
+        text: "Check setup after the download finishes to verify the model.",
+      });
+    }
     const controls = item.createDiv({ cls: "omd-process-actions" });
     const failure = this.plugin.captureFailureForCurrentIssue();
     if (failure?.issueContext === "ai") {
@@ -1033,6 +1057,46 @@ export class OmdHomeView extends ItemView {
     });
     check.disabled = this.plugin.aiSetupBusy();
     check.addEventListener("click", () => void this.plugin.checkLocalAiConnection());
+  }
+
+  private renderLocalModelInstall(item: HTMLElement, model: string, command: string | null): void {
+    const install = item.createDiv({ cls: "omd-model-install" });
+    if (!command) {
+      install.createEl("strong", { text: `Download ${model}` });
+      install.createEl("p", { text: "Model settings: choose a local model, or find its exact name in the Ollama model library." });
+      install.createEl("a", { text: "Ollama model library", attr: { href: "https://ollama.com/library" } });
+      const settings = install.createEl("button", { cls: "omd-inline-action", type: "button", text: "Model settings" });
+      settings.addEventListener("click", () => this.plugin.openLocalWritingSettings());
+      return;
+    }
+    const terminal = process.platform === "darwin" ? "Terminal" : process.platform === "win32" ? "PowerShell" : "a terminal";
+    const feedback = install.createEl("p", {
+      cls: "omd-model-install-feedback",
+      text: `Copy this command, paste it into ${terminal}, and press ${process.platform === "darwin" ? "Return" : "Enter"}.`,
+      attr: { role: "status", "aria-live": "polite" },
+    });
+    install.createEl("pre").createEl("code", { text: command });
+    const copy = install.createEl("button", { cls: "omd-inline-action", type: "button", text: "Copy install command" });
+    copy.disabled = this.plugin.aiSetupBusy();
+    const copyCommand = async (): Promise<void> => {
+      if (copy.disabled || this.plugin.aiSetupBusy()) return;
+      if (localModelPullCommand(model, this.plugin.settings.ollamaHost, process.platform === "win32") !== command
+        || !Object.values(this.plugin.localAiState.workflows).some((workflow) => workflow.enabled && localModelNamesMatch(workflow.model, model))) {
+        feedback.textContent = "Check setup to refresh this card; the model settings changed.";
+        return;
+      }
+      copy.disabled = true;
+      try {
+        await navigator.clipboard.writeText(command);
+        copy.textContent = "Copied";
+        feedback.textContent = `Command copied. Paste it into ${terminal} and press ${process.platform === "darwin" ? "Return" : "Enter"}.`;
+      } catch {
+        feedback.textContent = "Copy failed. Select and copy the command below.";
+      } finally {
+        copy.disabled = this.plugin.aiSetupBusy();
+      }
+    };
+    copy.addEventListener("click", () => void copyCommand());
   }
 
   private renderHostedAiAttention(body: HTMLElement): void {

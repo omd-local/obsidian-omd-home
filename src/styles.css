@@ -617,6 +617,14 @@
 .omd-attention-detail { overflow-wrap: anywhere; line-height: 1.4; }
 .omd-attention-item .omd-inline-action { justify-self: start; margin-top: 2px; }
 .omd-attention-item .omd-process-actions { flex-wrap: wrap; gap: 6px; }
+.omd-model-install { display: grid; min-width: 0; gap: 6px; padding-top: 8px; border-top: 1px solid var(--omd-line); }
+.omd-model-install strong { font-weight: 600; overflow-wrap: anywhere; }
+.omd-model-install p { margin: 0; line-height: 1.45; }
+.omd-model-install pre { min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid var(--omd-line); border-radius: var(--radius-s, 6px); background: var(--omd-panel); white-space: pre-wrap; overflow-wrap: anywhere; }
+.omd-model-install code { padding: 0; background: transparent; color: var(--omd-ink); font: var(--omd-font-small)/1.5 var(--font-monospace); white-space: inherit; overflow-wrap: anywhere; user-select: text; }
+.omd-model-install a { justify-self: start; text-decoration: underline; }
+.omd-model-install a:visited { color: var(--link-color-hover); }
+.omd-model-install-feedback { line-height: 1.45; overflow-wrap: anywhere; }
 
 .omd-tag-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
 .omd-tag-group {

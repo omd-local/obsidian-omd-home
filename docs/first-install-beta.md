@@ -109,7 +109,13 @@ Login are not needed.
    and Inbox status. Empty input and failed saves must retain the draft; repeated
    Save clicks must not create duplicates. Reusing a title must preserve the old note.
 5. With Ollama running but the chosen text or embedding model absent, copy its
-   exact command and run it yourself. **Check setup** must retain the selected
+   exact command and run it yourself. For a missing text model, **Needs attention**
+   on Home must show the command, **Copy install command**, terminal instructions,
+   and **Check setup**. Shared models appear once. Check **Copied** feedback and
+   the selectable command after a clipboard failure. After the download finishes,
+   return to **Check setup**; the alert clears when the required models are ready.
+   Settings must offer the same command even when the overall AI status is
+   **Model missing**. **Check setup** must retain the selected
    provider/model; **Test semantic search** verifies embeddings after installation.
    Also test stopped Ollama and incompatible/remote-backed models.
 6. Recheck an existing custom executable path, paths containing spaces, cancellation

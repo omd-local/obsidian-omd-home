@@ -1008,7 +1008,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       windows: process.platform === "win32",
       models: this.plugin.localAiState.models,
       catalogChecked: typeof this.plugin.localAiState.catalogCheckedAt === "number",
-      connectionCode: this.plugin.localAiState.daemonCode,
+      connectionCode: this.plugin.localAiState.connectionCode,
       code: state.code,
     });
     if (!guidance) return;

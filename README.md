@@ -355,8 +355,10 @@ Settings provide:
    ```
 
    When the checked catalog is missing your selected answer or writing model,
-   Settings shows its exact safe command and **Copy install command**. Run it in
-   Terminal, wait for the download to finish, then choose **Check setup** again.
+   Home's **Needs attention** card and Settings show its exact safe command and
+   **Copy install command**. Copying shows **Copied** and tells you where to run
+   it; a clipboard failure leaves the command selectable. Run it in Terminal,
+   wait for the download to finish, then choose **Check setup** again.
    That check refreshes the catalog and verifies the same model. Unreachable
    Ollama and incompatible models receive different recovery guidance; the
    plugin does not download or switch a text model for you.
