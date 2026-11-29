@@ -2665,7 +2665,7 @@ export default class OmdHomePlugin extends Plugin {
       setting?: { open?: () => void; openTabById?: (id: string) => void };
     }).setting;
     if (!settings || typeof settings.open !== "function" || typeof settings.openTabById !== "function" || !this.settingTab) {
-      new Notice("Open settings → OMD Home → Capture and processing.");
+      new Notice("Open settings → OMD Home. Capture and processing contains the OMD check.");
       return;
     }
     try {
@@ -2677,7 +2677,7 @@ export default class OmdHomePlugin extends Plugin {
         if (!this.unloaded) this.settingTab?.showCaptureSettings();
       }, 0);
     } catch {
-      new Notice("Open settings → OMD Home → Capture and processing.");
+      new Notice("Open settings → OMD Home. Capture and processing contains the OMD check.");
     }
   }
 

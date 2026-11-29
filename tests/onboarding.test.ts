@@ -185,7 +185,7 @@ test("the settings action provides a manual route when Obsidian's settings API i
   const plugin = onboardingHarness("openOmdSettings", notices);
   Object.assign(plugin, { app: {} });
   await plugin.openOmdSettings();
-  assert.deepEqual(notices, ["Open settings → OMD Home → Capture and processing."]);
+  assert.deepEqual(notices, ["Open settings → OMD Home. Capture and processing contains the OMD check."]);
 });
 
 test("the first-use guide creates and opens once without overwriting an existing note", async () => {

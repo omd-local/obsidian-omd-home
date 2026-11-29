@@ -45,7 +45,7 @@ export class OmdSetupModal extends Modal {
             button.setButtonText("Capture URL or file").setCta();
           }
         } catch {
-          if (!this.closed) status.setText("Could not check OMD. Open OMD Home settings and select Check again.");
+          if (!this.closed) status.setText("Could not check OMD. Open OMD Home settings to retry the connection check.");
         } finally {
           button.setDisabled(false);
         }
@@ -71,7 +71,7 @@ export class OmdSetupModal extends Modal {
         text: "Homebrew was not detected. Open the official website, download its macOS .pkg installer or follow its Terminal instructions, and complete the installer's Next steps.",
       });
       container.createEl("a", { text: "Open Homebrew website", href: "https://brew.sh/" });
-      container.createEl("p", { text: "Already installed? Run brew --version in Terminal. Then return here and select Check Homebrew." });
+      container.createEl("p", { text: "Already installed? Run brew --version in Terminal, then return here and use the button below." });
       new Setting(container).addButton((button) => button.setButtonText("Check Homebrew")
         .onClick(() => { void this.showHomebrew(container); }));
     } else {
@@ -86,13 +86,15 @@ export class OmdSetupModal extends Modal {
       .onClick(async () => {
         try {
           await navigator.clipboard.writeText(command);
-          new Notice("Command copied. Run it in Terminal, then return here and select Check again.");
+          new Notice("Command copied. Run it in Terminal, then return here to check the connection.");
         } catch {
           new Notice("Copy failed. Select and copy the command above.");
         }
       }));
+    container.createEl("p", { text: "Run this command in Terminal to confirm installation:" });
+    container.createEl("pre").createEl("code", { text: "omd --version" });
     container.createEl("p", {
-      text: "Run omd --version to confirm installation. If Terminal cannot find brew, complete Homebrew's Next steps first. Command Line Tools errors mean installation is incomplete; a downloaded bottle is not a successful installation.",
+      text: "If Terminal cannot find brew, finish Homebrew setup in Terminal first. Command Line Tools errors mean installation is incomplete; a downloaded bottle is not a successful installation.",
     });
     container.createEl("a", { text: "Homebrew installation requirements", href: "https://docs.brew.sh/Installation" });
   }
