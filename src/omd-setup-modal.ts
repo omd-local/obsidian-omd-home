@@ -92,7 +92,8 @@ export class OmdSetupModal extends Modal {
         }
       }));
     container.createEl("p", { text: "Run this command in Terminal to confirm installation:" });
-    container.createEl("pre").createEl("code", { text: "omd --version" });
+    const versionCommand = "omd --version";
+    container.createEl("pre").createEl("code", { text: versionCommand });
     container.createEl("p", {
       text: "If Terminal cannot find brew, finish Homebrew setup in Terminal first. Command Line Tools errors mean installation is incomplete; a downloaded bottle is not a successful installation.",
     });
