@@ -127,6 +127,14 @@ Login are not needed.
    readiness. Repeat **Check setup** after repair without reloading the plugin.
    Verify the same path/recovery in text and embedding Settings. Detection and
    copying must not download a model, create symlinks, change PATH or need CLT.
+   The default `qwen3:4b-instruct` must be described as optional. **Use another
+   model** must open the missing answer model's **Answer model** selector, or
+   **Local writing model** for a writing-only issue, without changing selections.
+   This action must remain available while CLI repair is needed. Choose a
+   downloaded compatible local text model, or **Custom… → Save model → Check
+   setup** with its exact ID; an embedding-only or cloud-backed model must still
+   fail local text-model verification. Keep all three actions visible in the
+   default widget and wrap them in narrow windows.
 6. Recheck an existing custom executable path, paths containing spaces, cancellation
    and reload. Missing optional tools should identify the affected feature.
 

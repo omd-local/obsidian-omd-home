@@ -263,7 +263,7 @@ command -v mlx_whisper
 2. 打开 **Settings → OMD Home → AI answers**，把 **Answer provider** 设为 **Ollama on this computer**，点 **Check setup**。所选文本模型（如 `qwen3:4b-instruct`）缺失时，在 Home 的 **Needs attention** 或设置提示中点 **Copy install command**，到 Terminal 粘贴，按 Return，等待下载完成。
 
    插件会验证 Ollama 命令行，找到系统或用户 **Applications** 中的 `Ollama.app` 时直接使用内置程序的完整路径；即使 Terminal 找不到 `ollama` 也能运行复制的命令。检测期间先等待。找不到可用命令时，按提示把 Ollama 放进 Applications 并打开；若询问安装命令行工具，允许安装。需要重新安装时点 **Download Ollama**，完成后回 **Check setup** 重试，无需改 PATH、安装 Xcode/CLT 或更改 OMD 的 Python 路径。
-3. 在 **Settings → OMD Home → AI answers**，把 **Answer provider** 设为 **Ollama on this computer**，点 **Check setup** 读取模型，再在答案模型下拉框选已下载模型，重新 **Check setup**。列表仍旧时运行命令 **OMD Home: Refresh local AI models**。
+3. 选择适合自己的兼容本地文本模型：`qwen3:4b-instruct` 只是可选默认值，无需一定安装它。在 Home 点 **Use another model**，直接跳到缺失模型对应的 **Answer model** 或 **Local writing model** 设置。选已下载模型；需手填时选 **Custom…**，输入准确的本地模型 ID，点 **Save model**，再 **Check setup** 验证兼容性。列表仍旧时运行命令 **OMD Home: Refresh local AI models**。答案与写作模型分别设置。
 4. 需要格式整理或链接标签建议时，展开 **Advanced AI controls → Local writing tools**，在 **Local writing model** 选文本模型，再点 **Check setup**。这些写作功能只用本地 Ollama。
 
    如果选定的答案或写作模型尚未安装，点设置提示旁的 **Copy install command**，在 Terminal 执行这条精确命令，等下载完成后再点 **Check setup**。插件会刷新模型列表并保留原模型和 provider；复制命令本身不会安装模型。

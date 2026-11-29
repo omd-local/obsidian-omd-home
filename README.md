@@ -350,7 +350,10 @@ Settings provide:
    [complete Mac guide](docs/getting-started-mac.en.md#8-optional-local-ai-formatting-and-semantic-search)
    includes the model, writing, and retrieval checks.
 2. If you want local Vault Q&A, enrichment, or Polish Markdown, choose a
-   completion model such as `qwen3:4b-instruct`, then run **Check setup**.
+   compatible local text model, then run **Check setup**. `qwen3:4b-instruct`
+   is an optional default. **Use another model** on Home opens the matching
+   **Answer model** or **Local writing model** setting. Choose a downloaded model,
+   or **Custom… → Save model → Check setup** with its exact local model ID.
 
    When the checked catalog is missing your selected answer or writing model,
    Home's **Needs attention** card and Settings show its exact safe command and

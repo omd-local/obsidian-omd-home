@@ -465,7 +465,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     this.modelSetting(
       advanced,
       "Local writing model",
-      "Used by optional Markdown polish and review-first link and tag proposals.",
+      "Used by optional Markdown polish and review-first link and tag proposals. The default is optional; choose any compatible local text model.",
       "localWritingModel",
       "enrichment",
     );
@@ -668,6 +668,13 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     (target?.querySelector<HTMLElement>("select:enabled, button:enabled") ?? target)?.focus({ preventScroll: true });
   }
 
+  showAnswerModelSettings(): void {
+    this.display();
+    const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-answer-model");
+    target?.scrollIntoView({ block: "center", behavior: "smooth" });
+    target?.querySelector<HTMLElement>("select, input, button")?.focus();
+  }
+
   showLocalWritingSettings(): void {
     this.localAiAdvancedExpanded = true;
     this.display();
@@ -868,7 +875,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       .setDesc(provider === "ollama-cloud"
         ? `Choose a Cloud model exposed by the signed-in local Ollama app. Answers run on Ollama Cloud only after per-request approval.${verificationHint}`
         : provider === "ollama"
-          ? `Choose the local Ollama model used to answer read-only @ questions. qwen3:4b-instruct is the default.${catalogHint}${verificationHint}`
+          ? `Choose the local Ollama model used to answer read-only @ questions. qwen3:4b-instruct is the default; you can use another compatible local text model.${catalogHint}${verificationHint}`
           : !hostedCredentialReady
             ? "Add a developer API key first. Then Check setup will load the models available to that key."
             : `Choose the provider model used after per-request approval.${verificationHint}`)
@@ -1039,6 +1046,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       status.setDesc("The selected text model is missing. Find its exact local model ID in the Ollama model library, save it above, then run check setup. A safe install command could not be generated for this selection.");
       status.descEl.createEl("p").createEl("a", { text: "Ollama model library", href: "https://ollama.com/library" });
     }
+    status.descEl.createEl("p", { text: "This model is optional. Choose another downloaded local text model above. Custom… lets you enter its exact ID. Save model stores your choice. Check setup verifies compatibility." });
     status.addButton((button) => {
       button.buttonEl?.setAttribute("data-omd-ai-action", "text-model-check");
       return button.setButtonText("Check setup")

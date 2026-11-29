@@ -1052,6 +1052,20 @@ export class OmdHomeView extends ItemView {
     }
     const controls = item.createDiv({ cls: "omd-process-actions" });
     if (sharedCopy) controls.appendChild(sharedCopy);
+    if (missingModels.some((guidance) => guidance.pullCommand) || (missingModels.length && cli && cli.state !== "ready")) {
+      const choose = controls.createEl("button", {
+        cls: "omd-inline-action",
+        type: "button",
+        text: "Use another model",
+        attr: { title: "The selected model is optional. Choose another compatible local text model." },
+      });
+      choose.addEventListener("click", () => {
+        const answer = this.plugin.localAiState.workflows.qa;
+        const workflow = answer.enabled && missingModels.some((guidance) => localModelNamesMatch(guidance.model, answer.model))
+          ? "qa" : "enrichment";
+        this.plugin.openLocalModelSettings(workflow);
+      });
+    }
     const failure = this.plugin.captureFailureForCurrentIssue();
     if (failure?.issueContext === "ai") {
       const retry = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
@@ -1091,7 +1105,7 @@ export class OmdHomeView extends ItemView {
     const feedback = install.createEl("p", {
       cls: "omd-model-install-feedback",
       text: cli?.state === "ready"
-        ? `${cli.executable?.includes("/Ollama.app/") ? "Ollama.app found." : "Ollama command verified."} Paste into ${terminal} and press Return. After download: Check setup.`
+        ? `${cli.executable?.includes("/Ollama.app/") ? "Ollama.app found." : "Ollama command verified."} Copy to ${terminal}, or use another model below. After download: Check setup.`
         : `Copy this command, paste it into ${terminal}, and press ${process.platform === "darwin" ? "Return" : "Enter"}.`,
       attr: { role: "status", "aria-live": "polite" },
     });

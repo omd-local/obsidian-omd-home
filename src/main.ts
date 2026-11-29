@@ -2685,6 +2685,27 @@ export default class OmdHomePlugin extends Plugin {
     }
   }
 
+  openLocalModelSettings(workflow: LocalAiWorkflowId = "qa"): void {
+    if (workflow !== "qa") {
+      this.openLocalWritingSettings();
+      return;
+    }
+    const settings = (this.app as App & {
+      setting?: { open?: () => void; openTabById?: (id: string) => void };
+    }).setting;
+    if (!settings || typeof settings.open !== "function" || typeof settings.openTabById !== "function" || !this.settingTab) {
+      new Notice("Open settings → OMD Home → AI answers. Answer model is the selector to change.");
+      return;
+    }
+    try {
+      settings.open();
+      settings.openTabById(this.manifest.id);
+      window.setTimeout(() => this.settingTab?.showAnswerModelSettings(), 0);
+    } catch {
+      new Notice("Open settings → OMD Home → AI answers. Answer model is the selector to change.");
+    }
+  }
+
   openLocalWritingSettings(): void {
     const settings = (this.app as App & {
       setting?: { open?: () => void; openTabById?: (id: string) => void };
