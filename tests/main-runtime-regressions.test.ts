@@ -3239,6 +3239,7 @@ function localSetupHarness(model: LocalAiModelInfo & { digest?: string }, remote
     remoteHost: remote ? "https://ollama.com" : undefined,
   });
   Object.assign(plugin, {
+    checkOllamaCli: async () => {},
     settings: {
       aiProvider: "ollama",
       aiModel: model.name,

@@ -260,25 +260,14 @@ command -v mlx_whisper
 ## 8. 选装：本地 AI、格式整理和语义检索
 
 1. 从 [Ollama 官网](https://ollama.com/download)下载 Mac app，打开下载文件，把 Ollama 拖进 **Applications**，再从应用程序打开并完成首次设置。若询问安装命令行工具，按提示完成；保持 Ollama 运行。系统要求见 [Ollama Mac 说明](https://docs.ollama.com/macos)。
-2. 在**新开的 Terminal** 下载一个本地文本模型：
+2. 打开 **Settings → OMD Home → AI answers**，把 **Answer provider** 设为 **Ollama on this computer**，点 **Check setup**。所选文本模型（如 `qwen3:4b-instruct`）缺失时，在 Home 的 **Needs attention** 或设置提示中点 **Copy install command**，到 Terminal 粘贴，按 Return，等待下载完成。
 
-   ```bash
-   ollama pull qwen3:4b-instruct
-   ollama list
-   ```
-
-   等下载完成并看到模型名称。Terminal 找不到 `ollama` 时，先回 Ollama 完成首次命令行设置，再重开 Terminal；不要更改 OMD 的 Python 路径。
+   插件会验证 Ollama 命令行，找到系统或用户 **Applications** 中的 `Ollama.app` 时直接使用内置程序的完整路径；即使 Terminal 找不到 `ollama` 也能运行复制的命令。检测期间先等待。找不到可用命令时，按提示把 Ollama 放进 Applications 并打开；若询问安装命令行工具，允许安装。需要重新安装时点 **Download Ollama**，完成后回 **Check setup** 重试，无需改 PATH、安装 Xcode/CLT 或更改 OMD 的 Python 路径。
 3. 在 **Settings → OMD Home → AI answers**，把 **Answer provider** 设为 **Ollama on this computer**，点 **Check setup** 读取模型，再在答案模型下拉框选已下载模型，重新 **Check setup**。列表仍旧时运行命令 **OMD Home: Refresh local AI models**。
-4. 需要格式整理或链接标签建议时，展开 **Advanced AI controls → Local writing tools**，在 **Local writing model** 选文本模型；然后**回上方 AI answers 点 Check setup**。该模型行没有另一个检查按钮。这些写作功能只用本地 Ollama。
+4. 需要格式整理或链接标签建议时，展开 **Advanced AI controls → Local writing tools**，在 **Local writing model** 选文本模型，再点 **Check setup**。这些写作功能只用本地 Ollama。
 
    如果选定的答案或写作模型尚未安装，点设置提示旁的 **Copy install command**，在 Terminal 执行这条精确命令，等下载完成后再点 **Check setup**。插件会刷新模型列表并保留原模型和 provider；复制命令本身不会安装模型。
-5. 需要语义检索时再下载独立 embedding 模型：
-
-   ```bash
-   ollama pull bge-m3
-   ```
-
-   在 **Advanced AI controls → Vault retrieval** 开启 **Keyword + semantic search**、选择 `bge-m3`，点 **Test semantic search**。模型缺失时可点 **Copy install command**，自行在 Terminal 执行，等下载完成后再点 **Check setup** 和 **Test semantic search**。插件不会下载模型，复制命令也不会执行它。只需关键词检索时关闭该开关，无需 embedding 模型。
+5. 需要语义检索时，在 **Advanced AI controls → Vault retrieval** 开启 **Keyword + semantic search**、选择独立 embedding 模型（如 `bge-m3`），点 **Test semantic search**。模型缺失时点 **Copy install command**，自行在 Terminal 执行经过同一命令行检查的完整路径命令，等下载完成后再点 **Check setup** 和 **Test semantic search**。插件不会下载模型，复制命令也不会执行它。只需关键词检索时关闭该开关，无需 embedding 模型。
 6. 关闭设置，在 Home 的 omnibox 输入 `@` 和能从自己测试笔记回答的问题。**完成标志：答案有引用，点击引用能打开原笔记。** Vault Q&A 只读；格式整理先在测试笔记预览，再决定 Apply。上述检查通过后，才在下一次 Capture 开启所需 AI 开关。
 
 保留 endpoint `http://localhost:11434` 即可，无需填写 Ollama 程序路径。自定义地址只接受本机 loopback 和明确端口，保存时要点 **Save endpoint**。模型下载成功不代表适合所有功能，按每项检查结果处理。

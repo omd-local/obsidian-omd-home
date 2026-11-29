@@ -1,4 +1,5 @@
 import type { OmdHomeSettings } from "./settings.ts";
+import type { OllamaCliState } from "./ollama-cli.ts";
 import { modelIsCloudBacked } from "./ai-provider.ts";
 import {
   LOCAL_OLLAMA_HOSTS,
@@ -48,7 +49,7 @@ export function normalizeLocalOllamaHost(input: string): string {
   );
 }
 
-export function localModelPullCommand(value: string, endpoint: string, windows: boolean): string | null {
+export function localModelPullCommand(value: string, endpoint: string, windows: boolean, executable?: string | null): string | null {
   const model = value.trim();
   const id = /^(?:[A-Za-z0-9][A-Za-z0-9_-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)?$/u;
   if (model.length > 256 || !id.test(model) || modelIsCloudBacked({ name: model })) return null;
@@ -58,19 +59,27 @@ export function localModelPullCommand(value: string, endpoint: string, windows: 
   } catch {
     return null;
   }
+  if (executable === null) return null;
+  let command = "ollama";
+  if (executable !== undefined) {
+    if (windows || !executable.startsWith("/")
+      || [...executable].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) return null;
+    command = `'${executable.replace(/'/gu, `'"'"'`)}'`;
+  }
   return windows
     ? `cmd.exe /d /c "set OLLAMA_HOST=${host}&& ollama pull ${model}"`
-    : `OLLAMA_HOST='${host}' ollama pull ${model}`;
+    : `OLLAMA_HOST='${host}' ${command} pull ${model}`;
 }
 
-export function embeddingModelPullCommand(value: string, endpoint: string, windows: boolean): string | null {
-  return localModelPullCommand(value, endpoint, windows);
+export function embeddingModelPullCommand(value: string, endpoint: string, windows: boolean, executable?: string | null): string | null {
+  return localModelPullCommand(value, endpoint, windows, executable);
 }
 
 export function textModelInstallGuidance(input: {
   model: string;
   host: string;
   windows?: boolean;
+  cli?: OllamaCliState;
   models: readonly LocalAiModelEntry[];
   catalogChecked: boolean;
   connectionCode: LocalAiRuntimeState["daemonCode"];
@@ -83,7 +92,7 @@ export function textModelInstallGuidance(input: {
   if (!model) return null;
   const missing = input.code === "selected_model_missing" || input.code === "no_models_installed"
     || (input.catalogChecked && !input.models.some((entry) => localModelNamesMatch(entry.name, model)));
-  return missing ? { model, pullCommand: localModelPullCommand(model, input.host, input.windows ?? false) } : null;
+  return missing ? { model, pullCommand: localModelPullCommand(model, input.host, input.windows ?? false, input.cli?.executable) } : null;
 }
 
 export interface EmbeddingSetupPresentation {
@@ -103,6 +112,7 @@ export function classifyEmbeddingSetup(input: {
   models?: readonly LocalAiModelEntry[];
   host: string;
   windows?: boolean;
+  cli?: OllamaCliState;
   connectionCode?: LocalAiReadinessCode;
   probe?: LocalAiEmbeddingProbe | null;
   localAnswer?: boolean;
@@ -155,11 +165,11 @@ export function classifyEmbeddingSetup(input: {
   const noLocalModels = input.connectionCode === "no_models_installed" || localModels?.length === 0;
   const missing = probe?.code === "selected_model_missing" || (input.models && !selected);
   if (noLocalModels || missing) {
-    const pullCommand = embeddingModelPullCommand(model, input.host, input.windows ?? false);
+    const pullCommand = embeddingModelPullCommand(model, input.host, input.windows ?? false, input.cli?.executable);
     const kind = noLocalModels ? "no-local-models" : "model-missing";
     const title = noLocalModels ? "No local models installed" : "Embedding model missing";
     const action = pullCommand ? "copy-pull-command" : "refresh-models";
-    const detail = pullCommand
+    const detail = input.cli && input.cli.state !== "ready" ? input.cli.detail : pullCommand
       ? "Copy the install command and run it in a terminal. Ollama downloads the model separately; size and time depend on the model. After it finishes, choose Check setup, then Test semantic search."
       : "Install an embedding-capable model from the Ollama model library, then choose Check setup, select it, and run Test semantic search.";
     return { ...present(kind, title, detail, action), pullCommand };

@@ -118,6 +118,15 @@ Login are not needed.
    **Model missing**. **Check setup** must retain the selected
    provider/model; **Test semantic search** verifies embeddings after installation.
    Also test stopped Ollama and incompatible/remote-backed models.
+   On macOS, test an installed Ollama.app with no `ollama` entry in Terminal's
+   PATH: the displayed/copied command must use the verified app executable and
+   show **Ollama.app found**. Check system and user Applications, including spaces
+   and apostrophes, plus a standalone CLI install. During discovery, hide the
+   install command. With no usable CLI, show Applications/first-run repair steps,
+   **Download Ollama** and **Check setup**; a failed version probe must not claim
+   readiness. Repeat **Check setup** after repair without reloading the plugin.
+   Verify the same path/recovery in text and embedding Settings. Detection and
+   copying must not download a model, create symlinks, change PATH or need CLT.
 6. Recheck an existing custom executable path, paths containing spaces, cancellation
    and reload. Missing optional tools should identify the affected feature.
 

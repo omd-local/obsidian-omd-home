@@ -344,32 +344,30 @@ Settings provide:
 <summary><strong>ASK VAULT SETUP // local by default, cloud by per-request approval</strong></summary>
 
 1. [Install the Ollama Mac app](https://ollama.com/download), move it to
-   Applications, open it, complete CLI setup, and leave it running. The
+   Applications, open it, and leave it running. OMD Home checks the macOS CLI
+   separately from the daemon and uses the verified program inside Ollama.app
+   when available, so Terminal does not need an `ollama` PATH entry. The
    [complete Mac guide](docs/getting-started-mac.en.md#8-optional-local-ai-formatting-and-semantic-search)
    includes the model, writing, and retrieval checks.
-2. If you want local Vault Q&A, enrichment, or Polish Markdown, install a
-   completion model yourself. For example:
-
-   ```bash
-   ollama pull qwen3:4b-instruct
-   ```
+2. If you want local Vault Q&A, enrichment, or Polish Markdown, choose a
+   completion model such as `qwen3:4b-instruct`, then run **Check setup**.
 
    When the checked catalog is missing your selected answer or writing model,
    Home's **Needs attention** card and Settings show its exact safe command and
    **Copy install command**. Copying shows **Copied** and tells you where to run
    it; a clipboard failure leaves the command selectable. Run it in Terminal,
    wait for the download to finish, then choose **Check setup** again.
+   On macOS the copied command uses the verified full executable path, including
+   user Applications paths with spaces. While CLI discovery is pending, no install
+   command is offered. If unavailable, follow the displayed Applications/first-run
+   repair steps or **Download Ollama**, then **Check setup** to retry. These checks
+   use file access and bounded `--version` calls; they do not install or change PATH.
    That check refreshes the catalog and verifies the same model. Unreachable
    Ollama and incompatible models receive different recovery guidance; the
    plugin does not download or switch a text model for you.
 
-3. To add semantic search to keyword search, install a local embedding model such as `bge-m3`:
-
-   ```bash
-   ollama pull bge-m3
-   ```
-
-   Choose it under **Advanced AI controls > Vault retrieval**, then press
+3. To add semantic search to keyword search, choose a local embedding model such
+   as `bge-m3` under **Advanced AI controls > Vault retrieval**, then press
    **Test semantic search**. If the selected model is missing, use
    **Copy install command**, run the command yourself in Terminal, wait for it to
    finish, then run **Check setup** and **Test semantic search** again. Copying,

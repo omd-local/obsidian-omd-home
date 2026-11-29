@@ -1006,6 +1006,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       model: state.model,
       host: this.plugin.settings.ollamaHost,
       windows: process.platform === "win32",
+      cli: this.plugin.ollamaCli,
       models: this.plugin.localAiState.models,
       catalogChecked: typeof this.plugin.localAiState.catalogCheckedAt === "number",
       connectionCode: this.plugin.localAiState.connectionCode,
@@ -1016,6 +1017,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     if (guidance.pullCommand) {
       const command = guidance.pullCommand;
       status.setDesc(`Ollama and its models are separate downloads. Run this command in a terminal to download ${guidance.model}. When it finishes, choose Check setup below. Download time and space depend on the model.`);
+      if (this.plugin.ollamaCli) status.descEl.createEl("p", { text: this.plugin.ollamaCli.detail });
       status.descEl.createEl("pre").createEl("code", { text: command });
       status.addButton((button) => button
         .setButtonText("Copy install command")
@@ -1028,6 +1030,11 @@ export class OmdHomeSettingTab extends PluginSettingTab {
             new Notice("Copy failed. Select and copy the displayed install command.");
           }
         }));
+    } else if (this.plugin.ollamaCli && this.plugin.ollamaCli.state !== "ready") {
+      status.setDesc(this.plugin.ollamaCli.detail);
+      if (this.plugin.ollamaCli.state !== "checking") {
+        status.descEl.createEl("p").createEl("a", { text: "Download Ollama", href: "https://ollama.com/download/mac" });
+      }
     } else {
       status.setDesc("The selected text model is missing. Find its exact local model ID in the Ollama model library, save it above, then run check setup. A safe install command could not be generated for this selection.");
       status.descEl.createEl("p").createEl("a", { text: "Ollama model library", href: "https://ollama.com/library" });
@@ -1578,6 +1585,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       models: catalogChecked ? this.plugin.localAiState.models : undefined,
       host: savedHost,
       windows: Platform.isWin,
+      cli: this.plugin.ollamaCli,
       connectionCode: this.plugin.localAiState.connectionCode,
       probe: this.plugin.localAiEmbeddingProbe,
       localAnswer: this.plugin.settings.aiProvider === "ollama",
@@ -1639,7 +1647,8 @@ export class OmdHomeSettingTab extends PluginSettingTab {
             new Notice("Copy failed. Select and copy the displayed install command.");
           }
         }));
-    } else if (presentation.action === "check-setup" || presentation.action === "start-ollama" || presentation.action === "open-ollama") {
+    } else if (presentation.action === "check-setup" || presentation.action === "start-ollama" || presentation.action === "open-ollama"
+      || (savedMissing && this.plugin.ollamaCli && this.plugin.ollamaCli.state !== "ready")) {
       if (presentation.action !== "check-setup") {
         setting.descEl.createEl("p").createEl("a", {
           text: "Download Ollama",

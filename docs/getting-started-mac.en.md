@@ -276,25 +276,14 @@ Complete one real OMD capture before a demo; other standalone Whisper examples m
 ## 8. Optional: local AI, formatting, and semantic search
 
 1. Download the Mac app from the [Ollama website](https://ollama.com/download), open the download, drag Ollama into **Applications**, and launch it from Applications to finish first-run setup. If asked to install the CLI, complete that prompt and keep Ollama running. See [Ollama's Mac requirements](https://docs.ollama.com/macos).
-2. In a **new Terminal window**, download a local text model:
+2. Open **Settings → OMD Home → AI answers**, set **Answer provider** to **Ollama on this computer**, and choose **Check setup**. If the selected text model (for example `qwen3:4b-instruct`) is missing, use **Copy install command** in Home's **Needs attention** or Settings. Paste it into Terminal, press Return, and wait for the download to finish.
 
-   ```bash
-   ollama pull qwen3:4b-instruct
-   ollama list
-   ```
-
-   Wait for completion and the model name in the list. If Terminal cannot find `ollama`, finish the app's initial CLI setup, then reopen Terminal; do not change OMD's Python path.
+   OMD Home verifies the command line separately. When it finds Ollama.app in system or user **Applications**, it uses the built-in program's full path, even if Terminal cannot find `ollama`. Wait while detection runs. If no usable CLI is found, follow the displayed steps to move Ollama into Applications and open it; allow command-line installation if asked. If reinstalling is needed, choose **Download Ollama**, finish installation, and return to **Check setup**. No PATH edit, Xcode/CLT installation or OMD Python-path change is required for this model-install flow.
 3. Under **Settings → OMD Home → AI answers**, set **Answer provider** to **Ollama on this computer**. Select **Check setup** to load models, choose the downloaded answer model, and **Check setup** again. If the list is stale, run **OMD Home: Refresh local AI models**.
-4. For formatting or link/tag proposals, expand **Advanced AI controls → Local writing tools** and choose a text model under **Local writing model**. Then **return to Check setup under AI answers above**; the writing-model row has no separate check button. These writing tools use local Ollama only.
+4. For formatting or link/tag proposals, expand **Advanced AI controls → Local writing tools**, choose a text model under **Local writing model**, and choose **Check setup**. These writing tools use local Ollama only.
 
    If the selected answer or writing model is missing, use **Copy install command** beside its setup message. Run that exact command in Terminal, wait for the download to finish, then **Check setup** again. The plugin refreshes the model list while retaining your selected model and provider; copying the command does not install it.
-5. For semantic search, download a separate embedding model:
-
-   ```bash
-   ollama pull bge-m3
-   ```
-
-   Under **Advanced AI controls → Vault retrieval**, enable **Keyword + semantic search**, select `bge-m3`, and select **Test semantic search**. If the model is missing, use **Copy install command**, run it yourself in Terminal, wait for completion, then repeat **Check setup** and **Test semantic search**. The plugin does not download models; copying a command does not run it. For keyword-only search, leave the switch off; no embedding model is needed.
+5. For semantic search, under **Advanced AI controls → Vault retrieval**, enable **Keyword + semantic search**, select a separate embedding model such as `bge-m3`, and select **Test semantic search**. If the model is missing, use **Copy install command**; it uses the same verified full executable path. Run it yourself in Terminal, wait for completion, then repeat **Check setup** and **Test semantic search**. The plugin does not download models; copying a command does not run it. For keyword-only search, leave the switch off; no embedding model is needed.
 6. Close Settings and type `@` plus a question answerable from your test notes in Home's omnibox. **Success means an answer has citations that open the original notes.** Vault Q&A is read-only. Preview formatting on a test note before Apply; enable Capture's AI toggles only after the relevant checks pass.
 
 Keep the endpoint `http://localhost:11434`; no Ollama executable path is needed. Custom endpoints require loopback on this Mac and an explicit port; select **Save endpoint** when changing one. A downloaded model may not fit every workflow, so follow each check's result.

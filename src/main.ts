@@ -168,6 +168,7 @@ import {
 } from "./local-ai-readiness";
 import { OllamaLocalClient } from "./ollama-local-client";
 import { canOpenOllamaDesktopApp, openOllamaDesktopApp } from "./ollama-app";
+import { detectOllamaCli, OLLAMA_CLI_CHECKING, type OllamaCliState } from "./ollama-cli";
 import {
   LocalAiError,
   type LocalAiActionFeedback,
@@ -251,6 +252,8 @@ export default class OmdHomePlugin extends Plugin {
     message: "Not checked this session",
   };
   localAiState: LocalAiRuntimeState = aggregateLocalAiState(this.settings, null, [], "");
+  ollamaCli: OllamaCliState | undefined = process.platform === "darwin" ? { ...OLLAMA_CLI_CHECKING } : undefined;
+  private ollamaCliCheck: Promise<void> | null = null;
   hostedAiState: HostedAiRuntimeState | null = null;
   localAiEmbeddingProbe: LocalAiEmbeddingProbe | null = null;
   localAiFeedback: LocalAiActionFeedback | null = null;
@@ -449,6 +452,7 @@ export default class OmdHomePlugin extends Plugin {
     }));
 
     this.app.workspace.onLayoutReady(() => {
+      void this.checkOllamaCli();
       void this.refreshCalendarEvents().catch((error) => {
         this.recordIssue("calendar", error);
         this.refreshOpenViews();
@@ -4330,7 +4334,7 @@ export default class OmdHomePlugin extends Plugin {
       diagnostic.createSpan({ text: humanizeRetrievalWarning(warning, context) });
       if (!isEmbeddingRetrievalWarning(warning)) continue;
       const pullCommand = warning === "hybrid_retrieval_model_not_installed"
-        ? embeddingModelPullCommand(embeddingFallbackModel ?? "", retrievalEndpoint, Platform.isWin)
+        ? embeddingModelPullCommand(embeddingFallbackModel ?? "", retrievalEndpoint, Platform.isWin, this.ollamaCli?.executable)
         : null;
       if (pullCommand) {
         diagnostic.createDiv({
@@ -4959,8 +4963,31 @@ export default class OmdHomePlugin extends Plugin {
 
   private beginLocalAiAction(action: Exclude<LocalAiRuntimeState["activeAction"], "">): number {
     const token = ++this.localAiActionToken;
+    if (action === "check-connection" || action === "refresh-models") void this.checkOllamaCli();
     this.syncLocalAiState(action);
     return token;
+  }
+
+  private checkOllamaCli(): Promise<void> {
+    if (this.unloaded || process.platform !== "darwin") return Promise.resolve();
+    if (this.ollamaCliCheck) return this.ollamaCliCheck;
+    this.ollamaCli = { ...OLLAMA_CLI_CHECKING };
+    this.ollamaCliCheck = (async () => {
+      try {
+        const result = await detectOllamaCli(spawnProcess);
+        if (!this.unloaded) this.ollamaCli = result;
+      } catch {
+        if (!this.unloaded) this.ollamaCli = {
+          state: "unavailable", executable: null,
+          detail: "The Ollama command line could not be checked. Open Ollama.app in Applications, then choose Check setup to retry.",
+        };
+      }
+      if (!this.unloaded) {
+        this.refreshHomeViews();
+        this.settingTab?.refreshLocalAiSection();
+      }
+    })().finally(() => { this.ollamaCliCheck = null; });
+    return this.ollamaCliCheck;
   }
 
   aiSetupBusy(): boolean {

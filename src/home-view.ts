@@ -1018,6 +1018,7 @@ export class OmdHomeView extends ItemView {
         model: workflow.model,
         host: this.plugin.settings.ollamaHost,
         windows: process.platform === "win32",
+        cli: this.plugin.ollamaCli,
         models: this.plugin.localAiState.models,
         catalogChecked: typeof this.plugin.localAiState.catalogCheckedAt === "number",
         connectionCode: this.plugin.localAiState.connectionCode,
@@ -1027,14 +1028,30 @@ export class OmdHomeView extends ItemView {
         missingModels.push(guidance);
       }
     }
-    for (const guidance of missingModels) this.renderLocalModelInstall(item, guidance.model, guidance.pullCommand);
-    if (missingModels.length) {
+    const cli = missingModels.length || this.plugin.localAiState.connectionCode === "daemon_unreachable"
+      ? this.plugin.ollamaCli : undefined;
+    if (cli && cli.state !== "ready") {
+      const status = item.createDiv({ cls: "omd-model-install" });
+      status.createEl("p", { text: cli.detail, attr: { role: "status", "aria-live": "polite" } });
+      if (cli.state === "missing" || cli.state === "unavailable") {
+        status.createEl("a", { text: "Download Ollama", attr: { href: "https://ollama.com/download/mac" } });
+      }
+    }
+    let sharedCopy: HTMLButtonElement | null = null;
+    if (!cli || cli.state === "ready") {
+      for (const guidance of missingModels) {
+        const copy = this.renderLocalModelInstall(item, guidance.model, guidance.pullCommand);
+        if (cli && missingModels.length === 1) sharedCopy = copy;
+      }
+    }
+    if (missingModels.length && !cli) {
       item.createDiv({
         cls: "omd-attention-detail",
         text: "Check setup after the download finishes to verify the model.",
       });
     }
     const controls = item.createDiv({ cls: "omd-process-actions" });
+    if (sharedCopy) controls.appendChild(sharedCopy);
     const failure = this.plugin.captureFailureForCurrentIssue();
     if (failure?.issueContext === "ai") {
       const retry = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
@@ -1059,7 +1076,7 @@ export class OmdHomeView extends ItemView {
     check.addEventListener("click", () => void this.plugin.checkLocalAiConnection());
   }
 
-  private renderLocalModelInstall(item: HTMLElement, model: string, command: string | null): void {
+  private renderLocalModelInstall(item: HTMLElement, model: string, command: string | null): HTMLButtonElement | null {
     const install = item.createDiv({ cls: "omd-model-install" });
     if (!command) {
       install.createEl("strong", { text: `Download ${model}` });
@@ -1067,20 +1084,23 @@ export class OmdHomeView extends ItemView {
       install.createEl("a", { text: "Ollama model library", attr: { href: "https://ollama.com/library" } });
       const settings = install.createEl("button", { cls: "omd-inline-action", type: "button", text: "Model settings" });
       settings.addEventListener("click", () => this.plugin.openLocalWritingSettings());
-      return;
+      return null;
     }
     const terminal = process.platform === "darwin" ? "Terminal" : process.platform === "win32" ? "PowerShell" : "a terminal";
+    const cli = this.plugin.ollamaCli;
     const feedback = install.createEl("p", {
       cls: "omd-model-install-feedback",
-      text: `Copy this command, paste it into ${terminal}, and press ${process.platform === "darwin" ? "Return" : "Enter"}.`,
+      text: cli?.state === "ready"
+        ? `${cli.executable?.includes("/Ollama.app/") ? "Ollama.app found." : "Ollama command verified."} Paste into ${terminal} and press Return. After download: Check setup.`
+        : `Copy this command, paste it into ${terminal}, and press ${process.platform === "darwin" ? "Return" : "Enter"}.`,
       attr: { role: "status", "aria-live": "polite" },
     });
-    install.createEl("pre").createEl("code", { text: command });
+    install.createEl("pre", { attr: { title: cli?.detail ?? "" } }).createEl("code", { text: command });
     const copy = install.createEl("button", { cls: "omd-inline-action", type: "button", text: "Copy install command" });
     copy.disabled = this.plugin.aiSetupBusy();
     const copyCommand = async (): Promise<void> => {
       if (copy.disabled || this.plugin.aiSetupBusy()) return;
-      if (localModelPullCommand(model, this.plugin.settings.ollamaHost, process.platform === "win32") !== command
+      if (localModelPullCommand(model, this.plugin.settings.ollamaHost, process.platform === "win32", this.plugin.ollamaCli?.executable) !== command
         || !Object.values(this.plugin.localAiState.workflows).some((workflow) => workflow.enabled && localModelNamesMatch(workflow.model, model))) {
         feedback.textContent = "Check setup to refresh this card; the model settings changed.";
         return;
@@ -1089,7 +1109,7 @@ export class OmdHomeView extends ItemView {
       try {
         await navigator.clipboard.writeText(command);
         copy.textContent = "Copied";
-        feedback.textContent = `Command copied. Paste it into ${terminal} and press ${process.platform === "darwin" ? "Return" : "Enter"}.`;
+        feedback.textContent = `Command copied. Paste it into ${terminal} and press ${process.platform === "darwin" ? "Return" : "Enter"}.${cli ? " After download: Check setup." : ""}`;
       } catch {
         feedback.textContent = "Copy failed. Select and copy the command below.";
       } finally {
@@ -1097,6 +1117,7 @@ export class OmdHomeView extends ItemView {
       }
     };
     copy.addEventListener("click", () => void copyCommand());
+    return copy;
   }
 
   private renderHostedAiAttention(body: HTMLElement): void {
