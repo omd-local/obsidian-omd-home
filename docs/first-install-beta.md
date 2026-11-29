@@ -74,7 +74,10 @@ Login are not needed.
 1. Back up an existing vault; preferably create a test vault. Install the three
    plugin files from one matching run. Confirm Home opens without OMD and shows
    a welcome note with one inline title and a working settings shortcut.
-   **Needs attention** appears first; **Download OMD engine** opens Homebrew
+   Search and Capture appear first; **Needs attention** is below them and to the
+   left of **OMD Inbox** in wider panes, stacking before Inbox in narrow panes.
+   Existing attention-first defaults migrate while hidden choices and custom layouts
+   remain intact. **Download OMD engine** opens Homebrew
    and CLT detection, the official Homebrew installer link when missing, a copyable
    OMD install command, and **Check again**. Copying must not start installation.
 2. Install/connect the public b5 CLI outside Obsidian. Record `omd --version`,

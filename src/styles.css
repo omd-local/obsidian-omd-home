@@ -1352,7 +1352,7 @@
   box-shadow: inset 3px 0 0 var(--omd-accent);
 }
 
-@container omd-home (max-width: 1024px) {
+@container omd-home (max-width: 840px) {
   .omd-widget-grid { display: flex; flex-direction: column; min-height: auto; background-image: none; }
   .omd-widget { min-height: 180px; }
   .omd-widget-attention:has(.omd-empty) { min-height: 96px; }
@@ -1366,7 +1366,7 @@
   .omd-omnibox-actions { flex-wrap: wrap; }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   .omd-widget-grid { display: flex; flex-direction: column; min-height: auto; background-image: none; }
   .omd-widget { min-height: 180px; }
   .omd-widget-attention:has(.omd-empty) { min-height: 96px; }

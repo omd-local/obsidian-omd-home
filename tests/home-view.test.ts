@@ -323,10 +323,10 @@ test("model settings keep labels stable while their controls reflow", () => {
   assert.match(stylesSource, /@media \(max-width: 900px\)[\s\S]*\.omd-settings-model\s*\{[^}]*grid-template-columns:\s*1fr/su);
 });
 
-test("Home stacks by content width before a narrow workspace clips its second column", () => {
+test("Home keeps medium panes in columns and stacks before a narrow pane clips content", () => {
   assert.match(stylesSource, /\.omd-home-view\s*\{[^}]*container:\s*omd-home\s*\/\s*inline-size/su);
-  assert.match(stylesSource, /@container omd-home \(max-width: 1024px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
-  assert.match(stylesSource, /@media \(max-width: 1100px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
+  assert.match(stylesSource, /@container omd-home \(max-width: 840px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
+  assert.match(stylesSource, /@media \(max-width: 900px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
 });
 
 function extractMethodBody(fileSource: string, signature: string): string {

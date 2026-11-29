@@ -46,12 +46,12 @@ test("default dashboard uses coherent rows without the redundant Continue widget
     .sort((a, b) => a.x - b.x)
     .map((item) => ({ x: item.x, w: item.w, h: item.h }));
 
-  assert.deepEqual(DEFAULT_LAYOUT[0], { id: "attention", x: 0, y: 0, w: 12, h: 4 });
-  assert.deepEqual(rowAt(6), [
-    { x: 0, w: 6, h: 8 },
+  assert.deepEqual(DEFAULT_LAYOUT[0], { id: "omnibox", x: 0, y: 0, w: 12, h: 2 });
+  assert.deepEqual(rowAt(2), [
+    { x: 0, w: 6, h: 6 },
     { x: 6, w: 6, h: 8 },
   ]);
-  assert.deepEqual(rowAt(18), [
+  assert.deepEqual(rowAt(16), [
     { x: 0, w: 6, h: 5 },
     { x: 6, w: 3, h: 5 },
     { x: 9, w: 3, h: 5 },
@@ -61,7 +61,7 @@ test("default dashboard uses coherent rows without the redundant Continue widget
   assert.equal(DEFAULT_LAYOUT.some((item) => item.id === "pinned"), false);
 });
 
-test("the former Home default moves Needs attention above Capture and preserves hidden choices", () => {
+test("the former Home default moves Needs attention below Capture and preserves hidden choices", () => {
   const previous = [
     { id: "omnibox" as const, x: 0, y: 0, w: 12, h: 2 },
     { id: "today" as const, x: 0, y: 2, w: 6, h: 8 },

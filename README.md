@@ -605,8 +605,10 @@ used by Homebrew, MacPorts, user installs, and local Python environments. It
 probes candidates for the compatible OMD capability contract and can continue
 past a missing or outdated candidate to find a current one.
 
-If no compatible install is found, Home's **Needs attention** appears first and
-offers **Download OMD engine**. It opens an installation window that checks
+Search and Capture appear first in Home. **Needs attention** sits below them,
+to the left of **OMD Inbox** in wider panes; narrow panes stack these sections.
+If no compatible install is found, **Needs attention** offers **Download OMD engine**.
+It opens an installation window that checks
 Homebrew on macOS, links to its official installer when needed, and provides
 `brew install omd-local/omd/omd` to copy into Terminal. Return to that window and
 select **Check again** after installation; a successful check enables
