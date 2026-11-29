@@ -114,7 +114,7 @@ export class OmdSetupModal extends Modal {
     new Setting(commandRow).addButton((button) => {
       this.installButton = button;
       button.setButtonText("Copy install command")
-      .setDisabled(!executable)
+      .setDisabled(true)
       .onClick(async () => {
         try {
           await navigator.clipboard.writeText(command);
@@ -213,6 +213,7 @@ export class OmdSetupModal extends Modal {
   }
 
   private async showDeveloperTools(container: HTMLElement, brew: string | null): Promise<void> {
+    this.installButton?.setDisabled(true);
     this.toolsController?.abort();
     const controller = new AbortController();
     this.toolsController = controller;

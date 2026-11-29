@@ -73,23 +73,61 @@ function harness(platform: string, brew: () => Promise<string | null>) {
   return { modal, content: modal.contentEl as Element, copied, checks, captured: () => captured };
 }
 
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i += 1) await Promise.resolve();
+}
+
 test("missing Homebrew offers its official installer before enabling the OMD command", async () => {
   let available = false;
   const h = harness("darwin", async () => available ? "/usr/local/bin/brew" : null);
   h.modal.onOpen();
-  await Promise.resolve();
+  await settle();
   assert.ok(h.content.all().some((element) => element.href === "https://brew.sh/"));
   assert.equal(h.content.button("Copy install command").disabled, true);
   available = true;
   h.content.button("Check Homebrew").action();
-  await Promise.resolve();
+  await settle();
   assert.equal(h.content.button("Copy install command").disabled, false);
+});
+
+test("the initial tool check keeps the install command disabled until its result", async () => {
+  for (const state of ["ready", "unknown", "outdated"] as const) {
+    let finish!: (value: { state: string; message: string; diagnostics: string }) => void;
+    const h = harness("darwin", async () => "/opt/homebrew/bin/brew");
+    h.modal.inspectDeveloperTools = () => new Promise((resolve) => { finish = resolve; });
+    h.modal.onOpen();
+    await Promise.resolve();
+    const button = h.content.button("Copy install command");
+    assert.equal(button.disabled, true, "Do not allow install copying while the first tool check is pending");
+    finish({ state, message: "Tool check completed.", diagnostics: "" });
+    await settle();
+    assert.equal(button.disabled, state === "outdated");
+  }
+});
+
+test("a tool recheck disables an allowed install command until its new result", async () => {
+  for (const previousState of ["ready", "unknown"] as const) {
+    const h = harness("darwin", async () => "/opt/homebrew/bin/brew");
+    h.modal.inspectDeveloperTools = async () => ({ state: previousState, message: "Tool check completed.", diagnostics: "" });
+    h.modal.onOpen();
+    await settle();
+    const button = h.content.button("Copy install command");
+    assert.equal(button.disabled, false);
+
+    let finish!: (value: { state: string; message: string; diagnostics: string }) => void;
+    h.modal.inspectDeveloperTools = () => new Promise((resolve) => { finish = resolve; });
+    const pending = h.content.button("Check tools again").action();
+    assert.equal(button.disabled, true, `Do not allow install copying during a recheck after ${previousState}`);
+    finish({ state: "outdated", message: "Tools need an update.", diagnostics: "" });
+    await pending;
+    assert.equal(button.disabled, true);
+  }
 });
 
 test("copying never installs OMD and only a successful capability check enables Capture", async () => {
   const h = harness("darwin", async () => "/opt/homebrew/bin/brew");
   h.modal.onOpen();
-  await Promise.resolve();
+  await settle();
   await h.content.button("Copy install command").action();
   assert.deepEqual(h.copied, ["brew install omd-local/omd/omd"]);
   h.checks.push(false, true);

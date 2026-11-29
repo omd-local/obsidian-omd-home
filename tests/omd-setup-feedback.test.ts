@@ -87,7 +87,8 @@ test("clipboard success and failure produce visible feedback without claiming in
   for (const fail of [false, true]) {
     const h = harness(async () => false, async () => { if (fail) throw new Error("clipboard unavailable"); });
     h.modal.onOpen();
-    await Promise.resolve();
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    assert.equal(h.content.button("Copy install command").disabled, false);
     await h.content.button("Copy install command").action();
     const expected = fail ? "Copy failed. Select and copy the command above." : "Command copied. Paste it into Terminal and press Return.";
     assert.ok(h.content.all().some((element) => element.text === expected && element.attr.role === "status"));

@@ -42,8 +42,8 @@ on the test Mac. Follow sections **1 → 3 → 4–6** for basic Capture.
 3. Follow guide section 4 to install the public b5 CLI outside Obsidian or connect
    an existing compatible installation. Complete sections 5–6 for basic Capture.
    For optional DeepSeek afterward, use the separate b6 wheel from Engine PR #16
-   and follow [English section 9A](getting-started-mac.en.md#deepseek-candidate)
-   or [中文第 9A 节](getting-started-mac.md#deepseek-candidate). Create a new Python
+   and follow [English section 9A](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.en.md#deepseek-candidate)
+   or [中文第 9A 节](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.md#deepseek-candidate). Create a new Python
    environment and connect its exact executable; changing a version label does
    not upgrade the installed backend.
 
