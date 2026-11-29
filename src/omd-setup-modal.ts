@@ -15,19 +15,22 @@ export class OmdSetupModal extends Modal {
     this.closed = false;
     this.contentEl.empty();
     this.setTitle("Download OMD engine");
-    this.contentEl.createEl("p", {
+    const content = this.contentEl.createDiv({ cls: "omd-setup-content" });
+    content.createEl("p", {
+      cls: "omd-modal-intro",
       text: "Install the local converter in Terminal, then return here to check the connection.",
     });
-    const instructions = this.contentEl.createDiv();
+    const instructions = content.createDiv({ cls: "omd-setup-steps" });
     if (process.platform === "darwin") {
       void this.showHomebrew(instructions);
     } else {
       instructions.createEl("a", { text: "Install OMD using the CLI quick start", href: OMD_INSTALL_GUIDE_URL });
       instructions.createEl("p", { text: "Follow the instructions for your system, then return here." });
     }
-    const status = this.contentEl.createEl("p", { attr: { role: "status" } });
+    const status = content.createEl("p", { cls: "omd-setup-status", attr: { role: "status", "aria-live": "polite" } });
+    const footer = content.createDiv({ cls: "omd-setup-footer" });
     let omdReady = false;
-    new Setting(this.contentEl).setName("After installation").addButton((button) => button
+    new Setting(footer).setName("Return to Obsidian").addButton((button) => button
       .setButtonText("Check again")
       .onClick(async () => {
         if (omdReady) {
@@ -35,7 +38,8 @@ export class OmdSetupModal extends Modal {
           this.plugin.openCaptureModal();
           return;
         }
-        button.setDisabled(true);
+        button.setDisabled(true).setButtonText("Checking…");
+        status.setText("Checking OMD…");
         try {
           const ready = await this.plugin.checkEnrichmentCapability(true);
           if (this.closed) return;
@@ -47,7 +51,7 @@ export class OmdSetupModal extends Modal {
         } catch {
           if (!this.closed) status.setText("Could not check OMD. Open OMD Home settings to retry the connection check.");
         } finally {
-          button.setDisabled(false);
+          button.setDisabled(false).setButtonText(omdReady ? "Capture URL or file" : "Check again");
         }
       }));
   }
@@ -66,37 +70,48 @@ export class OmdSetupModal extends Modal {
     if (this.closed) return;
     container.empty();
     if (!executable) {
-      container.createEl("h3", { text: "1. Install Homebrew" });
-      container.createEl("p", {
+      const homebrew = container.createDiv({ cls: "omd-setup-step" });
+      homebrew.createEl("h3", { text: "1. Install Homebrew" });
+      homebrew.createEl("p", {
         text: "Homebrew was not detected. Open the official website, download its macOS .pkg installer or follow its Terminal instructions, and complete the installer's Next steps.",
       });
-      container.createEl("a", { text: "Open Homebrew website", href: "https://brew.sh/" });
-      container.createEl("p", { text: "Already installed? Run brew --version in Terminal, then return here and use the button below." });
-      new Setting(container).addButton((button) => button.setButtonText("Check Homebrew")
+      homebrew.createEl("a", { text: "Open Homebrew website", href: "https://brew.sh/" });
+      homebrew.createEl("p", { text: "Already installed? Run brew --version in Terminal, then return here and use the button below." });
+      new Setting(homebrew).addButton((button) => button.setButtonText("Check Homebrew")
         .onClick(() => { void this.showHomebrew(container); }));
     } else {
-      container.createEl("p", { text: "Homebrew detected. Continue in Terminal." });
+      container.createEl("p", { cls: "omd-setup-detected", text: "Homebrew detected. Continue in Terminal." });
     }
-    container.createEl("h3", { text: executable ? "1. Install OMD" : "2. Install OMD" });
-    container.createEl("p", { text: "Copy this command, paste it into Terminal and press Return. Wait until it finishes." });
+    const install = container.createDiv({ cls: "omd-setup-step" });
+    install.createEl("h3", { text: executable ? "1. Install OMD" : "2. Install OMD" });
+    install.createEl("p", { text: "Copy this command, paste it into Terminal and press Return. Wait until it finishes." });
     const command = "brew install omd-local/omd/omd";
-    container.createEl("pre").createEl("code", { text: command });
-    new Setting(container).addButton((button) => button.setButtonText("Copy install command")
+    const commandRow = install.createDiv({ cls: "omd-setup-command" });
+    commandRow.createEl("pre").createEl("code", { text: command });
+    const copyStatus = install.createEl("p", { cls: "omd-setup-copy-status", attr: { role: "status", "aria-live": "polite" } });
+    new Setting(commandRow).addButton((button) => button.setButtonText("Copy install command")
       .setDisabled(!executable)
       .onClick(async () => {
         try {
           await navigator.clipboard.writeText(command);
+          if (this.closed) return;
+          button.setButtonText("Copied");
+          copyStatus.setText("Command copied. Paste it into Terminal and press Return.");
           new Notice("Command copied. Run it in Terminal, then return here to check the connection.");
         } catch {
+          if (this.closed) return;
+          copyStatus.setText("Copy failed. Select and copy the command above.");
           new Notice("Copy failed. Select and copy the command above.");
         }
       }));
-    container.createEl("p", { text: "Run this command in Terminal to confirm installation:" });
+    install.createEl("p", { text: "Run this command in Terminal to confirm installation:" });
     const versionCommand = "omd --version";
-    container.createEl("pre").createEl("code", { text: versionCommand });
-    container.createEl("p", {
+    install.createEl("pre").createEl("code", { text: versionCommand });
+    const help = container.createEl("details", { cls: "omd-setup-help" });
+    help.createEl("summary", { text: "Installation help" });
+    help.createEl("p", {
       text: "If Terminal cannot find brew, finish Homebrew setup in Terminal first. Command Line Tools errors mean installation is incomplete; a downloaded bottle is not a successful installation.",
     });
-    container.createEl("a", { text: "Homebrew installation requirements", href: "https://docs.brew.sh/Installation" });
+    help.createEl("a", { text: "Homebrew installation requirements", href: "https://docs.brew.sh/Installation" });
   }
 }

@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+
+class Element {
+  children: Element[] = [];
+  buttons: Button[] = [];
+  text = "";
+  attr: Record<string, string> = {};
+  createEl(_tag: string, options = {}): Element {
+    const element = Object.assign(new Element(), options);
+    this.children.push(element);
+    return element;
+  }
+  createDiv(options = {}): Element { return this.createEl("div", options); }
+  empty(): void { this.children = []; this.buttons = []; }
+  setText(text: string): void { this.text = text; }
+  all(): Element[] { return [this, ...this.children.flatMap((element) => element.all())]; }
+  button(label: string): Button {
+    const button = this.all().flatMap((element) => element.buttons).find((item) => item.text === label);
+    assert.ok(button, "Missing " + label + " button");
+    return button;
+  }
+}
+class Button {
+  text = "";
+  disabled = false;
+  action: () => unknown = () => {};
+  setButtonText(value: string): this { this.text = value; return this; }
+  setDisabled(value: boolean): this { this.disabled = value; return this; }
+  setCta(): this { return this; }
+  onClick(action: () => unknown): this { this.action = action; return this; }
+}
+
+function harness(check: () => Promise<boolean>, copy: () => Promise<void> = async () => {}) {
+  const source = ts.createSourceFile("modal.ts", readFileSync("src/omd-setup-modal.ts", "utf8"), ts.ScriptTarget.Latest, true);
+  const declaration = source.statements.find(ts.isClassDeclaration);
+  assert.ok(declaration);
+  const compiled = ts.transpileModule(declaration.getText(source).replace("export class", "class"), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+  }).outputText;
+  const plugin = { app: {}, enrichmentCapability: { message: "OMD installation is incomplete." }, checkEnrichmentCapability: check };
+  const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL",
+    compiled + "\nreturn new OmdSetupModal(arguments[8]);")(
+    class { contentEl = new Element(); setTitle() {} }, class {},
+    class {
+      private readonly container: Element;
+      constructor(container: Element) { this.container = container; }
+      setName(): this { return this; }
+      addButton(callback: (button: Button) => void): this {
+        const button = new Button(); this.container.buttons.push(button); callback(button); return this;
+      }
+    },
+    async () => "/opt/homebrew/bin/brew", () => { assert.fail("Unexpected process launch"); },
+    { platform: "darwin" }, { clipboard: { writeText: copy } }, "", plugin,
+  );
+  return { modal, content: modal.contentEl as Element };
+}
+
+test("a pending engine check announces progress and prevents duplicate clicks", async () => {
+  let finish!: (value: boolean) => void;
+  const h = harness(() => new Promise((resolve) => { finish = resolve; }));
+  h.modal.onOpen();
+  const button = h.content.button("Check again");
+  const pending = button.action();
+  assert.equal(button.text, "Checking…");
+  assert.equal(button.disabled, true);
+  assert.ok(h.content.all().some((element) => element.text === "Checking OMD…" && element.attr["aria-live"] === "polite"));
+  finish(false);
+  await pending;
+  assert.equal(button.text, "Check again");
+  assert.equal(button.disabled, false);
+  assert.ok(h.content.all().some((element) => element.text === "OMD installation is incomplete."));
+});
+
+test("a failed engine check replaces progress with recovery instructions and enables retry", async () => {
+  const h = harness(async () => { throw new Error("check failed"); });
+  h.modal.onOpen();
+  await h.content.button("Check again").action();
+  assert.equal(h.content.button("Check again").disabled, false);
+  assert.ok(h.content.all().some((element) => element.text.includes("Could not check OMD.")));
+  assert.equal(h.content.all().some((element) => element.text === "Checking OMD…"), false);
+});
+
+test("clipboard success and failure produce visible feedback without claiming installation", async () => {
+  for (const fail of [false, true]) {
+    const h = harness(async () => false, async () => { if (fail) throw new Error("clipboard unavailable"); });
+    h.modal.onOpen();
+    await Promise.resolve();
+    await h.content.button("Copy install command").action();
+    const expected = fail ? "Copy failed. Select and copy the command above." : "Command copied. Paste it into Terminal and press Return.";
+    assert.ok(h.content.all().some((element) => element.text === expected && element.attr.role === "status"));
+    assert.equal(h.content.button(fail ? "Copy install command" : "Copied").disabled, false);
+    assert.ok(h.content.button("Check again"));
+    assert.equal(h.content.all().some((element) => element.text.startsWith("OMD ready.")), false);
+  }
+});
