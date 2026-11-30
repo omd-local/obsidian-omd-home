@@ -5,7 +5,10 @@ Obsidian Community Plugins. A checked code gate does not replace the hands-on de
 
 For the current first-install candidate, pair Home **0.2.3** with public OMD CLI
 **0.3.0b5** for basic Capture. Optional DeepSeek tests use the separate **0.3.0b6**
-wheel candidate from Engine PR #16. Home 0.2.3 is not a published release. The complete beginner installation route is available in
+wheel candidate from [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16),
+now merged into engine `main` as `8f9a722`. This merge does not publish a tag,
+Release or Homebrew update; public Release and formula remain **0.3.0b5**, so
+`brew install` / `brew upgrade` does not install b6. Home PR #8 remains a draft. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 Historical manual records remain historical; they do not assert that every
 native UI gate below was repeated for this candidate. Leave a manual gate unchecked
@@ -102,7 +105,7 @@ prototypes are outside this release.
 
 ## Release artifact
 
-- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. Basic plugin/Capture release does not require Engine PR #16 to merge; advertising working DeepSeek requires a downloadable engine version containing its disclosure fix and the real-account gate above. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
+- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. Engine PR #16 is already merged; advertising working DeepSeek still requires an available installation containing its disclosure fix and the real-account gate above. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
 - [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.
@@ -117,7 +120,8 @@ prototypes are outside this release.
 
 - [ ] The plugin install-guide URL leads to the public README quick-start, and every linked candidate/release guide matches the available version. Verify links independently of the engine PR's merge status; the Homebrew and source/Python alternatives remain available. Optional DeepSeek instructions point to the current **omd-engine-pr-wheel**, not a native installer or removed engine workflow.
 - [ ] A real installation of public OMD 0.3.0b5 passes the feature-appropriate `omd doctor` checks and reports protocol 1 from `capabilities --json`. Run version/capability checks against the exact executable resolved by Home, including after upgrade or an override change.
-- [ ] For optional b6 testing, download **omd-engine-pr-wheel** only from the successful CI for the intended Engine PR #16 commit, check `build-info.json` and `SHA256SUMS`, and keep the working b5 installation. Record artifact/run identity and its 14-day expiry. The core wheel includes no Python, converters, OCR, transcription or models; run the selected environment's doctor before Capture and verify switching the override back to b5.
+- [ ] For optional b6 wheel testing, use [verified CI run 46249262677 / artifact 15304603905](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905), check `build-info.json` against reviewed PR head `6c115890ff7836c63a1705c8457ae001882e4a65`, verify `SHA256SUMS`, and keep the working b5 installation. The installed wheel's `build_revision` must match `build-info.json`'s `tested_commit`, which may differ from final squash merge `8f9a722`. Record its 2026-12-13 expiry; the closed PR does not promise another artifact run. The core wheel includes no Python, converters, OCR, transcription or models; run the selected environment's doctor before Capture and verify switching the override back to b5.
+- [ ] If the wheel is expired or unavailable, follow guide section 9A's merged-source alternative in a new venv, with the fixed archive and `OMD_BUILD_REVISION` both set to `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7`. Confirm b6 / protocol 1 / disclosure ready and matching `build_revision`, then run the same override and live-account gates. A working wheel installation does not need replacement; this source route does not publish a PyPI, Release or Homebrew update.
 - [ ] Missing OMD, a Terminal/Obsidian PATH difference, an outdated executable and a stale explicit override each have actionable recovery. CLI installation happens outside Obsidian, followed by **Check again** under **Capture and processing**.
 - [ ] A Homebrew CLT/Tahoe failure remains an incomplete installation. Record macOS, selected CLT location/version and the error; downloaded bottles or `install requested` are not accepted as success. The plugin does not accept licenses, install developer tools or claim these prerequisites have been removed.
 - [ ] Record real-machine tests for the supported plugin environments and minimum Obsidian 1.11.4. macOS Calendar's separate macOS 14+/helper requirements do not become prerequisites for basic Home use.

@@ -1,8 +1,17 @@
 # OMD Home 0.2.3 候选人工测试计划与历史记录
 
-> **2026-11-29 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
-> 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；选装 DeepSeek 使用 Engine PR #16
-> 的 **0.3.0b6** 候选与 **omd-engine-pr-wheel**。两个 PR 的 CI 成功后分别下载插件和 wheel，
+> **2026-11-30 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
+> 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；Engine PR #16 已以 `8f9a722`
+> 并入引擎 `main`，选装 DeepSeek 使用其 **0.3.0b6** 候选。Home PR #8 仍为草稿；
+> 合并不代表已经发布 tag、Release 或 Homebrew 更新；公开 Release／formula 仍为 b5，
+> `brew install`／`brew upgrade` 不会获得 b6。插件从匹配的 Home PR CI 下载；引擎
+> **omd-engine-pr-wheel** 固定使用[已验证 run 46249262677 / artifact 15304603905](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905)，
+> 审核 head 为 `6c115890ff7836c63a1705c8457ae001882e4a65`，2026-12-13 过期。
+> CI tested merge revision 可以不同于最终 squash merge SHA，按 build-info 保留原始构建记录。
+> wheel 过期或无法下载时，按[源码备用路线](getting-started-mac.md#deepseek-merged-source)
+> 新建 venv，从固定 merge commit `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7` 的 archive 安装，
+> `OMD_BUILD_REVISION` 与安装后 capabilities 的 `build_revision` 均须匹配该 SHA；无需 Git。
+> 已成功安装 wheel 的用户跳过源码备用路线。源码安装不代表 PyPI／Release 已更新。
 > 不需要 app／PKG。缺少 OMD 时验证 **Download OMD engine →
 > Homebrew 检测 → Copy install command → Terminal 外部安装 → Check again**。
 > CLT 过旧或 Tahoe 错误按“安装未完成”记录，不计为 PASS。
@@ -14,8 +23,8 @@
 > **Allow DeepSeek API answers**、选择可用模型并 **Check setup**，逐次 preview 后批准。
 > 本轮 b6 wheel 已做离线安装、readiness、disclosure 与 consent 回归，未调用实网 API。
 > 用最终下载的 b6 wheel 进行真实账号／原生问答仍待复测，不能由旧版 PASS 代替。
-> 基础插件／Capture 无需等 Engine PR #16 合并；若发布声明支持 DeepSeek，必须有包含修复的
-> 可下载引擎版本，并完成上述实际 key／model／preview 验收。
+> Engine PR #16 已合并；若发布声明支持 DeepSeek，仍必须有包含修复的可用安装路线，
+> 并完成上述实际 key／model／preview 验收。
 
 
 > **2026-11-25 公开版说明：**当前配套安装版本为 Home **0.2.2** 与 OMD 后端

@@ -129,6 +129,7 @@ test("candidate setup keeps public Capture and optional DeepSeek wheel installat
     if (file !== "docs/ui-backlog.md") {
       assert.match(text, /0\.3\.0b6/u, `${file} must identify the optional DeepSeek candidate`);
       assert.doesNotMatch(text, /installation\/connection documentation only|仅更新安装连接文档/u, `${file} must describe the functional engine candidate`);
+      assert.doesNotMatch(text, /markdown-everything\/blob\/agent\/public-beta-first-install/u, `${file} must use the merged engine guide`);
     }
   }
   for (const guide of ["docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
@@ -136,8 +137,12 @@ test("candidate setup keeps public Capture and optional DeepSeek wheel installat
     assert.match(text, /brew install omd-local\/omd\/omd/u);
     assert.match(text, /Xcode alone is not sufficient on Tahoe/u);
     assert.match(text, /install requested/u);
-    assert.match(text, /markdown-everything\/blob\/agent\/public-beta-first-install\/docs\/macos-engine\.md/u);
+    assert.match(text, /markdown-everything\/blob\/main\/docs\/macos-engine\.md/u);
     assert.match(text, /omd-engine-pr-wheel/u);
+    assert.match(text, /actions\/runs\/46249262677\/artifacts\/15304603905/u);
+    assert.match(text, /6c115890ff7836c63a1705c8457ae001882e4a65/u);
+    assert.match(text, /OMD_BUILD_REVISION=8f9a722f97cdcc9fabfc4961af3761ccf01f51c7/u);
+    assert.match(text, /markdown-everything\/archive\/8f9a722f97cdcc9fabfc4961af3761ccf01f51c7\.zip/u);
     assert.match(text, /shasum -a 256 -c SHA256SUMS/u);
     assert.match(text, /python3 -m venv/u);
     assert.match(text, /pip install \.\/omd-0\.3\.0b6-py3-none-any\.whl/u);

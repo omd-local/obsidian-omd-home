@@ -2,7 +2,7 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 PR 构建产物，后端使用已公开的 OMD 0.3.0b5 CLI，按[第 4 节](#install-backend)在 Obsidian 外安装。选装 DeepSeek 使用 [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) 的 **0.3.0b6 CLI wheel**，见[本指南的候选步骤](#deepseek-candidate)；基础 Capture 不需要这次引擎升级。Home 0.2.3 尚未发布 Release；当前公开发行版仍是 Home 0.2.2／OMD 0.3.0b5。见[候选状态与验收说明](first-install-beta.md)。
+> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 PR 构建产物，后端使用已公开的 OMD 0.3.0b5 CLI，按[第 4 节](#install-backend)在 Obsidian 外安装。[Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) 已并入引擎 `main`；选装 DeepSeek 使用其已验证的 **0.3.0b6 CLI wheel**，见[候选步骤](#deepseek-candidate)。合并不代表已发布 tag、Release 或 Homebrew 更新；基础 Capture 继续用 b5。Home 0.2.3 尚未发布 Release；当前公开发行版仍是 Home 0.2.2／OMD 0.3.0b5。见[候选状态与验收说明](first-install-beta.md)。
 
 按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序操作。**本轮候选测试按第 1 → 3 → 4–6 节操作**；第 2 节留待版本发布后使用。语音转录、AI 和 Apple Calendar 都是之后的选装项。
 
@@ -130,7 +130,9 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 **Capture 需要单独安装本地 OMD CLI；Home 界面、已有笔记和 Markdown 日历可先使用。**
 本轮配套后端是已公开的 **0.3.0b5**，不是新的 app 或 `.pkg`。
-安装步骤见[后端候选 macOS CLI 指南](https://github.com/omd-local/markdown-everything/blob/agent/public-beta-first-install/docs/macos-engine.md)。
+公开引擎 Release 和 Homebrew formula 仍为 b5；`brew install` 或 `brew upgrade`
+不会获得 b6。DeepSeek 请用[第 9A 节](#deepseek-candidate)。
+安装步骤见[后端 macOS CLI 指南](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md)。
 Homebrew 及其 Python／转换依赖可能需要 Command Line Tools；本候选没有免除这些系统前置要求。
 
 ### 4A. 在 Obsidian 外安装 CLI
@@ -292,8 +294,8 @@ command -v mlx_whisper
 
 已验证的开发版数据处理告知修复已整合到 **0.3.0b6 候选**；公开 b5 仍阻断 DeepSeek。基础 Capture 可以继续使用原 b5。
 
-1. 登录 GitHub，打开 [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16)，在 **Checks** 选择当前提交对应的成功 **CI**。在运行摘要的 **Artifacts** 下载 **omd-engine-pr-wheel** 并解压；产物保留 14 天，过期时使用新的成功运行。
-2. 在 `build-info.json` 核对 PR head、tested commit 和运行 URL；进入解压目录，运行 `shasum -a 256 -c SHA256SUMS`，每项应为 `OK`。这验证文件一致性，不代表签名发行。
+1. 登录 GitHub，打开[最终已验证 CI run 46249262677](https://github.com/omd-local/markdown-everything/actions/runs/46249262677)，从 **Artifacts** 下载 [**omd-engine-pr-wheel**](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905) 并解压。这是已合并 PR #16 的固定测试包，审核 head 为 `6c115890ff7836c63a1705c8457ae001882e4a65`，到 **2026-12-13** 过期。过期或无法下载时，改用下方[已合并源码备用路线](#deepseek-merged-source)，安装后从第 4 步继续。
+2. 在 `build-info.json` 核对上述 PR head、tested commit 和运行 URL；安装后 wheel 的 `build_revision` 必须匹配 `build-info.json` 中的 `tested_commit`；该 CI revision 可以不同于最终 squash merge `8f9a722`。进入解压目录，运行 `shasum -a 256 -c SHA256SUMS`，每项应为 `OK`。这验证文件一致性，不代表签名发行。
 3. 运行 `python3 --version`，核心需要 Python 3.10+；如需可选 Pillow 13 转换工具，使用 3.11+。缺少 Python 时，从 [python.org 的 macOS 下载页](https://www.python.org/downloads/macos/) 下载并完成安装，重开 Terminal 后再检查。在解压目录运行：
 
    ```bash
@@ -308,9 +310,26 @@ command -v mlx_whisper
 5. 打开 **AI answers**，选择 **DeepSeek API**，开启 **Allow DeepSeek API answers**，通过 **Developer key → Save & check** 保存并检查 key，然后选择实际返回的模型并运行 **Check setup**。选择可用模型，不保证每个账号可用 `deepseek-flash` 或 `deepseek-v4-pro`。
 6. 对一条测试笔记提问，在 **Send selected excerpts?** 核对 provider、model、`api.deepseek.com`、选中片段与 **Data handling**。先点 **Cancel**，重新提问并在新 preview 点 **Send and answer**。结果应保留引用；未批准、告知过期或 key/model 检查失败时不发送 Vault evidence。
 
-b6 告知会说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存/存储地点和可用 cache opt-out 的公开说明仍有限；不承诺零留存。开发版 11 月 21 日的原生成功记录保留；本轮新 b6 wheel 的实网问答仍需使用测试账号手测，离线回归不等于已调用 API。
+<a id="deepseek-merged-source"></a>
 
-wheel 只含核心 CLI，不含 Python、文档转换器、OCR、语音或模型。若用此环境 Capture，先运行 `"$HOME/.local/share/omd/b6-test/bin/omd" doctor`。只按[手动安装说明](https://github.com/omd-local/markdown-everything#manual-install)中对应来源的可选工具项补装，跳过 clone 和核心／源码安装步骤，保留已装的 b6 wheel。每条 Python 转换工具命令中的 `pip install` 都改为 `"$HOME/.local/share/omd/b6-test/bin/python" -m pip install`；若前面改过环境目录名，这里也同步替换。可选 Pillow 13 工具需要 Python 3.11+。也可以在 **Advanced OMD paths** 改回原 b5 路径并 **Check again**；不要卸载已有 b5 或使用 `sudo pip`。完整[候选安装说明](https://github.com/omd-local/markdown-everything/blob/agent/public-beta-first-install/docs/macos-engine.md#test-the-b6-deepseek-candidate)与 wheel 内 `TESTING.md` 相同。
+#### wheel 过期或无法下载：安装已合并源码
+
+用这条路线代替上方第 1–3 步；它固定下载已合并的 commit `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7`，无需 Git 或 Xcode Command Line Tools。若已经成功安装 wheel，跳过本节，不要重建环境。缺少 Python 时先按第 3 步安装；可选 Pillow 13 工具仍需 Python 3.11+。
+
+下面必须使用新环境目录；若 `b6-test` 已存在，换一个新名字并同步替换所有路径：
+
+```bash
+python3 -m venv "$HOME/.local/share/omd/b6-test"
+OMD_BUILD_REVISION=8f9a722f97cdcc9fabfc4961af3761ccf01f51c7 "$HOME/.local/share/omd/b6-test/bin/python" -m pip install "https://github.com/omd-local/markdown-everything/archive/8f9a722f97cdcc9fabfc4961af3761ccf01f51c7.zip"
+"$HOME/.local/share/omd/b6-test/bin/omd" --version
+"$HOME/.local/share/omd/b6-test/bin/omd" capabilities --json
+```
+
+应显示 **0.3.0b6**、protocol **1**、DeepSeek disclosure **ready**，且此源码路线的 `build_revision` 必须为 `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7`。回到第 4 步选择这个环境，再完成 key、model、**Check setup** 与逐题 preview。本路线不是 PyPI／Release／Homebrew 更新；与 wheel 相同，它不包含文档转换器、OCR、语音或模型。
+
+b6 告知会说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存/存储地点和可用 cache opt-out 的公开说明仍有限；不承诺零留存。开发版 11 月 21 日的原生成功记录保留；本轮 b6 候选的实网问答仍需使用测试账号手测，离线回归不等于已调用 API。
+
+两条候选安装路线都只含核心 CLI，不含 Python、文档转换器、OCR、语音或模型。若用此环境 Capture，先运行 `"$HOME/.local/share/omd/b6-test/bin/omd" doctor`。只按[手动安装说明](https://github.com/omd-local/markdown-everything#manual-install)中对应来源的可选工具项补装，跳过 clone 和核心／源码安装步骤，保留当前 b6 安装。每条 Python 转换工具命令中的 `pip install` 都改为 `"$HOME/.local/share/omd/b6-test/bin/python" -m pip install`；若前面改过环境目录名，这里也同步替换。可选 Pillow 13 工具需要 Python 3.11+。也可以在 **Advanced OMD paths** 改回原 b5 路径并 **Check again**；不要卸载已有 b5 或使用 `sudo pip`。完整步骤见[候选安装说明（引擎 main）](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md#test-the-b6-deepseek-candidate)；wheel artifact 内也有 `TESTING.md`。
 
 ## 10. 选装：抖音或小红书来源
 

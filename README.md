@@ -41,8 +41,10 @@ suggested links and tags before choosing **Apply**.
 > **First-install candidate testing:** download Home 0.2.3 from its PR workflow
 > artifact and follow the Mac guide in a test vault. Connect the existing public
 > OMD 0.3.0b5 CLI, installed separately with its documented Homebrew or source
-> route. Optional DeepSeek testing uses the separate **0.3.0b6** CLI wheel from
-> [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16);
+> route. [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16)
+> is merged into engine `main`. Optional DeepSeek testing uses its separate
+> **0.3.0b6** [verified CI wheel](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905), available until December 13,
+> or the [merged-source alternative](docs/getting-started-mac.en.md#deepseek-merged-source) afterward;
 > follow the [DeepSeek candidate steps](docs/getting-started-mac.en.md#deepseek-candidate).
 > No app or native installer is required.
 > Release assets are not published; versioned download/BRAT instructions apply
@@ -54,7 +56,9 @@ suggested links and tags before choosing **Apply**.
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
 or [简体中文指南](docs/getting-started-mac.md). The steps below pair **OMD Home 0.2.3**
 with public **OMD CLI 0.3.0b5** for basic Capture; optional DeepSeek tests use
-**0.3.0b6** from PR #16. Install the plugin and backend separately; basic
+**0.3.0b6**, now merged into engine `main`. The latest public engine Release and
+Homebrew formula remain **0.3.0b5**; `brew install` or `brew upgrade` does not
+provide b6. Install the plugin and backend separately; basic
 conversion does not need AI.
 
 <a id="from-a-github-release"></a>
@@ -121,7 +125,7 @@ directory and create only the ordinary `plugins` and `omd-home` folders.
 OMD performs conversion on your computer. OMD Home does not install, update,
 or bundle OMD, Python, Ollama, or the EventKit helper.
 
-On macOS, use the [candidate CLI installation guide](https://github.com/omd-local/markdown-everything/blob/agent/public-beta-first-install/docs/macos-engine.md).
+On macOS, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
 The Home 0.2.3 candidate is tested against public **OMD 0.3.0b5**. If Homebrew
 is already installed and its prerequisites are ready, run in Terminal:
 
