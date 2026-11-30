@@ -41,7 +41,6 @@ jobs:
         run: npm run build
 
       - name: Prepare plugin test package
-        if: github.event_name == 'pull_request'
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -53,8 +52,9 @@ jobs:
           const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
           const info = {
             plugin_version: manifest.version,
+            source_commit: process.env.PR_HEAD_SHA || process.env.GITHUB_SHA,
             tested_commit: process.env.GITHUB_SHA,
-            pull_request_head: process.env.PR_HEAD_SHA,
+            pull_request_head: process.env.PR_HEAD_SHA || undefined,
             workflow_run_url: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
           };
           writeFileSync('dist/pr-candidate/build-info.json', JSON.stringify(info, null, 2) + '\n');
@@ -66,10 +66,9 @@ jobs:
           )
 
       - name: Upload plugin test package
-        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: omd-home-pr-candidate
+          name: ${{ github.event_name == 'pull_request' && 'omd-home-pr-candidate' || 'omd-home-main-candidate' }}
           path: dist/pr-candidate/
           if-no-files-found: error
           retention-days: 14

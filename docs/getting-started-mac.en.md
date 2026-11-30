@@ -2,9 +2,9 @@
 
 [Back to OMD Home](../README.md) · [简体中文](getting-started-mac.md) · **English**
 
-> **Test the candidate from GitHub:** sign in and download the Home 0.2.3 PR artifact in [section 3](#manual-install). Use the existing public OMD 0.3.0b5 CLI, installed outside Obsidian using [section 4](#install-backend). [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) is merged into engine `main`; optional DeepSeek tests use its verified **0.3.0b6 CLI wheel** in [the candidate steps below](#deepseek-candidate). The merge does not publish a tag, Release or Homebrew update; basic Capture keeps using b5. Home 0.2.3 Release assets are not published; current public releases remain Home 0.2.2 / OMD 0.3.0b5. See [candidate status and acceptance](first-install-beta.md).
+> **Test the candidate from GitHub:** sign in and download the Home 0.2.3 main CI artifact in [section 3](#manual-install). Use the existing public OMD 0.3.0b5 CLI, installed outside Obsidian using [section 4](#install-backend). [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) is merged into engine `main`; optional DeepSeek tests use its verified **0.3.0b6 CLI wheel** in [the candidate steps below](#deepseek-candidate). The merge does not publish a tag, Release or Homebrew update; basic Capture keeps using b5. Home 0.2.3 Release assets are not published; current public releases remain Home 0.2.2 / OMD 0.3.0b5. See [candidate status and acceptance](first-install-beta.md).
 
-Follow **prepare a vault → install the plugin → install the OMD backend → save your first webpage**. **For this PR candidate, follow sections 1 → 3 → 4–6**; section 2 applies after release. Transcription, AI, and Apple Calendar are optional additions afterward.
+Follow **prepare a vault → install the plugin → install the OMD backend → save your first webpage**. **For this candidate, follow sections 1 → 3 → 4–6**; section 2 applies after release. Transcription, AI, and Apple Calendar are optional additions afterward.
 
 This guide covers **OMD Home 0.2.3 candidate + public OMD CLI 0.3.0b5 for basic Capture**, with the **0.3.0b6 candidate** for optional DeepSeek tests. The plugin provides the Obsidian interface; the separate backend converts sources. Installing the plugin does not install the backend or models. OMD's separate browser UI is deferred and is not needed for Home.
 
@@ -29,7 +29,7 @@ The instructions use the English labels shown by OMD. Open **Settings** using th
 
 <a id="install-plugin"></a>
 
-**For this PR candidate, go directly to [section 3](#manual-install).** The steps below require the 0.2.3 Release to exist. The older public version currently available through BRAT does not include these first-install fixes.
+**For this candidate, go directly to [section 3](#manual-install).** The steps below require the 0.2.3 Release to exist. The older public version currently available through BRAT does not include these first-install fixes.
 
 [BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate third-party community plugin by **TfTHacker**. It downloads and places the OMD Home files for you. **OMD Home is not yet listed in Community plugins: search for BRAT first, then use it to install OMD Home.** If you prefer no BRAT, use the [manual method in section 3](#manual-install). Choose one method.
 
@@ -58,14 +58,14 @@ Selecting **0.2.3** pins that version; OMD Home will not update automatically. B
 
 **Already opened Home through section 2? Skip this section.** For an existing-vault upgrade, first [back up and disable the plugin as described in section 12](#12-upgrades-backups-and-demo-checks), preserving `data.json`.
 
-### 3A. Download the PR test package
+### 3A. Download the current main test package
 
-1. Sign in to GitHub in this Mac's browser and open [Home PR #8](https://github.com/omd-local/obsidian-omd-home/pull/8). Under **Checks**, open **CI** and its run **Summary**; alternatively use the [candidate branch's CI list](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Aagent%2Fpublic-beta-first-install). Choose the latest successful run corresponding to the PR's current commit.
-2. At the bottom of the run summary, under **Artifacts**, select **omd-home-pr-candidate**. This is a workflow artifact, separate from Release assets; [GitHub requires you to be signed in to download it](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
+1. Sign in to GitHub in this Mac's browser and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain). Select the latest successful **push** run for the main commit you intend to test.
+2. On its **Summary**, under **Artifacts**, select **omd-home-main-candidate**. This is a workflow artifact, separate from Release assets; [GitHub requires you to be signed in to download it](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
 3. Unpack the downloaded ZIP. It contains an **omd-home** folder plus `SHA256SUMS`, `build-info.json` and `TESTING.md`. The folder directly contains `main.js`, `manifest.json` and `styles.css`; there is no second plugin ZIP to unpack.
-4. `build-info.json` records the version, `pull_request_head` and workflow run URL. Check that it identifies the PR commit you intend to test, and retain it for feedback. This package contains no engine or models and needs no Git, Node.js or npm installation. Continue with **3B** to copy its three plugin files.
+4. Open `build-info.json`. Its `source_commit` and `tested_commit` must both equal the commit shown by that main run. Retain them and the workflow run URL for feedback. On Mac, open Terminal, type `cd `, drag the extracted package folder into Terminal, press Return, then run `shasum -a 256 -c SHA256SUMS`; every file must report **OK**. This package contains no engine or models and needs no Git, Node.js or npm. Continue with **3B**.
 
-Artifacts are retained for **14 days**. If expired or absent, check newer successful runs. If the PR's current commit has no downloadable successful build, report its run URL and wait for a rebuild. Do not identify a different commit's package as the current candidate.
+Artifacts are retained for **14 days**. A run must contain the packaging workflow and a downloadable artifact; older main runs may not. If a package is absent or expired, check a newer successful main run and record its commit, or report the run URL and wait for a rebuild. Do not substitute closed PR #8's old package for later main changes. When explicitly testing an open PR instead, use its matching successful run's **omd-home-pr-candidate**: `source_commit` must match `pull_request_head`, while `tested_commit` identifies the tested merge and may differ. Keep that identity separate from main.
 
 <details>
 <summary><strong>After release: download the three files from Release assets instead</strong></summary>
@@ -369,15 +369,17 @@ swift --version
 
 You need **Swift 6 or newer**; update the developer tools first if older. The helper script uses Swift directly: **no Node.js installation or npm ci is needed for it**.
 
-The block below uses the **0.2.3 tag after publication**. While testing this candidate before that tag exists, replace `--branch 0.2.3` with `--branch agent/public-beta-first-install`; use source matching your candidate plugin. Paste the whole block into Terminal and press Return. It stops if any step fails and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.3` already exists, change the directory name both at the end of clone and in cd to the same new name, then retry.
+The block below defaults to the **0.2.3 tag after publication**. For a **main CI candidate** (`source_commit` equals `tested_commit`), replace `OMD_HOME_REF` with that exact commit from the plugin package's `build-info.json` before copying. Use the full commit, not a moving branch or an older PR's source. Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.3` exists, change the clone destination and following cd to the same new directory name.
 
 ```bash
 (
 set -e
+OMD_HOME_REF='0.2.3'
 mkdir -p ~/Developer
 cd ~/Developer
-git clone --branch 0.2.3 --depth 1 https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.3
+git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.3
 cd omd-home-0.2.3
+git checkout --detach "$OMD_HOME_REF"
 sh scripts/build-eventkit.sh
 open dist
 )
@@ -439,13 +441,18 @@ Report plugin and OMD versions, Mac chip, the failed step, and error text; inclu
 
 ## Developers: build the pinned plugin source
 
-Regular users need no plugin build. Developers with Git and Node.js/npm can reproduce **0.2.3 after its tag is published**. Before then, use `--branch agent/public-beta-first-install` instead, and record the checked-out commit for candidate testing:
+Regular users need no plugin build. Developers with Git and Node.js/npm can reproduce **0.2.3 after its tag is published** using the block below. For a **main CI candidate** (`source_commit` equals `tested_commit`), first replace `OMD_HOME_REF` with that exact commit from its `build-info.json`; a moving branch or the old PR #8 source may not match the installed plugin.
 
 ```bash
-git clone --branch 0.2.3 --depth 1 https://github.com/omd-local/obsidian-omd-home.git
+(
+set -e
+OMD_HOME_REF='0.2.3'
+git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git
 cd obsidian-omd-home
+git checkout --detach "$OMD_HOME_REF"
 npm ci
 npm run build
+)
 ```
 
-The output is still the three plugin files, without backend or models. Pushing a candidate branch or opening a draft PR does not update main, create a tag, or publish installable assets. A branch can change; retain the exact commit when reproducing a candidate. See the [manual test plan](manual-test-plan.md) for desktop acceptance.
+The output is still the three plugin files, without backend or models. A successful main CI package is a test artifact, not a published Release. Retain the exact source commit when reproducing a candidate. See the [manual test plan](manual-test-plan.md) for desktop acceptance.
