@@ -27,7 +27,7 @@ provides the retained **omd-engine-pr-wheel** artifact: CLI wheel, checksums,
 build provenance and testing instructions. It is a separate optional download,
 with no app or native installer. This merge does not create a tag, Release or
 Homebrew update; the latest public engine Release and formula remain **0.3.0b5**,
-so `brew install` / `brew upgrade` does not install b6. Home PR #8 remains a draft. Keep public b5 for
+so `brew install` / `brew upgrade` does not install b6. Home 0.2.3 remains an unpublished release candidate. Keep public b5 for
 basic Capture. Its documented Homebrew or source/Python route remains valid;
 Homebrew may require current Command Line Tools. This candidate improves setup
 guidance and does not claim those external installation problems are fixed.

@@ -2,7 +2,7 @@
 
 > **2026-11-30 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
 > 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；Engine PR #16 已以 `8f9a722`
-> 并入引擎 `main`，选装 DeepSeek 使用其 **0.3.0b6** 候选。Home PR #8 仍为草稿；
+> 并入引擎 `main`，选装 DeepSeek 使用其 **0.3.0b6** 候选。Home 0.2.3 仍未发布 Release；
 > 合并不代表已经发布 tag、Release 或 Homebrew 更新；公开 Release／formula 仍为 b5，
 > `brew install`／`brew upgrade` 不会获得 b6。插件从匹配的 Home PR CI 下载；引擎
 > **omd-engine-pr-wheel** 固定使用[已验证 run 46249262677 / artifact 15304603905](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905)，

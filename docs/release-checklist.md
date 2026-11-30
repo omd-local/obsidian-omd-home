@@ -8,7 +8,7 @@ For the current first-install candidate, pair Home **0.2.3** with public OMD CLI
 wheel candidate from [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16),
 now merged into engine `main` as `8f9a722`. This merge does not publish a tag,
 Release or Homebrew update; public Release and formula remain **0.3.0b5**, so
-`brew install` / `brew upgrade` does not install b6. Home PR #8 remains a draft. The complete beginner installation route is available in
+`brew install` / `brew upgrade` does not install b6. Home 0.2.3 remains an unpublished release candidate. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 Historical manual records remain historical; they do not assert that every
 native UI gate below was repeated for this candidate. Leave a manual gate unchecked
