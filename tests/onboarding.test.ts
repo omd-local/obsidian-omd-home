@@ -171,7 +171,7 @@ test("the welcome note's Mac setup links target existing guide sections", () => 
     ...[...guide.matchAll(/^#{1,6} (.+)$/gmu)].map((match) => match[1]!.toLowerCase()
       .replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/gu, "-")),
   ]);
-  const links = [...FIRST_USE_GUIDE_TEXT.matchAll(/getting-started-mac\.en\.md#([^)]*)/gu)];
+  const links = [...FIRST_USE_GUIDE_TEXT.matchAll(/https:\/\/github\.com\/omd-local\/obsidian-omd-home\/blob\/main\/docs\/getting-started-mac\.en\.md#([^)]*)/gu)];
   assert.ok(links.length >= 5);
   for (const [, anchor] of links) assert.ok(anchors.has(anchor), `Missing Mac guide section: ${anchor}`);
 });

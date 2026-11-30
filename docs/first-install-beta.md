@@ -1,6 +1,6 @@
 # First-install beta: Home 0.2.3 / public OMD CLI 0.3.0b5 / optional DeepSeek 0.3.0b6
 
-Download the plugin candidate from its PR workflow artifact and use a separate
+Download the plugin candidate from its main CI workflow artifact and use a separate
 test vault. Home 0.2.3 Release assets are not published; versioned Release and
 BRAT links apply after publication. The public Home 0.2.2 and OMD 0.3.0b5 releases
 are unchanged. Basic Capture pairs the new plugin with the existing public b5
@@ -34,32 +34,40 @@ guidance and does not claim those external installation problems are fixed.
 
 ## Download the plugin and follow the Mac guide
 
-Use the same [English installation guide](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.en.md#manual-install)
-or [简体中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.md#manual-install)
+Use the same [English installation guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#manual-install)
+or [简体中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#manual-install)
 on the test Mac. Follow sections **1 → 3 → 4–6** for basic Capture.
 
-1. Sign in to GitHub and open [Home PR #8](https://github.com/omd-local/obsidian-omd-home/pull/8).
-   Under **Checks**, open the latest successful **CI** run corresponding to the
-   PR's current commit. Download **Artifacts → omd-home-pr-candidate**.
+1. Sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
+   Select the latest successful **push** run for the main commit you intend to
+   test, then download **Artifacts → omd-home-main-candidate**.
 2. Unpack it. `omd-home/` contains `main.js`, `manifest.json` and `styles.css`;
    install those files using guide section 3B. Keep `SHA256SUMS`, `build-info.json`
-   and this `TESTING.md` outside the plugin folder. Retain the recorded PR head,
-   tested commit and run URL. No Git, Node.js or local plugin build is required.
+   and this `TESTING.md` outside the plugin folder. Confirm `source_commit` and
+   `tested_commit` both equal that main run's commit, retain its run URL, and
+   run `shasum -a 256 -c SHA256SUMS` from the extracted package directory on Mac;
+   every item must report **OK**. No Git, Node.js or local plugin build is required.
 3. Follow guide section 4 to install the public b5 CLI outside Obsidian or connect
    an existing compatible installation. Complete sections 5–6 for basic Capture.
    For optional DeepSeek afterward, use the separate b6 wheel from the fixed
    verified engine CI run above
-   and follow [English section 9A](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.en.md#deepseek-candidate)
-   or [中文第 9A 节](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.md#deepseek-candidate). Create a new Python
+   and follow [English section 9A](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#deepseek-candidate)
+   or [中文第 9A 节](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#deepseek-candidate). Create a new Python
    environment and connect its exact executable; changing a version label does
    not upgrade the installed backend.
 
-Home PR artifacts last **14 days**. If missing or expired, use a newer successful
-Home run for the same PR commit, or report the run URL and wait for a rebuild.
+Home workflow artifacts last **14 days**. A run must contain the packaging
+workflow and an actual downloadable artifact; older main runs may not. If
+missing or expired, choose a newer successful main run and record its commit,
+or report the run URL and wait for a rebuild. Do not substitute closed PR #8's
+old artifact for later main changes. Only when explicitly testing an open PR,
+use its matching successful run's **omd-home-pr-candidate**: `source_commit`
+matches `pull_request_head`, while `tested_commit` records the tested merge and
+may differ. Retain that PR identity separately from main.
 The merged engine PR's [fixed wheel artifact](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905)
 expires on **2026-12-13**. If expired or unavailable, use the verified
-[merged-source alternative](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.en.md#deepseek-merged-source)
-or [中文源码备用路线](https://github.com/omd-local/obsidian-omd-home/blob/agent/public-beta-first-install/docs/getting-started-mac.md#deepseek-merged-source).
+[merged-source alternative](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#deepseek-merged-source)
+or [中文源码备用路线](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#deepseek-merged-source).
 It installs fixed commit `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7` into a new
 Python environment without Git; an existing successful wheel installation needs
 no replacement. This is a source install, not a published PyPI/Release update.

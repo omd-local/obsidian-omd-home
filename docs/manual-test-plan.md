@@ -4,7 +4,11 @@
 > 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；Engine PR #16 已以 `8f9a722`
 > 并入引擎 `main`，选装 DeepSeek 使用其 **0.3.0b6** 候选。Home 0.2.3 仍未发布 Release；
 > 合并不代表已经发布 tag、Release 或 Homebrew 更新；公开 Release／formula 仍为 b5，
-> `brew install`／`brew upgrade` 不会获得 b6。插件从匹配的 Home PR CI 下载；引擎
+> `brew install`／`brew upgrade` 不会获得 b6。插件从[main 的成功 push CI](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain)
+> 下载 **omd-home-main-candidate**；`build-info.json` 的 `source_commit` 和 `tested_commit`
+> 均须匹配该运行的 main 提交，并检查 `SHA256SUMS`。旧 PR #8 包不覆盖后来的 main 改动；
+> 旧 main 运行可能没有产物，只能下载实际存在的包。明确测试未合并 PR 时才使用
+> **omd-home-pr-candidate**，单独保留 PR head／tested merge 身份。引擎
 > **omd-engine-pr-wheel** 固定使用[已验证 run 46249262677 / artifact 15304603905](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905)，
 > 审核 head 为 `6c115890ff7836c63a1705c8457ae001882e4a65`，2026-12-13 过期。
 > CI tested merge revision 可以不同于最终 squash merge SHA，按 build-info 保留原始构建记录。

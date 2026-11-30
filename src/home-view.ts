@@ -42,6 +42,8 @@ export class OmdHomeView extends ItemView {
   private renderTimer: number | null = null;
   private clockTimer: number | null = null;
   private clockDay: string | null = null;
+  private cancelPointerTransform?: () => void;
+  private closed = false;
   private eventSourceKeyModal?: EventSourceKeyModal;
   private noteSnapshot: HomeNoteRow<TFile>[] = [];
   private readonly noteTagFilters: Record<"inbox" | "recent", Set<string>> = {
@@ -59,6 +61,7 @@ export class OmdHomeView extends ItemView {
   getIcon(): string { return "layout-dashboard"; }
 
   async onOpen(): Promise<void> {
+    this.closed = false;
     this.render();
     if (this.clockTimer !== null) window.clearInterval(this.clockTimer);
     this.clockTimer = window.setInterval(() => this.refreshClock(), 60_000);
@@ -77,6 +80,8 @@ export class OmdHomeView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    this.closed = true;
+    this.cancelPointerTransform?.();
     if (this.renderTimer !== null) window.clearTimeout(this.renderTimer);
     this.renderTimer = null;
     if (this.clockTimer !== null) window.clearInterval(this.clockTimer);
@@ -790,8 +795,11 @@ export class OmdHomeView extends ItemView {
     mode: "move" | "resize",
   ): void {
     handle.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || this.closed) return;
       if (!this.allowLayoutEditing()) return;
+      const ownerWindow = handle.ownerDocument.defaultView;
+      if (!ownerWindow) return;
+      this.cancelPointerTransform?.();
       event.preventDefault();
       const placement = this.plugin.deviceLayout.find((item) => item.id === id);
       if (!placement) return;
@@ -805,7 +813,7 @@ export class OmdHomeView extends ItemView {
       let previewLayout = this.plugin.deviceLayout;
       let finished = false;
       const onMove = (move: PointerEvent): void => {
-        if (move.pointerId !== event.pointerId) return;
+        if (finished || move.pointerId !== event.pointerId) return;
         const dx = Math.round((move.clientX - startX) / columnWidth);
         const dy = Math.round((move.clientY - startY) / ROW_HEIGHT);
         const preview = mode === "move"
@@ -814,31 +822,42 @@ export class OmdHomeView extends ItemView {
         previewLayout = movePlacement(this.plugin.deviceLayout, placement.id, preview);
         this.applyPreviewLayout(previewLayout, placement.id);
       };
-      const onEnd = async (end: PointerEvent): Promise<void> => {
-        if (finished || end.pointerId !== event.pointerId) return;
+      const cleanup = (): void => {
+        if (finished) return;
         finished = true;
-        if (handle.hasPointerCapture(end.pointerId)) handle.releasePointerCapture(end.pointerId);
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onEndWrapper);
-        window.removeEventListener("pointercancel", onEndWrapper);
+        this.cancelPointerTransform = undefined;
+        ownerWindow.removeEventListener("pointermove", onMove);
+        ownerWindow.removeEventListener("pointerup", onEndWrapper);
+        ownerWindow.removeEventListener("pointercancel", onEndWrapper);
+        handle.removeEventListener("lostpointercapture", onEndWrapper);
+        if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
         widget.removeClass("is-transforming");
         widget.removeClass("is-moving", "is-resizing");
         this.grid.removeClass("is-rearranging");
         this.grid.querySelectorAll<HTMLElement>(".is-displaced").forEach((element) => element.removeClass("is-displaced"));
+      };
+      const onEnd = async (end: PointerEvent): Promise<void> => {
+        if (finished || end.pointerId !== event.pointerId) return;
+        cleanup();
         try {
-          if (end.type !== "pointercancel") await this.plugin.saveDeviceLayout(previewLayout);
+          if (end.type === "pointerup") await this.plugin.saveDeviceLayout(previewLayout);
         } catch (error) {
           new Notice(error instanceof Error ? error.message : "Could not save widget layout");
         } finally {
-          this.render();
+          if (!this.closed && !this.cancelPointerTransform) this.render();
         }
       };
       const onEndWrapper = (end: PointerEvent): void => {
         void onEnd(end);
       };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onEndWrapper);
-      window.addEventListener("pointercancel", onEndWrapper);
+      this.cancelPointerTransform = () => {
+        cleanup();
+        if (!this.closed) this.applyPreviewLayout(this.plugin.deviceLayout, placement.id);
+      };
+      ownerWindow.addEventListener("pointermove", onMove);
+      ownerWindow.addEventListener("pointerup", onEndWrapper);
+      ownerWindow.addEventListener("pointercancel", onEndWrapper);
+      handle.addEventListener("lostpointercapture", onEndWrapper);
     });
   }
 

@@ -2,7 +2,7 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 PR 构建产物，后端使用已公开的 OMD 0.3.0b5 CLI，按[第 4 节](#install-backend)在 Obsidian 外安装。[Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) 已并入引擎 `main`；选装 DeepSeek 使用其已验证的 **0.3.0b6 CLI wheel**，见[候选步骤](#deepseek-candidate)。合并不代表已发布 tag、Release 或 Homebrew 更新；基础 Capture 继续用 b5。Home 0.2.3 尚未发布 Release；当前公开发行版仍是 Home 0.2.2／OMD 0.3.0b5。见[候选状态与验收说明](first-install-beta.md)。
+> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 main CI 构建产物，后端使用已公开的 OMD 0.3.0b5 CLI，按[第 4 节](#install-backend)在 Obsidian 外安装。[Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) 已并入引擎 `main`；选装 DeepSeek 使用其已验证的 **0.3.0b6 CLI wheel**，见[候选步骤](#deepseek-candidate)。合并不代表已发布 tag、Release 或 Homebrew 更新；基础 Capture 继续用 b5。Home 0.2.3 尚未发布 Release；当前公开发行版仍是 Home 0.2.2／OMD 0.3.0b5。见[候选状态与验收说明](first-install-beta.md)。
 
 按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序操作。**本轮候选测试按第 1 → 3 → 4–6 节操作**；第 2 节留待版本发布后使用。语音转录、AI 和 Apple Calendar 都是之后的选装项。
 
@@ -56,14 +56,14 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 **已经通过第 2 节看到 Home？跳过本节。** 如果是在已有 Vault 升级，先按[第 12 节](#12-升级备份与演示前检查)备份并停用插件，保留原来的 `data.json`。
 
-### 3A. 从 PR 下载测试包
+### 3A. 下载当前 main 测试包
 
-1. 在这台 Mac 的浏览器登录 GitHub，打开 [Home PR #8](https://github.com/omd-local/obsidian-omd-home/pull/8)。选择 **Checks**，通过 **CI** 打开对应运行的 **Summary / 运行概览**；也可从[候选分支的 CI 列表](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Aagent%2Fpublic-beta-first-install)进入。选择与 PR 当前提交对应、带绿色成功标记的最新运行。
-2. 在运行概览底部的 **Artifacts** 点击 **omd-home-pr-candidate**。这不是 Release 资产；[GitHub 要求登录后才能下载构建产物](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)。
+1. 在这台 Mac 的浏览器登录 GitHub，打开 [main 的 CI 运行列表](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain)。选择本次要测试的 main 提交对应、带绿色成功标记的最新 **push** 运行。
+2. 在 **Summary / 运行概览** 底部的 **Artifacts** 点击 **omd-home-main-candidate**。这不是 Release 资产；[GitHub 要求登录后才能下载构建产物](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)。
 3. 解压下载的 ZIP，会得到 **omd-home** 文件夹，以及 `SHA256SUMS`、`build-info.json` 和 `TESTING.md`。打开 `omd-home`，里面直接是 `main.js`、`manifest.json`、`styles.css`，无需再解压另一个插件 ZIP。
-4. `build-info.json` 记录版本、`pull_request_head` 和运行链接；核对它对应本次要测试的 PR 提交，并保留供反馈。插件文件不包含引擎或模型，也不要求安装 Git、Node.js 或 npm。接着按 **3B** 复制其中三个文件。
+4. 打开 `build-info.json`，确认 `source_commit` 和 `tested_commit` 都与该 main 运行显示的提交一致，保留这些值和运行链接供反馈。在 Mac 打开 Terminal，输入 `cd `，把解压后的包目录拖入 Terminal，按 Return，再运行 `shasum -a 256 -c SHA256SUMS`；每项都须显示 **OK**。插件文件不包含引擎或模型，也不要求安装 Git、Node.js 或 npm。接着按 **3B** 安装。
 
-构建产物保留 **14 天**。如果显示过期或没有该名称，检查较新的成功运行；若 PR 当前提交没有可下载的成功构建，反馈运行链接，等待重新构建。不要把其他提交的包当作当前候选。
+构建产物保留 **14 天**。运行必须包含打包流程且实际有可下载产物；较旧的 main 运行可能没有。包已过期或缺失时，检查较新的成功 main 运行并记录它的提交，或反馈运行链接等待重新构建。不要用已合并 PR #8 的旧包代替后来的 main 改动。只有明确测试某个未合并 PR 时，才用其匹配的成功运行中的 **omd-home-pr-candidate**：`source_commit` 应与 `pull_request_head` 一致；`tested_commit` 是实际受测的 merge commit，可能不同，不要与 main 构建混用。
 
 <details>
 <summary><strong>版本发布后：也可从 Release 下载三个文件</strong></summary>
@@ -353,15 +353,17 @@ swift --version
 
 需要 **Swift 6 或以上**；更旧时先更新开发工具。下面的 helper 脚本直接使用 Swift，**无需为它安装 Node.js 或执行 npm ci**。
 
-下面使用的 **0.2.3 tag 要等发布后才存在**。在此之前测试候选时，把 `--branch 0.2.3` 换成 `--branch agent/public-beta-first-install`，使用与候选插件匹配的源码。将下面整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果提示 `~/Developer/omd-home-0.2.3` 已存在，把下面 clone 末尾和 cd 中的目录名一起换成一个新名字，再重试。
+下面默认使用的 **0.2.3 tag 要等发布后才存在**。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成该插件包 `build-info.json` 中的完整、精确提交，不要用会变化的分支或旧 PR 源码。将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.3` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
 
 ```bash
 (
 set -e
+OMD_HOME_REF='0.2.3'
 mkdir -p ~/Developer
 cd ~/Developer
-git clone --branch 0.2.3 --depth 1 https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.3
+git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.3
 cd omd-home-0.2.3
+git checkout --detach "$OMD_HOME_REF"
 sh scripts/build-eventkit.sh
 open dist
 )
@@ -423,13 +425,18 @@ open dist
 
 ## 开发者：固定版本源码构建
 
-普通用户无需构建插件。开发者准备 Git、Node.js/npm 后，可在 **0.2.3 tag 发布后**复现该版本。此前测试候选时，将 `--branch 0.2.3` 换成 `--branch agent/public-beta-first-install`，并记录实际 checkout 的 commit：
+普通用户无需构建插件。开发者准备 Git、Node.js/npm 后，可在 **0.2.3 tag 发布后**使用下面代码复现该版本。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成插件包 `build-info.json` 中的完整、精确提交；会变化的分支或旧 PR #8 源码可能与已安装插件不同。
 
 ```bash
-git clone --branch 0.2.3 --depth 1 https://github.com/omd-local/obsidian-omd-home.git
+(
+set -e
+OMD_HOME_REF='0.2.3'
+git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git
 cd obsidian-omd-home
+git checkout --detach "$OMD_HOME_REF"
 npm ci
 npm run build
+)
 ```
 
-结果仍是三个插件文件，不安装后端或模型。推送候选分支或创建草稿 PR 不会更新 main、创建 tag 或发布安装包。分支会继续变化，复现候选时应保留精确 commit。桌面验收见 [manual test plan](manual-test-plan.md)。
+结果仍是三个插件文件，不安装后端或模型。成功的 main CI 包是测试产物，不代表 Release 已发布；复现候选时应保留精确源码 commit。桌面验收见 [manual test plan](manual-test-plan.md)。

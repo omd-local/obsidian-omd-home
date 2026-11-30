@@ -38,7 +38,7 @@ suggested links and tags before choosing **Apply**.
 
 ## Install
 
-> **First-install candidate testing:** download Home 0.2.3 from its PR workflow
+> **First-install candidate testing:** download Home 0.2.3 from its main CI workflow
 > artifact and follow the Mac guide in a test vault. Connect the existing public
 > OMD 0.3.0b5 CLI, installed separately with its documented Homebrew or source
 > route. [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16)
@@ -68,9 +68,11 @@ conversion does not need AI.
 You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
 
-For this candidate, sign in to GitHub and open [Home PR #8](https://github.com/omd-local/obsidian-omd-home/pull/8).
-From **Checks**, open the latest successful **CI** run corresponding to the PR's
-current commit. On its run summary, download **Artifacts → omd-home-pr-candidate**.
+For this candidate, sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
+Choose the latest successful **push** run for the main commit you intend to test.
+On its run summary, download **Artifacts → omd-home-main-candidate**. Check that
+`build-info.json`'s `source_commit` and `tested_commit` both match that run's commit;
+an old PR package does not contain later main changes.
 Unpack it and install the three files inside `omd-home` using the same
 [English](docs/getting-started-mac.en.md#manual-install) or
 [简体中文](docs/getting-started-mac.md#manual-install) guide. The download includes
@@ -559,6 +561,16 @@ a repaired or replaced file is used.
 - Some local processing creates temporary Markdown or audio copies in the system
   temporary directory. Normal cleanup removes them; interrupted processes can
   leave temporary files. They are not uploaded by this temporary-file step.
+- **Review transcript** also caches a complete audio copy at
+  `<vault>/<configDir>/plugins/omd-home/transcript-repair-cache/<session>/source.m4a`.
+  `<configDir>` is the vault's configuration directory, normally `.obsidian`;
+  a custom configuration directory changes this location. Closing the review
+  attempts to delete its session cache. A crash or failed deletion can leave
+  audio behind; old sessions are not automatically swept at startup. Backup or
+  sync tools that include this directory may copy the audio. To remove leftovers,
+  close transcript review and stop audio processing, then delete only the stale
+  session folders or `transcript-repair-cache` inside this plugin's directory.
+  Keep your notes, `data.json`, and the rest of the plugin folder.
 - Optional social capture stores separate local cookie paths. See the
   [cookie access boundaries](#douyin-and-xiaohongshu--rednote-access) before
   enabling these routes.
@@ -623,8 +635,10 @@ automatically reads the original post from Reddit's official public embed.
 The resulting note appears in **OMD Inbox**, under
 `Sources/Reddit/`, with the source URL, author, body and your tags. No copy/paste
 of the body, browser session, AI, third-party proxy or engine update is required.
-The fallback includes the original text post only; comments and scores are not
-available from that source. The note identifies the public-embed method.
+The embed provides the original post. The bridge also attempts Reddit's public
+discussion endpoint for top comments; when available, the note includes them
+under **Top comments**. If Reddit denies that request, the note says comments
+were unavailable. Scores are optional, and the note identifies its sources.
 
 The fallback uses the Python environment of your existing compatible OMD CLI.
 If you configured a custom Python bridge, update it or choose **Use bundled**
