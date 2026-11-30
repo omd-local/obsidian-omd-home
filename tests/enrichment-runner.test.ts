@@ -26,7 +26,8 @@ test("runner validates stdout and ignores stale stderr events", async () => {
   const request = sampleRequest();
   const observed: unknown[] = [];
   const runner = new OmdEnrichmentRunner(async (_command, args, options) => {
-    assert.deepEqual(args, ["enrich-note", "--request-json", "-", "--json-events"]);
+    assert.deepEqual(args, ["enrich-note", "--request-json", "-", "--json-events", "--timeout", "90"]);
+    assert.ok((options?.timeoutMs ?? 0) > 90_000, "The model timeout must precede the process watchdog");
     options?.onStderrLine?.("{\"v\":1,\"ts\":1,\"event\":\"progress\",\"request_id\":\"other\"}");
     options?.onStderrLine?.(JSON.stringify({
       v: 1, ts: 1, event: "progress", request_id: request.request_id,
@@ -314,6 +315,23 @@ test("runner maps cancellation and overflow errors", async () => {
     throw new Error("stderr exceeded 262144 bytes");
   });
   await assert.rejects(overflow.run({ executable: "omd", request }), /exceeded its safety limit/i);
+});
+
+test("a generation deadline keeps the note and offers another local writing model", async () => {
+  const request = { ...sampleRequest(), model: "llava:7b" };
+  const runner = new OmdEnrichmentRunner(async (_command, _args, options) => {
+    const stderr = JSON.stringify({ v: 1, ts: 1, event: "error", kind: "generation_timeout", request_id: request.request_id });
+    options?.onStderrLine?.(stderr);
+    return { code: 1, stdout: "", stderr };
+  });
+  await assert.rejects(runner.run({ executable: "omd", request }), (error: unknown) => {
+    assert.ok(error instanceof OmdEnrichmentError);
+    assert.equal(error.code, "generation_timeout");
+    const presentation = describeEnrichmentFailure(error, "generation");
+    assert.equal(presentation.canChangeLocalModel, true);
+    assert.match(presentation.detailText, /Your note is unchanged.+smaller local text model/u);
+    return true;
+  });
 });
 
 function sampleRequest(): OmdEnrichRequest {

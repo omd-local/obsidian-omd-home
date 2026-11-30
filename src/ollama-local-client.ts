@@ -397,9 +397,11 @@ async function requestJson(options: JsonRequestOptions): Promise<HttpResponse> {
     const onAbort = () => {
       request.destroy(abortError());
     };
-    request.setTimeout(timeoutMs, () => {
+    // Bound the whole request, including DNS and a response that trickles data.
+    const timeout = window.setTimeout(() => {
       request.destroy(new LocalAiError("daemon_unreachable", `Ollama timed out after ${timeoutMs}ms.`));
-    });
+    }, timeoutMs);
+    request.once("close", () => window.clearTimeout(timeout));
     request.on("error", (error: Error) => {
       reject(mapTransportError(error));
     });

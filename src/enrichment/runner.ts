@@ -10,6 +10,7 @@ import { mapOmdErrorKind, OmdEnrichmentError } from "./errors.ts";
 import type { EnrichmentProcessExecutor } from "./capability.ts";
 
 const RUN_TIMEOUT_MS = 120_000;
+const GENERATION_TIMEOUT_SECONDS = 90;
 const STDOUT_LIMIT_BYTES = 256 * 1024;
 const STDERR_LIMIT_BYTES = 256 * 1024;
 
@@ -46,7 +47,7 @@ export class OmdEnrichmentRunner {
     try {
       const result = await this.execute(
         options.executable.trim(),
-        ["enrich-note", "--request-json", "-", "--json-events"],
+        ["enrich-note", "--request-json", "-", "--json-events", "--timeout", String(GENERATION_TIMEOUT_SECONDS)],
         {
           stdin: JSON.stringify(options.request),
           signal: controller.signal,
@@ -124,7 +125,7 @@ export class OmdEnrichmentRunner {
       }
       const detail = error instanceof Error ? error.message : "";
       if (/timed out/iu.test(detail)) {
-        throw new OmdEnrichmentError("generation_timeout", "The local model timed out while generating suggestions.", { cause: error as Error });
+        throw new OmdEnrichmentError("generation_timeout", mapOmdErrorKind("generation_timeout").message, { cause: error as Error });
       }
       if (/exceeded/iu.test(detail)) {
         throw new OmdEnrichmentError("output_overflow", "OMD enrichment output exceeded its safety limit.", { cause: error as Error });

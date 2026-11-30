@@ -141,8 +141,9 @@ test("Home exposes unchecked Local AI recovery without duplicating owned AI fail
     homeSource,
     /if \(this\.plugin\.lastError && !localAiOwnsLastError\) this\.renderLastIssue\(body, this\.plugin\.currentIssueId\(\)\)/u,
   );
-  assert.match(homeSource, /formatIssueTime\(this\.plugin\.localAiState\.catalogCheckedAt\)/u);
-  assert.match(homeSource, /workflow\.code === this\.plugin\.localAiState\.daemonCode/u);
+  assert.match(homeSource, /const localAiNeedsAttention = this\.plugin\.localAiState\.daemonCode !== "ready";/u);
+  assert.match(homeSource, /formatIssueTime\(state\.catalogCheckedAt\)/u);
+  assert.match(homeSource, /workflow\.code === state\.connectionCode/u);
   assert.match(homeSource, /canOpenOllamaDesktopApp\(\)/u);
   assert.match(homeSource, /text: "Open Ollama"/u);
   assert.match(homeSource, /this\.plugin\.openOllamaApp\(\)/u);

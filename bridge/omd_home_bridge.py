@@ -529,6 +529,97 @@ def _fetch_reddit_embed(source: str) -> dict[str, Any]:
         raise ValueError("OMD could not connect to Reddit's public embed. Check your connection and try again.") from None
 
 
+class _RedditDiscussionParser(HTMLParser):
+    """Read only server-rendered comment bodies associated with the requested post."""
+
+    def __init__(self, post_id: str) -> None:
+        super().__init__(convert_charrefs=True)
+        self.post_id = post_id
+        self.comments: dict[str, tuple[str, int, str]] = {}
+        self.comment: tuple[str, str, int] | None = None
+        self.stack: list[str] = []
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if len(self.comments) >= 50:
+            return
+        attr = dict(attrs)
+        if tag == "shreddit-comment":
+            self.comment = None
+            self.stack.clear()
+            match = re.fullmatch(r"t1_([a-z0-9]+)", attr.get("thingid") or attr.get("id") or "", re.I)
+            permalink = attr.get("permalink") or ""
+            linked_post = re.search(r"/comments/([a-z0-9]+)(?:/|$)", permalink, re.I)
+            same_post = attr.get("postid") == f"t3_{self.post_id}" or (
+                not attr.get("postid") and linked_post and linked_post.group(1).lower() == self.post_id
+            )
+            if match and same_post:
+                author = attr.get("author") or "[deleted]"
+                author = author if re.fullmatch(r"[A-Za-z0-9_-]{1,32}", author) else "[deleted]"
+                depth = attr.get("depth") or ""
+                self.comment = (match.group(1).lower(), author, min(int(depth), 3) if re.fullmatch(r"[0-9]{1,2}", depth) else 0)
+            return
+        if not self.comment:
+            return
+        if not self.stack:
+            if attr.get("slot") == "comment" and tag not in _RedditEmbedParser._VOID:
+                self.parts = []
+                self.stack.append(tag)
+            return
+        if tag not in _RedditEmbedParser._VOID:
+            self.stack.append(tag)
+        if not any(element in {"script", "style", "noscript", "template"} for element in self.stack):
+            if tag in {"p", "br", "li", "blockquote"}:
+                self.parts.append("\n- " if tag == "li" else "\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "shreddit-comment":
+            self.comment = None
+            self.stack.clear()
+        elif self.comment and self.stack and self.stack[-1] == tag:
+            self.stack.pop()
+            if not self.stack:
+                comment_id, author, depth = self.comment
+                body = "".join(self.parts).strip()
+                if body and body not in {"[deleted]", "[removed]"}:
+                    self.comments.setdefault(comment_id, (author, depth, body))
+                self.comment = None
+            elif tag in {"p", "li", "blockquote"}:
+                self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self.stack and not any(element in {"script", "style", "noscript", "template"} for element in self.stack):
+            self.parts.append(data)
+
+
+def _fetch_reddit_discussion(source: str) -> list[Any]:
+    from omd import reddit
+    from omd._download import max_download_bytes
+
+    path = urllib.parse.urlsplit(_reddit_embed_url(source)).path
+    post_id = re.search(r"/comments/([a-z0-9]+)", path, re.I).group(1).lower()
+    target = f"https://www.reddit.com{path}?sort=top"
+    request = urllib.request.Request(target, headers={"User-Agent": reddit.UA, "Accept": "text/html"})
+    limit = min(max_download_bytes(), 4 * 1024 * 1024)
+    try:
+        with urllib.request.build_opener(_NoRedirectHandler()).open(request, timeout=8) as response:
+            data = response.read(limit + 1)
+    except (OSError, ValueError):
+        return []
+    if len(data) > limit:
+        return []
+    parser = _RedditDiscussionParser(post_id)
+    parser.feed(data.decode("utf-8", errors="replace"))
+    parser.close()
+    return [
+        reddit.RedditComment(
+            author=author, body=body, score=None, created_utc=None, edited=False, depth=depth,
+            permalink=f"https://www.reddit.com/comments/{post_id}/_/{comment_id}/",
+        )
+        for comment_id, (author, depth, body) in parser.comments.items()
+    ]
+
+
 def _capture_reddit_embed(request: dict[str, Any]) -> str:
     from omd import _events, capture, reddit
     from omd._io import write_atomic
@@ -545,12 +636,17 @@ def _capture_reddit_embed(request: dict[str, Any]) -> str:
     body = reddit._html_fragment_to_markdown(data["body_html"])
     if not body.strip():
         raise ValueError("Reddit's public embed returned an empty post body.")
+    comments = _fetch_reddit_discussion(resolved)
     post = reddit.RedditPost(
         title=data["title"], author=data["author"], subreddit=data["subreddit"], selftext=body,
         score=None, num_comments=None, created_utc=data["created_utc"], edited=False,
-        permalink=resolved, url=resolved, comments=[],
+        permalink=resolved, url=resolved, comments=comments,
     )
-    markdown = reddit.markdown_for_post(post, source) + "\n> Captured automatically from Reddit's public embed. Comments and scores are not included.\n"
+    markdown = reddit.markdown_for_post(post, source, include_comments=True)
+    if comments:
+        markdown += "\n> Post captured from Reddit's public embed. Comments came from the public discussion.\n"
+    else:
+        markdown += "\n> Captured automatically from Reddit's public embed. Reddit did not provide comments to this capture. Open the source to check the discussion.\n"
 
     def convert_embed(target: str, output: Path | None = None, *, include_comments: bool = False) -> int:
         if target != source or output is None or include_comments:

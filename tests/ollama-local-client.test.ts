@@ -328,6 +328,8 @@ test("the desktop client checks both localhost address families before returning
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: {
+      setTimeout,
+      clearTimeout,
       require(id: string): unknown {
         if (id === "node:url") return { URL };
         if (id === "node:dns") {
@@ -343,18 +345,19 @@ test("the desktop client checks both localhost address families before returning
           return {
             request(_url: URL, options: RequestOptions, onResponse: (response: IncomingMessage) => void) {
               return Object.assign(new EventEmitter(), {
-                setTimeout: () => {},
                 end(this: EventEmitter) {
                   assert.ok(options.lookup);
                   options.lookup("localhost", socketOptions, (error, ...answer) => {
                     if (error) {
                       this.emit("error", error);
+                      this.emit("close");
                       return;
                     }
                     connections.push(answer);
                     const response = fakeResponse(200);
                     onResponse(response);
                     response.end('{"version":"test"}');
+                    this.emit("close");
                   });
                 },
               });

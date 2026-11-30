@@ -31,6 +31,7 @@ export interface EnrichmentReviewViewCallbacks {
   onDoneReviewing: () => void | Promise<void>;
   onClose: () => void;
   onOpenPath?: (path: string) => void | Promise<void>;
+  onChangeLocalModel?: () => void;
 }
 
 export const ENRICHMENT_REVIEW_VIEW_TYPE = "omd-home-enrichment-review";
@@ -119,10 +120,11 @@ export class EnrichmentReviewView extends ItemView {
     const shell = this.contentEl.createDiv({ cls: "omd-enrichment-shell" });
     const scroll = shell.createDiv({ cls: "omd-enrichment-scroll" });
     const phase = describeEnrichmentPhase(this.state.phase);
+    const phaseTitle = this.state.canChangeLocalModel ? "Suggestions took too long" : phase.title;
     const header = scroll.createDiv({ cls: "omd-enrichment-header" });
     const title = header.createDiv({ cls: "omd-enrichment-title-block" });
     title.createSpan({ cls: "omd-enrichment-eyebrow", text: "OMD enrichment" });
-    title.createEl("h2", { text: phase.title });
+    title.createEl("h2", { text: phaseTitle });
     title.createEl("p", { cls: "omd-enrichment-subtitle", text: this.state.detailText || phase.detail });
 
     const meta = header.createDiv({ cls: "omd-enrichment-meta" });
@@ -152,7 +154,7 @@ export class EnrichmentReviewView extends ItemView {
     });
     statusBadge.createSpan({
       cls: "omd-enrichment-status-label",
-      text: generating ? "Generating suggestions… Please wait." : phase.title,
+      text: generating ? "Generating suggestions… Please wait." : phaseTitle,
     });
     status.createSpan({ cls: "omd-enrichment-status-copy", text: this.state.statusText || phase.detail });
     if (this.state.phase === "reviewed") {
@@ -176,7 +178,7 @@ export class EnrichmentReviewView extends ItemView {
       cls: "omd-enrichment-count",
       text: this.confirmDoneWithoutApply
         ? "No suggestions applied"
-        : showsProposal(this.state) ? selectionCountText(this.state, this.selection, counts) : phase.title,
+        : showsProposal(this.state) ? selectionCountText(this.state, this.selection, counts) : phaseTitle,
     });
     footerCopy.createDiv({
       cls: "omd-enrichment-footer-note",
@@ -587,6 +589,9 @@ export class EnrichmentReviewView extends ItemView {
         });
         open.disabled = !callbacks.onOpenPath;
         open.setAttribute("aria-disabled", String(open.disabled));
+      }
+      if (state.canChangeLocalModel && callbacks.onChangeLocalModel) {
+        this.button(parent, "Change local model", false, callbacks.onChangeLocalModel);
       }
       if (state.canRetry !== false) this.button(parent, "Generate again", false, () => callbacks.onGenerate());
       this.button(parent, "Done reviewing", true, doneReviewing);

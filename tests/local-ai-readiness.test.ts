@@ -322,6 +322,22 @@ test("aggregateLocalAiState marks hosted QA separately without hiding local work
   assert.equal(state.workflows.enrichment.code, "unchecked");
 });
 
+test("the installed catalog surfaces a missing writing model before a deep check", () => {
+  const settings = { ...DEFAULT_SETTINGS, aiProvider: "ollama" as const,
+    aiModel: localModel.name, localWritingModel: "misspelled-model:latest" };
+  const summary = buildConnectionSummary({
+    host: "http://localhost:11434", checkedAt: 1, daemonCode: "ready", daemonDetail: "Ollama is reachable.",
+    models: [localModel], modelChecks: {},
+  });
+  const initial = aggregateLocalAiState(settings, summary, summary.models, "");
+  assert.equal(initial.workflows.qa.code, "unchecked", "Catalog presence alone never establishes model readiness");
+  assert.equal(initial.workflows.enrichment.code, "selected_model_missing");
+  assert.equal(initial.daemonCode, "selected_model_missing");
+  const changed = aggregateLocalAiState({ ...settings, localWritingModel: localModel.name }, summary, summary.models, "");
+  assert.equal(changed.workflows.enrichment.code, "unchecked");
+  assert.equal(changed.daemonCode, "ready", "The missing-model card clears for an installed replacement");
+});
+
 test("aggregateLocalAiState keeps local enrichment and capture readiness visible under a hosted answer provider", () => {
   const ready = buildConnectionSummary({
     host: "http://localhost:11434",

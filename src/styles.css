@@ -598,6 +598,8 @@
   text-align: left;
 }
 .omd-attention-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.omd-attention-setup { border-color: var(--omd-line); background: var(--omd-panel); }
+.omd-attention-model { font-weight: 500; }
 .omd-attention-header strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .omd-attention-header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; margin-inline-start: auto; }
 .omd-attention-time { flex: 0 0 auto; color: var(--omd-muted); font: var(--omd-font-small)/1.35 var(--font-monospace); }
@@ -619,6 +621,9 @@
 .omd-attention-item .omd-process-actions { flex-wrap: wrap; gap: 6px; }
 .omd-model-install { display: grid; min-width: 0; gap: 6px; padding-top: 8px; border-top: 1px solid var(--omd-line); }
 .omd-model-install strong { font-weight: 600; overflow-wrap: anywhere; }
+.omd-model-install-command { min-width: 0; }
+.omd-model-install-command summary { width: fit-content; cursor: pointer; color: var(--omd-muted); }
+.omd-model-install-command[open] summary { margin-bottom: 6px; }
 .omd-model-install p { margin: 0; line-height: 1.45; }
 .omd-model-install pre { min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid var(--omd-line); border-radius: var(--radius-s, 6px); background: var(--omd-panel); white-space: pre-wrap; overflow-wrap: anywhere; }
 .omd-model-install code { padding: 0; background: transparent; color: var(--omd-ink); font: var(--omd-font-small)/1.5 var(--font-monospace); white-space: inherit; overflow-wrap: anywhere; user-select: text; }

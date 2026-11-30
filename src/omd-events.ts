@@ -5,6 +5,7 @@ import {
   type CaptureRequest,
 } from "./capture-request.ts";
 import { socialCaptureProvider } from "./omnibox-utils.ts";
+import { redditCaptureUrl } from "./reddit-capture.ts";
 
 export interface CapturePolishOptions {
   enabled: boolean;
@@ -24,6 +25,7 @@ export function omdCaptureArgs(
   sourceAccess?: CaptureSourceAccessOptions,
 ): string[] {
   const args = ["capture", request.source, "--vault", vaultPath, "--json-events"];
+  if (redditCaptureUrl(request.source)) args.push("--reddit-comments", "top");
   const cleanTags = request.tags.map((tag) => tag.trim().replace(/^#/, "")).filter(Boolean);
   if (cleanTags.length) args.push("--tags", cleanTags.join(","));
   const ocrLanguage = ocrLanguageValue(request.ocr);

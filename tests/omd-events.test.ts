@@ -46,6 +46,14 @@ test("capture opts into remembered local Markdown polish", () => {
   ]);
 });
 
+test("Reddit capture asks OMD for top comments with optional AI disabled", () => {
+  const source = "https://www.reddit.com/r/test/comments/abc123/example/";
+  const request = createCaptureRequest({ source, tags: [], polish: false, suggest: false });
+  assert.deepEqual(omdCaptureArgs(request, "/vault"), [
+    "capture", source, "--vault", "/vault", "--json-events", "--reddit-comments", "top",
+  ]);
+});
+
 test("capture emits exact OCR and ASR argv only for explicit overrides", () => {
   const inherited = createCaptureRequest({
     source: "image.png",

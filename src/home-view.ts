@@ -312,8 +312,7 @@ export class OmdHomeView extends ItemView {
         event.syncState === "conflict" || event.syncState === "pending" || event.syncState === "unavailable" || event.syncState === "error"
       ));
       const capabilityIssue = this.plugin.enrichmentCapability.status === "unavailable";
-      const localAiNeedsAttention = this.plugin.localAiState.daemonCode !== "ready"
-        && !this.plugin.localAiState.activeAction;
+      const localAiNeedsAttention = this.plugin.localAiState.daemonCode !== "ready";
       const hostedAnswerNeedsAttention = this.plugin.hostedAiState
         && this.plugin.hostedAiState.code !== "ready"
         && !this.plugin.hostedAiState.activeAction;
@@ -997,23 +996,12 @@ export class OmdHomeView extends ItemView {
   }
 
   private renderLocalAiAttention(body: HTMLElement): void {
-    const item = body.createDiv({ cls: "omd-attention-item" });
-    const header = item.createDiv({ cls: "omd-attention-header" });
-    header.createEl("strong", { text: "Local AI needs attention" });
-    if (this.plugin.localAiState.catalogCheckedAt) {
-      header.createSpan({ cls: "omd-attention-time", text: formatIssueTime(this.plugin.localAiState.catalogCheckedAt) });
-    }
-    item.createDiv({ cls: "omd-attention-detail", text: this.plugin.localAiState.daemonDetail });
-    for (const workflow of Object.values(this.plugin.localAiState.workflows)) {
-      if (!workflow.enabled || workflow.code === "ready" || workflow.code === this.plugin.localAiState.daemonCode) continue;
-      item.createDiv({
-        cls: "omd-attention-detail",
-        text: `${workflow.label}: ${workflow.detail}`,
-      });
-    }
-    const missingModels: { model: string; pullCommand: string | null }[] = [];
-    for (const workflow of Object.values(this.plugin.localAiState.workflows)) {
-      if (!workflow.enabled) continue;
+    const state = this.plugin.localAiState;
+    const featureName = { qa: "Answers from your notes", enrichment: "Suggested summaries, links and tags", capture: "Markdown polish" };
+    const missingModels: { model: string; pullCommand: string | null; features: string[]; answer: boolean }[] = [];
+    for (const [id, name] of Object.entries(featureName)) {
+      const workflow = state.workflows[id as keyof typeof featureName];
+      if (!workflow?.enabled) continue;
       const guidance = textModelInstallGuidance({
         model: workflow.model,
         host: this.plugin.settings.ollamaHost,
@@ -1024,8 +1012,39 @@ export class OmdHomeView extends ItemView {
         connectionCode: this.plugin.localAiState.connectionCode,
         code: workflow.code,
       });
-      if (guidance && !missingModels.some((entry) => localModelNamesMatch(entry.model, guidance.model))) {
-        missingModels.push(guidance);
+      if (guidance) {
+        const shared = missingModels.find((entry) => localModelNamesMatch(entry.model, guidance.model));
+        if (shared) shared.features.push(name);
+        else missingModels.push({ ...guidance, features: [name], answer: id === "qa" });
+      }
+    }
+    const pending = state.connectionCode === "unchecked";
+    const missing = missingModels.length > 0;
+    const item = body.createDiv({ cls: pending || missing ? "omd-attention-item omd-attention-setup" : "omd-attention-item" });
+    const header = item.createDiv({ cls: "omd-attention-header" });
+    header.createEl("strong", { text: pending
+      ? state.activeAction ? "Checking local AI" : "Check local AI setup"
+      : missing ? "Choose a local AI model"
+        : state.connectionCode === "daemon_unreachable" ? "Open Ollama to use local AI" : "Check local AI setup" });
+    if (state.catalogCheckedAt) {
+      header.createSpan({ cls: "omd-attention-time", text: formatIssueTime(state.catalogCheckedAt) });
+    }
+    item.createDiv({ cls: "omd-attention-detail", text: pending
+      ? "AI is optional for basic capture."
+      : missing ? "Install the selected model or choose another. AI is optional for basic capture."
+        : state.daemonDetail, attr: pending ? { role: "status" } : undefined });
+    for (const guidance of missingModels) {
+      item.createDiv({
+        cls: "omd-attention-detail omd-attention-model",
+        text: `${guidance.features.join(" · ")} — ${guidance.model} is missing.`,
+      });
+    }
+    for (const [id, name] of Object.entries(featureName)) {
+      const workflow = state.workflows[id as keyof typeof featureName];
+      if (!workflow?.enabled || ["ready", "unchecked", "cloud-provider"].includes(workflow.code)
+        || workflow.code === state.connectionCode || missingModels.some((entry) => localModelNamesMatch(entry.model, workflow.model))) continue;
+      if (workflow.detail !== state.daemonDetail || missing) {
+        item.createDiv({ cls: "omd-attention-detail", text: `${name}: ${workflow.detail}` });
       }
     }
     const cli = missingModels.length || this.plugin.localAiState.connectionCode === "daemon_unreachable"
@@ -1060,10 +1079,7 @@ export class OmdHomeView extends ItemView {
         attr: { title: "The selected model is optional. Choose another compatible local text model." },
       });
       choose.addEventListener("click", () => {
-        const answer = this.plugin.localAiState.workflows.qa;
-        const workflow = answer.enabled && missingModels.some((guidance) => localModelNamesMatch(guidance.model, answer.model))
-          ? "qa" : "enrichment";
-        this.plugin.openLocalModelSettings(workflow);
+        this.plugin.openLocalModelSettings(missingModels.some((entry) => entry.answer) ? "qa" : "enrichment");
       });
     }
     const failure = this.plugin.captureFailureForCurrentIssue();
@@ -1105,11 +1121,13 @@ export class OmdHomeView extends ItemView {
     const feedback = install.createEl("p", {
       cls: "omd-model-install-feedback",
       text: cli?.state === "ready"
-        ? `${cli.executable?.includes("/Ollama.app/") ? "Ollama.app found." : "Ollama command verified."} Copy to ${terminal}, or use another model below. After download: Check setup.`
+        ? `${cli.executable?.includes("/Ollama.app/") ? "Ollama.app found." : "Ollama command verified."} Run the copied command in ${terminal}, then check setup.`
         : `Copy this command, paste it into ${terminal}, and press ${process.platform === "darwin" ? "Return" : "Enter"}.`,
       attr: { role: "status", "aria-live": "polite" },
     });
-    install.createEl("pre", { attr: { title: cli?.detail ?? "" } }).createEl("code", { text: command });
+    const manual = install.createEl("details", { cls: "omd-model-install-command" });
+    manual.createEl("summary", { text: "View install command" });
+    manual.createEl("pre", { attr: { title: cli?.detail ?? "" } }).createEl("code", { text: command });
     const copy = install.createEl("button", { cls: "omd-inline-action", type: "button", text: "Copy install command" });
     copy.disabled = this.plugin.aiSetupBusy();
     const copyCommand = async (): Promise<void> => {
@@ -1125,6 +1143,7 @@ export class OmdHomeView extends ItemView {
         copy.textContent = "Copied";
         feedback.textContent = `Command copied. Paste it into ${terminal} and press ${process.platform === "darwin" ? "Return" : "Enter"}.${cli ? " After download: Check setup." : ""}`;
       } catch {
+        manual.open = true;
         feedback.textContent = "Copy failed. Select and copy the command below.";
       } finally {
         copy.disabled = this.plugin.aiSetupBusy();

@@ -124,8 +124,10 @@ Login are not needed.
    If JSON/old HTML fails, Capture should automatically show **Reading Reddit's
    public embed** and save the original post with title, author, full returned
    body, source URL and tags under `Sources/Reddit/` and **OMD Inbox**. No manual
-   body copying or engine upgrade is needed. Confirm that the note identifies
-   its public-embed source and does not claim to include comments or scores.
+   body copying or engine upgrade is needed. Confirm **Top comments** appears
+   when Reddit exposes comment bodies to the converter or its public discussion
+   fallback. When the embed is the only accessible source, confirm the note
+   identifies it and says comments were unavailable. Scores are optional.
    If all automatic sources are denied, **Needs attention** must show a
    specific access/content message (and HTTP status when available), not just
    **Capture failed**. Choose **Open Reddit**, copy the readable title/body,
@@ -133,10 +135,11 @@ Login are not needed.
    note under `Sources/Reddit/`, its original URL/tags, `capture_method: pasted_text`
    and Inbox status. Empty input and failed saves must retain the draft; repeated
    Save clicks must not create duplicates. Reusing a title must preserve the old note.
-5. With Ollama running but the chosen text or embedding model absent, copy its
-   exact command and run it yourself. For a missing text model, **Needs attention**
-   on Home must show the command, **Copy install command**, terminal instructions,
-   and **Check setup**. Shared models appear once. Check **Copied** feedback and
+5. On first opening Home, confirm **Checking local AI** appears while checking.
+   With the selected text model missing, confirm **Choose a local AI model**
+   names the affected features and offers **Copy install command**, **Use another
+   model**, and **Check setup**. **View install command** reveals the exact
+   command. Shared models appear once. Check **Copied** feedback and
    the selectable command after a clipboard failure. After the download finishes,
    return to **Check setup**; the alert clears when the required models are ready.
    Settings must offer the same command even when the overall AI status is

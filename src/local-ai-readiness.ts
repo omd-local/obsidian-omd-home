@@ -493,13 +493,14 @@ export function buildWorkflowDisplayState(
   }
   const checked = summary.modelChecks[model];
   if (!checked) {
+    const missing = Boolean(model && !summary.models.some((entry) => localModelNamesMatch(entry.name, model)));
     return {
       id: workflow,
       label: WORKFLOW_LABELS[workflow],
       model,
       enabled,
-      code: "unchecked",
-      detail: "Run Check setup after changing the selected model.",
+      code: missing ? "selected_model_missing" : "unchecked",
+      detail: missing ? `${model} is not installed in Ollama.` : "Run Check setup after changing the selected model.",
       checkedAt: summary.checkedAt,
     };
   }
@@ -534,18 +535,17 @@ export function aggregateLocalAiState(
   if (activeSummary) {
     daemonCode = activeSummary.daemonCode;
     daemonDetail = activeSummary.daemonDetail;
+    const blocking = Object.values(workflows).find((state) =>
+      state.enabled && !["ready", "unchecked", "cloud-provider"].includes(state.code));
     if (workflowCodes.length && workflowCodes.every((code) => code === "ready")) {
       daemonCode = "ready";
       daemonDetail = "The selected local text models are ready.";
-    } else if (workflowCodes.some((code) => code === "ready")) {
+    } else if (blocking && workflowCodes.some((code) => code === "ready")) {
       daemonCode = "partial";
       daemonDetail = "Some local text models are ready; check the model status below.";
-    } else if (workflowCodes.some((code) => code !== "unchecked")) {
-      const blocking = Object.values(workflows).find((state) => state.enabled && state.code !== "ready");
-      if (blocking) {
-        daemonCode = blocking.code;
-        daemonDetail = blocking.detail;
-      }
+    } else if (blocking) {
+      daemonCode = blocking.code;
+      daemonDetail = blocking.detail;
     }
   }
   return {

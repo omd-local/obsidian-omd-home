@@ -57,6 +57,7 @@ export interface EnrichmentFailurePresentation {
   statusText: string;
   detailText: string;
   canRetry?: boolean;
+  canChangeLocalModel?: boolean;
 }
 
 export type EnrichmentFailureContext = "generation" | "apply";
@@ -105,6 +106,8 @@ export function describeEnrichmentFailure(
   return {
     phase: "error",
     statusText,
+    ...(context === "generation" && error instanceof OmdEnrichmentError && error.code === "generation_timeout"
+      ? { canChangeLocalModel: true } : {}),
     detailText: context === "generation"
       ? generationRecoveryDetail(error)
       : applyRecoveryDetail(error),
@@ -138,7 +141,7 @@ export function mapOmdErrorKind(kind: string, model?: string, terminalMessage?: 
           : "The selected Ollama model is not installed. Run ollama pull for the exact model in OMD Home settings.",
       );
     case "generation_timeout":
-      return new OmdEnrichmentError("generation_timeout", "The local model timed out while generating suggestions.");
+      return new OmdEnrichmentError("generation_timeout", "The selected model ran out of time before it could finish.");
     case "invalid_model_json":
       return new OmdEnrichmentError("invalid_response", invalidModelProposalMessage(terminalMessage));
     case "unknown_candidate_id":
@@ -169,7 +172,7 @@ function generationRecoveryDetail(error: unknown): string {
     case "invalid_request":
       return "No proposal changes were written. Generate again from the current note. If this repeats, update OMD Home and OMD together.";
     case "generation_timeout":
-      return "No proposal changes were written. Try again, or choose a smaller local writing model.";
+      return "Your note is unchanged. Try again if the model was still loading, or choose a smaller local text model and generate again.";
     case "request_too_large":
     case "target_note_too_large":
       return "No proposal changes were written. Use a smaller note or reduce the bounded candidate set, then try again.";

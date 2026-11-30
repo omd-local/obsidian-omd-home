@@ -458,9 +458,8 @@ export default class OmdHomePlugin extends Plugin {
         this.refreshOpenViews();
       });
       void this.checkEnrichmentCapability();
-      if (this.settings.aiProvider === "ollama" || this.settings.aiProvider === "ollama-cloud") {
-        void this.ensureLocalAiCatalog();
-      }
+      // Local writing also uses Ollama when answers use a cloud provider.
+      void this.ensureLocalAiCatalog();
       if (isHostedApiProvider(this.settings.aiProvider)) {
         void this.ensureHostedCredentialState(this.settings.aiProvider);
       }
@@ -2379,9 +2378,10 @@ export default class OmdHomePlugin extends Plugin {
     const host = this.currentLocalAiHost();
     const summary = host ? this.localAiSummaries.get(host) : null;
     if ((reason === "answer-model" || reason === "model" || reason === "capture-polish") && host && summary) {
+      const activeModels = this.activeLocalAiModels();
       this.localAiSummaries.set(host, {
         ...summary,
-        modelChecks: {},
+        modelChecks: Object.fromEntries(Object.entries(summary.modelChecks).filter(([model]) => activeModels.includes(model))),
       });
     }
     this.syncLocalAiState("", refreshSettings);
@@ -2414,10 +2414,10 @@ export default class OmdHomePlugin extends Plugin {
     try {
       const host = normalizeLocalOllamaHost(this.settings.ollamaHost);
       const checkedAt = Date.now();
-      const { version, models } = await this.withLocalAiSignal(async (signal) => ({
-        version: await this.ollamaLocalClient.version(host, signal),
-        models: await this.ollamaLocalClient.tags(host, signal),
-      }));
+      const [version, models] = await this.withLocalAiSignal((signal) => Promise.all([
+        this.ollamaLocalClient.version(host, signal),
+        this.ollamaLocalClient.tags(host, signal),
+      ]));
       if (this.unloaded || actionToken !== this.localAiActionToken) return;
       this.reconcileEmbeddingProbe(host, models);
       const previous = !force ? this.localAiSummaries.get(host) : null;

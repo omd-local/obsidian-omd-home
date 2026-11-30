@@ -106,6 +106,7 @@ export class EnrichmentWorkflowController {
     };
     active.view.bindTarget(state, {
       onGenerate: async () => await this.generate(active),
+      onChangeLocalModel: () => this.plugin.openLocalWritingSettings(),
       onCancelGeneration: () => { this.cancel(false); },
       onTranslateSummary: async (summary) => await this.translateSummaryToEnglish(active, summary),
       onApply: async (payload) => await this.apply(active, payload),

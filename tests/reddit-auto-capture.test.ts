@@ -112,7 +112,7 @@ reddit.convert_url = original
 reddit.resolve_share_url = lambda source: data['source']
 reddit._html_fragment_to_markdown = lambda body: body
 reddit.RedditPost = lambda **fields: types.SimpleNamespace(**fields)
-reddit.markdown_for_post = lambda post, source: '# ' + post.title + '\\n' + post.selftext + '\\n' + source
+reddit.markdown_for_post = lambda post, source, *, include_comments: '# ' + post.title + '\\n' + post.selftext + '\\n' + source + ('\\n## Top comments\\n' + '\\n'.join(post.comments) if include_comments and post.comments else '')
 io = types.ModuleType('omd._io')
 io.write_atomic = lambda output, text: output.write_text(text)
 capture = types.ModuleType('omd.capture')
@@ -121,6 +121,7 @@ omd.reddit, omd.capture, omd._events = reddit, capture, events
 sys.modules.update({'omd': omd, 'omd.reddit': reddit, 'omd.capture': capture, 'omd._io': io})
 calls = []
 bridge._fetch_reddit_embed = lambda source: bridge._parse_reddit_embed(data['markup'], source)
+bridge._fetch_reddit_discussion = lambda source: []
 with tempfile.TemporaryDirectory() as root:
     output = Path(root) / 'post.md'
     def capture_one(source, vault, **options):
@@ -134,19 +135,58 @@ with tempfile.TemporaryDirectory() as root:
     saved = output.read_text()
     restored_after_success = reddit.convert_url is original
     share = 'https://www.reddit.com/r/test/s/ShareToken'
+    bridge._fetch_reddit_discussion = lambda source: ['Useful reply'] if source == data['source'] else []
     bridge._capture_reddit_embed({**request, 'source': share, 'polish_md': True})
+    saved_with_comments = output.read_text()
     def broken(*args, **kwargs): raise ValueError('Save failed')
     capture.capture_one = broken
     try: bridge._capture_reddit_embed(request)
     except ValueError: pass
     restored_after_failure = reddit.convert_url is original
-    print(json.dumps({'calls': calls, 'saved': saved, 'restored': [restored_after_success, restored_after_failure], 'path_matches': path == str(output)}))`, { markup, source }) as { calls: Array<{ source: string; options: Record<string, unknown> }>; saved: string; restored: boolean[]; path_matches: boolean };
+    print(json.dumps({'calls': calls, 'saved': saved, 'saved_with_comments': saved_with_comments, 'restored': [restored_after_success, restored_after_failure], 'path_matches': path == str(output)}))`, { markup, source }) as { calls: Array<{ source: string; options: Record<string, unknown> }>; saved: string; saved_with_comments: string; restored: boolean[]; path_matches: boolean };
   assert.equal(result.calls[0].source, source);
   assert.deepEqual(result.calls[0].options, { tags: ["test"], polish_md: false, polish_md_model: "chosen-model", polish_md_host: "http://localhost:11434" });
   assert.equal(result.calls[1].source, "https://www.reddit.com/r/test/s/ShareToken");
   assert.equal(result.calls[1].options.polish_md, true);
   assert.match(result.saved, /First <strong>paragraph<\/strong>/u);
-  assert.match(result.saved, /Captured automatically/u);
+  assert.match(result.saved, /Reddit did not provide comments/u);
+  assert.match(result.saved_with_comments, /## Top comments\nUseful reply/u);
+  assert.doesNotMatch(result.saved_with_comments, /did not provide comments/u);
   assert.deepEqual(result.restored, [true, true]);
   assert.equal(result.path_matches, true);
+});
+
+test("public Reddit discussion selects real replies for the same post and tolerates a blocked page", () => {
+  const thread = `<shreddit-comment author="alice" thingid="t1_root" postid="t3_abc123" depth="0">
+    <div slot="author">Ignore chrome</div><div slot="comment"><p>A &amp; B.</p><script>Ignore script</script><p>Second paragraph.</p></div>
+    <shreddit-comment author="bob" thingid="t1_reply" postid="t3_abc123" depth="1"><div slot="comment"><p>A nested reply.</p></div></shreddit-comment>
+  </shreddit-comment>
+  <shreddit-comment author="wrong" thingid="t1_wrong" postid="t3_other"><div slot="comment">Wrong post</div></shreddit-comment>
+  <shreddit-comment thingid="t1_removed" postid="t3_abc123"><div slot="comment">[removed]</div></shreddit-comment>`;
+  const result = python(`import io, types
+download = types.ModuleType('omd._download')
+download.max_download_bytes = lambda: 4096
+reddit = types.ModuleType('omd.reddit')
+reddit.UA = 'omd-test'
+reddit.RedditComment = lambda **fields: fields
+omd = types.ModuleType('omd')
+omd.reddit = reddit
+sys.modules.update({'omd': omd, 'omd._download': download})
+class Opener:
+    def open(self, request, timeout):
+        assert timeout == 8 and request.get_header('Cookie') is None
+        assert request.full_url == 'https://www.reddit.com/r/test/comments/abc123/demo/?sort=top'
+        return io.BytesIO(data['thread'].encode())
+bridge.urllib.request.build_opener = lambda handler: Opener()
+comments = bridge._fetch_reddit_discussion(data['source'])
+def blocked(_self, request, timeout):
+    raise bridge.urllib.error.HTTPError(request.full_url, 403, '', None, None)
+Opener.open = blocked
+print(json.dumps({'comments': comments, 'blocked': bridge._fetch_reddit_discussion(data['source'])}))`,
+  { thread, source }) as { comments: { author: string; body: string; depth: number; permalink: string }[]; blocked: unknown[] };
+  assert.deepEqual(result.comments.map(({ author, depth }) => [author, depth]), [["alice", 0], ["bob", 1]]);
+  assert.match(result.comments[0]!.body, /A & B\.\s+Second paragraph\./u);
+  assert.doesNotMatch(result.comments[0]!.body, /Ignore/u);
+  assert.match(result.comments[1]!.permalink, /\/abc123\/_\/reply\/$/u);
+  assert.deepEqual(result.blocked, []);
 });

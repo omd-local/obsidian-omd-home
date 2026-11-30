@@ -34,6 +34,7 @@ export interface EnrichmentReviewState {
   statusText?: string;
   detailText?: string;
   canRetry?: boolean;
+  canChangeLocalModel?: boolean;
 }
 
 export interface EnrichmentSelection {
