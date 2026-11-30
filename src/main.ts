@@ -31,6 +31,7 @@ import {
   scopedAiAnswerText,
 } from "./ai-answer";
 import { HOME_VIEW_TYPE, OmdHomeView } from "./home-view";
+import { OmdSetupModal } from "./omd-setup-modal";
 import { CALENDAR_VIEW_TYPE, OmdCalendarView, setCalendarModalActionGuard } from "./calendar-view";
 import { DEFAULT_LAYOUT, migrateLegacyLayout, normalizeLayout } from "./layout";
 import type { CalendarEventRecord, ExternalCalendarDescriptor, OmdProgressEvent, WidgetPlacement } from "./model";
@@ -79,9 +80,11 @@ import { eventNotePath, recordFromFrontmatter, serializeEventNote, updateEventNo
 import {
   CaptureModal,
   CloudAnswerConsentModal,
+  RedditPageTextModal,
   type CapturePreflightResult,
   type CaptureSourceAccessDraft,
 } from "./modals";
+import { prepareRedditTextCapture, redditCaptureUrl } from "./reddit-capture.ts";
 import { MarkdownFormattingModal } from "./markdown-formatting-modal.ts";
 import {
   TranscriptRepairModal,
@@ -136,6 +139,7 @@ import {
   discoverOmdExecutable,
   isAutomaticOmdExecutable,
   OMD_INSTALL_GUIDE_URL,
+  OMD_MAC_INSTALL_GUIDE_URL,
   omdInstallInstructions,
   resolveOmdExecutablePath,
   type OmdDiscoveryMode,
@@ -159,12 +163,12 @@ import {
   mergeInspectedModelEntry,
   modelSupportsEmbedding,
   normalizeLocalOllamaHost,
-  oneClickInstallableEmbeddingModel,
   providerMode,
   resolveEmbeddingModelRevision,
 } from "./local-ai-readiness";
 import { OllamaLocalClient } from "./ollama-local-client";
 import { canOpenOllamaDesktopApp, openOllamaDesktopApp } from "./ollama-app";
+import { detectOllamaCli, OLLAMA_CLI_CHECKING, type OllamaCliState } from "./ollama-cli";
 import {
   LocalAiError,
   type LocalAiActionFeedback,
@@ -248,6 +252,8 @@ export default class OmdHomePlugin extends Plugin {
     message: "Not checked this session",
   };
   localAiState: LocalAiRuntimeState = aggregateLocalAiState(this.settings, null, [], "");
+  ollamaCli: OllamaCliState | undefined = process.platform === "darwin" ? { ...OLLAMA_CLI_CHECKING } : undefined;
+  private ollamaCliCheck: Promise<void> | null = null;
   hostedAiState: HostedAiRuntimeState | null = null;
   localAiEmbeddingProbe: LocalAiEmbeddingProbe | null = null;
   localAiFeedback: LocalAiActionFeedback | null = null;
@@ -330,6 +336,7 @@ export default class OmdHomePlugin extends Plugin {
       callback: () => void this.openLanguageSettings(),
     });
     this.registerObsidianProtocolHandler("omd-home-language-settings", () => void this.openLanguageSettings());
+    this.registerObsidianProtocolHandler("omd-home-settings", () => void this.openOmdSettings());
     this.addCommand({ id: "open-calendar", name: "Open calendar", callback: () => void this.openCalendar() });
     this.addCommand({ id: "new-event", name: "Create event", callback: () => void this.createCalendarEvent() });
     this.addCommand({
@@ -445,6 +452,7 @@ export default class OmdHomePlugin extends Plugin {
     }));
 
     this.app.workspace.onLayoutReady(() => {
+      void this.checkOllamaCli();
       void this.refreshCalendarEvents().catch((error) => {
         this.recordIssue("calendar", error);
         this.refreshOpenViews();
@@ -634,7 +642,7 @@ export default class OmdHomePlugin extends Plugin {
   }
 
   openOmdInstallGuide(): void {
-    window.open(OMD_INSTALL_GUIDE_URL, "_blank", "noopener,noreferrer");
+    window.open(process.platform === "darwin" ? OMD_MAC_INSTALL_GUIDE_URL : OMD_INSTALL_GUIDE_URL, "_blank", "noopener,noreferrer");
   }
 
   openCloudAiGuide(): void {
@@ -1315,6 +1323,48 @@ export default class OmdHomePlugin extends Plugin {
       return;
     }
     this.openCaptureModal(failure.request, failure.id);
+  }
+
+  openRedditPageText(failureId: number): void {
+    const failure = this.lastCaptureFailure;
+    const url = failure?.issueContext === "capture" ? redditCaptureUrl(failure.request.source) : null;
+    if (!failure || failure.id !== failureId || !url) {
+      new Notice("That Reddit capture failure is no longer available.");
+      return;
+    }
+    if (this.captureActive || this.enrichmentActive) {
+      new Notice("Another OMD action is already active.");
+      return;
+    }
+    new RedditPageTextModal(this.app, url, (title, text) => this.saveRedditPageText(failure.id, title, text)).open();
+  }
+
+  private async saveRedditPageText(failureId: number, title: string, text: string): Promise<void> {
+    const failure = this.lastCaptureFailure;
+    if (!failure || failure.id !== failureId || failure.issueContext !== "capture") {
+      throw new Error("This capture has changed. Close this window and use the current failure card.");
+    }
+    if (this.captureActive || this.enrichmentActive) throw new Error("Another OMD action is already active. Try again when it finishes.");
+    const prepared = prepareRedditTextCapture(failure.request.source, title, text, failure.request.tags);
+    this.captureActive = true;
+    this.captureCancelable = false;
+    let file: TFile;
+    try {
+      await this.ensureFolder("Sources/Reddit");
+      const path = await this.uniquePath(prepared.path);
+      if (this.unloaded) throw new Error("OMD Home was disabled. Enable it again before saving.");
+      file = await this.app.vault.create(path, prepared.markdown);
+    } finally {
+      this.captureActive = false;
+    }
+    this.clearIssueById(failure.issueId);
+    this.dismissCaptureFailure(failure.id);
+    new Notice("Saved pasted Reddit text to OMD inbox.");
+    try {
+      await this.app.workspace.getLeaf("tab").openFile(file);
+    } catch {
+      new Notice("The Reddit note was saved. Open it from OMD inbox.");
+    }
   }
 
   async openTagSearch(tag: string): Promise<void> {
@@ -2603,74 +2653,6 @@ export default class OmdHomePlugin extends Plugin {
     }
   }
 
-  async installEmbeddingModel(expectedModel: string, expectedHost?: string): Promise<boolean> {
-    if (!this.canStartAiSetupAction()) return false;
-    this.clearIssue("ai");
-    const model = oneClickInstallableEmbeddingModel(expectedModel);
-    this.setLocalAiFeedback("neutral", model ? `Installing ${model} with Ollama…` : "Choose an embedding model first.");
-    const actionToken = this.beginLocalAiAction("install-embedding");
-    let installed = false;
-    try {
-      if (!model) {
-        throw new LocalAiError(
-          "selected_model_incompatible",
-          "This model is not available for one-click installation. Open retrieval settings for manual setup guidance.",
-        );
-      }
-      if (!localModelNamesMatch(this.settings.embeddingModel, expectedModel)) {
-        throw new LocalAiError(
-          "snapshot_mismatch",
-          "The embedding model changed after this action was shown. Open retrieval settings and review the current model.",
-        );
-      }
-      const host = normalizeLocalOllamaHost(this.settings.ollamaHost);
-      if (expectedHost !== undefined && host !== expectedHost) {
-        throw new LocalAiError("snapshot_mismatch", "The Ollama endpoint changed. Open retrieval settings to review the current endpoint.");
-      }
-      await this.withLocalAiSignal(async (signal) => {
-        const catalog = await this.ollamaLocalClient.tags(host, signal);
-        signal.throwIfAborted();
-        const existing = catalog.find((entry) => localModelNamesMatch(entry.name, model));
-        if (!existing) {
-          await this.ollamaLocalClient.pull(host, model, signal);
-        }
-        const inspected = mergeInspectedModelEntry(
-          existing,
-          buildModelEntry(await this.safeShowModel(host, model, signal)),
-          model,
-        );
-        if (modelIsCloudBacked(inspected)) {
-          throw new LocalAiError("selected_model_remote_blocked", `${model} was identified as cloud-backed and was not accepted for local retrieval.`);
-        }
-        if (!modelSupportsEmbedding(inspected)) {
-          throw new LocalAiError("selected_model_incompatible", `${model} does not advertise embedding support.`);
-        }
-      });
-      if (this.unloaded || actionToken !== this.localAiActionToken) return false;
-      installed = true;
-      const probe = this.localAiEmbeddingProbe;
-      if (probe?.host === host && localModelNamesMatch(probe.model, model) && probe.code !== "ready") {
-        this.localAiEmbeddingProbe = null;
-      }
-      this.clearIssue("ai");
-      const feedback = `${model} is installed and supports local embeddings. Refreshing the local model catalog…`;
-      this.setLocalAiFeedback("success", feedback);
-      new Notice(feedback);
-    } catch (error) {
-      if (!this.unloaded && actionToken === this.localAiActionToken && !isAbortError(error)) {
-        this.reportLocalAiWorkflowIssue(error);
-        this.setLocalAiFeedback("error", `Embedding model installation failed. ${message(error)}`);
-        new Notice(message(error));
-      }
-    } finally {
-      this.finishLocalAiAction(actionToken);
-    }
-    if (installed && !this.unloaded && actionToken === this.localAiActionToken) {
-      await this.refreshLocalAiCatalog(false);
-    }
-    return installed;
-  }
-
   async useSparseRetrieval(): Promise<boolean> {
     if (!this.settings.hybridRetrievalEnabled) {
       new Notice("Keyword search is already selected.");
@@ -2703,6 +2685,27 @@ export default class OmdHomePlugin extends Plugin {
     }
   }
 
+  openLocalModelSettings(workflow: LocalAiWorkflowId = "qa"): void {
+    if (workflow !== "qa") {
+      this.openLocalWritingSettings();
+      return;
+    }
+    const settings = (this.app as App & {
+      setting?: { open?: () => void; openTabById?: (id: string) => void };
+    }).setting;
+    if (!settings || typeof settings.open !== "function" || typeof settings.openTabById !== "function" || !this.settingTab) {
+      new Notice("Open settings → OMD Home → AI answers. Answer model is the selector to change.");
+      return;
+    }
+    try {
+      settings.open();
+      settings.openTabById(this.manifest.id);
+      window.setTimeout(() => this.settingTab?.showAnswerModelSettings(), 0);
+    } catch {
+      new Notice("Open settings → OMD Home → AI answers. Answer model is the selector to change.");
+    }
+  }
+
   openLocalWritingSettings(): void {
     const settings = (this.app as App & {
       setting?: { open?: () => void; openTabById?: (id: string) => void };
@@ -2717,6 +2720,33 @@ export default class OmdHomePlugin extends Plugin {
       window.setTimeout(() => this.settingTab?.showLocalWritingSettings(), 0);
     } catch {
       new Notice("Open settings → OMD Home → advanced AI controls → local writing model.");
+    }
+  }
+
+  openOmdSetup(): void {
+    const modal = new OmdSetupModal(this);
+    this.register(() => modal.close());
+    modal.open();
+  }
+
+  async openOmdSettings(): Promise<void> {
+    const settings = (this.app as App & {
+      setting?: { open?: () => void; openTabById?: (id: string) => void };
+    }).setting;
+    if (!settings || typeof settings.open !== "function" || typeof settings.openTabById !== "function" || !this.settingTab) {
+      new Notice("Open settings → OMD Home. Capture and processing contains the OMD check.");
+      return;
+    }
+    try {
+      settings.open();
+      settings.openTabById(this.manifest.id);
+      if (this.enrichmentCapability.status === "unchecked") await this.checkEnrichmentCapability();
+      if (this.unloaded) return;
+      window.setTimeout(() => {
+        if (!this.unloaded) this.settingTab?.showCaptureSettings();
+      }, 0);
+    } catch {
+      new Notice("Open settings → OMD Home. Capture and processing contains the OMD check.");
     }
   }
 
@@ -4324,27 +4354,18 @@ export default class OmdHomePlugin extends Plugin {
       const diagnostic = diagnostics.createDiv({ cls: "omd-answer-warning" });
       diagnostic.createSpan({ text: humanizeRetrievalWarning(warning, context) });
       if (!isEmbeddingRetrievalWarning(warning)) continue;
-      const installableModel = warning === "hybrid_retrieval_model_not_installed"
-        ? oneClickInstallableEmbeddingModel(embeddingFallbackModel ?? "")
+      const pullCommand = warning === "hybrid_retrieval_model_not_installed"
+        ? embeddingModelPullCommand(embeddingFallbackModel ?? "", retrievalEndpoint, Platform.isWin, this.ollamaCli?.executable)
         : null;
-      const pullCommand = warning === "hybrid_retrieval_model_not_installed" && !installableModel
-        ? embeddingModelPullCommand(embeddingFallbackModel ?? "", retrievalEndpoint, Platform.isWin)
-        : null;
-      if (installableModel) {
+      if (pullCommand) {
         diagnostic.createDiv({
           cls: "omd-answer-warning-detail",
-          text: `Installing ${installableModel} downloads model data to Ollama and may take several minutes.`,
+          text: "Run this command in a terminal to install the model separately with Ollama. After it finishes, open retrieval settings, check setup, then test semantic search.",
         });
+        diagnostic.createEl("code", { text: pullCommand });
       }
       const warningActions = diagnostic.createDiv({ cls: "omd-answer-warning-actions" });
-      if (installableModel) {
-        const install = warningActions.createEl("button", { type: "button", text: `Install ${installableModel}` });
-        install.title = `Install ${installableModel} with Ollama at ${retrievalEndpoint}`;
-        install.disabled = this.aiSetupBusy();
-        install.addEventListener("click", () => void this.installEmbeddingModel(installableModel, retrievalEndpoint).then((installed) => {
-          if (installed && install.isConnected) install.textContent = "Installed";
-        }));
-      } else if (pullCommand) {
+      if (pullCommand) {
         const copyCommand = warningActions.createEl("button", { type: "button", text: "Copy install command" });
         copyCommand.title = `Copy ${pullCommand}`;
         copyCommand.addEventListener("click", () => {
@@ -4356,7 +4377,7 @@ export default class OmdHomePlugin extends Plugin {
           }
           void navigator.clipboard.writeText(pullCommand).then(() => {
             if (copyCommand.isConnected) copyCommand.textContent = "Copied";
-            new Notice("Ollama install command copied. Run it in terminal, then refresh models.");
+            new Notice("Install command copied. Run it in a terminal, then check setup and test semantic search.");
           }).catch(() => {
             new Notice(`Copy failed. Run this in Terminal: ${pullCommand}`);
           });
@@ -4365,7 +4386,7 @@ export default class OmdHomePlugin extends Plugin {
         const settings = warningActions.createEl("button", { type: "button", text: "Open retrieval settings" });
         settings.addEventListener("click", () => this.openRetrievalSettings());
       }
-      if (installableModel || pullCommand) {
+      if (pullCommand) {
         const settings = warningActions.createEl("button", { type: "button", text: "Open retrieval settings" });
         settings.addEventListener("click", () => this.openRetrievalSettings());
       }
@@ -4963,8 +4984,31 @@ export default class OmdHomePlugin extends Plugin {
 
   private beginLocalAiAction(action: Exclude<LocalAiRuntimeState["activeAction"], "">): number {
     const token = ++this.localAiActionToken;
+    if (action === "check-connection" || action === "refresh-models") void this.checkOllamaCli();
     this.syncLocalAiState(action);
     return token;
+  }
+
+  private checkOllamaCli(): Promise<void> {
+    if (this.unloaded || process.platform !== "darwin") return Promise.resolve();
+    if (this.ollamaCliCheck) return this.ollamaCliCheck;
+    this.ollamaCli = { ...OLLAMA_CLI_CHECKING };
+    this.ollamaCliCheck = (async () => {
+      try {
+        const result = await detectOllamaCli(spawnProcess);
+        if (!this.unloaded) this.ollamaCli = result;
+      } catch {
+        if (!this.unloaded) this.ollamaCli = {
+          state: "unavailable", executable: null,
+          detail: "The Ollama command line could not be checked. Open Ollama.app in Applications, then choose Check setup to retry.",
+        };
+      }
+      if (!this.unloaded) {
+        this.refreshHomeViews();
+        this.settingTab?.refreshLocalAiSection();
+      }
+    })().finally(() => { this.ollamaCliCheck = null; });
+    return this.ollamaCliCheck;
   }
 
   aiSetupBusy(): boolean {
@@ -5356,7 +5400,7 @@ function omdReadyMessage(
 function omdUnavailableMessage(error: unknown, automatic: boolean): string {
   if (isEnrichmentError(error) && error.code === "missing_executable") {
     return automatic
-      ? "OMD was not found in the app path or common install locations. Install OMD, then check again."
+      ? "OMD was not found in common install locations. If already installed, select its executable in Advanced OMD paths. Otherwise copy the CLI install steps or open the install guide, install OMD outside Obsidian, then choose Check again."
       : "The custom OMD executable could not be found. Use automatic discovery or update the override in Advanced OMD paths.";
   }
   if (isEnrichmentError(error)

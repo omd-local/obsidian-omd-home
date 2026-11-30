@@ -27,6 +27,7 @@ import {
   localWritingModelOptionLabel,
   modelSupportsEmbedding,
   normalizeLocalOllamaHost,
+  textModelInstallGuidance,
 } from "./local-ai-readiness";
 import type {
   HostedAiProvider,
@@ -464,7 +465,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     this.modelSetting(
       advanced,
       "Local writing model",
-      "Used by optional Markdown polish and review-first link and tag proposals.",
+      "Used by optional Markdown polish and review-first link and tag proposals. The default is optional; choose any compatible local text model.",
       "localWritingModel",
       "enrichment",
     );
@@ -667,12 +668,25 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     (target?.querySelector<HTMLElement>("select:enabled, button:enabled") ?? target)?.focus({ preventScroll: true });
   }
 
+  showAnswerModelSettings(): void {
+    this.display();
+    const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-answer-model");
+    target?.scrollIntoView({ block: "center", behavior: "smooth" });
+    target?.querySelector<HTMLElement>("select, input, button")?.focus();
+  }
+
   showLocalWritingSettings(): void {
     this.localAiAdvancedExpanded = true;
     this.display();
     const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-local-writing-model");
     target?.scrollIntoView({ block: "center", behavior: "smooth" });
     target?.querySelector<HTMLElement>("select, input, button")?.focus();
+  }
+
+  showCaptureSettings(): void {
+    const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-omd-status");
+    target?.scrollIntoView({ block: "center" });
+    target?.querySelector<HTMLButtonElement>("button:enabled")?.focus({ preventScroll: true });
   }
 
   showRecognitionSettings(): void {
@@ -861,7 +875,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       .setDesc(provider === "ollama-cloud"
         ? `Choose a Cloud model exposed by the signed-in local Ollama app. Answers run on Ollama Cloud only after per-request approval.${verificationHint}`
         : provider === "ollama"
-          ? `Choose the local Ollama model used to answer read-only @ questions. qwen3:4b-instruct is the default.${catalogHint}${verificationHint}`
+          ? `Choose the local Ollama model used to answer read-only @ questions. qwen3:4b-instruct is the default; you can use another compatible local text model.${catalogHint}${verificationHint}`
           : !hostedCredentialReady
             ? "Add a developer API key first. Then Check setup will load the models available to that key."
             : `Choose the provider model used after per-request approval.${verificationHint}`)
@@ -877,7 +891,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           if (value === "__custom__" || value === "__stale__") {
             this.customModelModes.add("qa");
             if (value === "__custom__") {
-              new Notice("Enter the exact model id, then run check setup to verify it.");
+              new Notice("Enter the exact model ID, then run check setup to verify it.");
             }
             this.rerenderLocalAiSection();
             return;
@@ -891,7 +905,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       let draft = selector.customValue;
       setting.addText((text) => {
         text
-          .setPlaceholder("Exact provider model id")
+          .setPlaceholder("Exact provider model ID")
           .setValue(selector.customValue)
           .setDisabled(aiSetupBusy)
           .onChange((value) => {
@@ -905,7 +919,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         .onClick(async () => {
           if (this.plugin.settings.aiProvider !== provider) return;
           if (!draft.trim()) {
-            new Notice("Enter the exact model id first.");
+            new Notice("Enter the exact model ID first.");
             return;
           }
           await this.saveAnswerModel(provider, draft, "Custom model id saved. Run Check setup to verify it is installed.");
@@ -972,7 +986,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
   private modelReadinessRail(
     container: HTMLElement,
     name: string,
-    state: Pick<LocalAiWorkflowDisplayState, "code" | "detail">,
+    state: Pick<LocalAiWorkflowDisplayState, "model" | "code" | "detail">,
     savedUnavailable = false,
   ): void {
     const ready = !savedUnavailable && state.code === "ready";
@@ -995,6 +1009,52 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       "omd-settings-model-status",
       ready ? "is-ready" : checking ? "is-checking" : neutral ? "is-neutral" : "is-unavailable",
     );
+    const guidance = textModelInstallGuidance({
+      model: state.model,
+      host: this.plugin.settings.ollamaHost,
+      windows: process.platform === "win32",
+      cli: this.plugin.ollamaCli,
+      models: this.plugin.localAiState.models,
+      catalogChecked: typeof this.plugin.localAiState.catalogCheckedAt === "number",
+      connectionCode: this.plugin.localAiState.connectionCode,
+      code: state.code,
+    });
+    if (!guidance) return;
+    const busy = this.plugin.aiSetupBusy();
+    if (guidance.pullCommand) {
+      const command = guidance.pullCommand;
+      status.setDesc(`Ollama and its models are separate downloads. Run this command in a terminal to download ${guidance.model}. When it finishes, choose Check setup below. Download time and space depend on the model.`);
+      if (this.plugin.ollamaCli) status.descEl.createEl("p", { text: this.plugin.ollamaCli.detail });
+      status.descEl.createEl("pre").createEl("code", { text: command });
+      status.addButton((button) => button
+        .setButtonText("Copy install command")
+        .setDisabled(busy)
+        .onClick(async () => {
+          try {
+            await navigator.clipboard.writeText(command);
+            new Notice("Model install command copied. Run it in a terminal, then check setup.");
+          } catch {
+            new Notice("Copy failed. Select and copy the displayed install command.");
+          }
+        }));
+    } else if (this.plugin.ollamaCli && this.plugin.ollamaCli.state !== "ready") {
+      status.setDesc(this.plugin.ollamaCli.detail);
+      if (this.plugin.ollamaCli.state !== "checking") {
+        status.descEl.createEl("p").createEl("a", { text: "Download Ollama", href: "https://ollama.com/download/mac" });
+      }
+    } else {
+      status.setDesc("The selected text model is missing. Find its exact local model ID in the Ollama model library, save it above, then run check setup. A safe install command could not be generated for this selection.");
+      status.descEl.createEl("p").createEl("a", { text: "Ollama model library", href: "https://ollama.com/library" });
+    }
+    status.descEl.createEl("p", { text: "This model is optional. Choose another downloaded local text model above. Custom… lets you enter its exact ID. Save model stores your choice. Check setup verifies compatibility." });
+    status.addButton((button) => {
+      button.buttonEl?.setAttribute("data-omd-ai-action", "text-model-check");
+      return button.setButtonText("Check setup")
+        .setDisabled(busy)
+        .onClick(async () => {
+          await this.runAiSetupAction(() => this.plugin.checkLocalAiConnection(), "text-model-check");
+        });
+    });
   }
 
   private settingsDisclosure(container: HTMLElement, label: string, description: string): HTMLDetailsElement {
@@ -1026,6 +1086,9 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         }));
     }
     if (capability.status === "unavailable" && capability.code === "missing_executable") {
+      if (process.platform === "darwin" && automatic) {
+        setting.setDesc(`${capability.message} Install the OMD CLI outside Obsidian using the install guide, then choose Check again. Homebrew may require current Command Line Tools.`);
+      }
       setting.addButton((button) => {
         button.setButtonText(instructions.buttonLabel);
         if (automatic) button.setCta();
@@ -1463,7 +1526,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     if (selector.useCustom) {
       let draft = selector.customValue;
       setting.addText((text) => {
-        text.setPlaceholder("Custom Ollama model id");
+        text.setPlaceholder("Custom Ollama model ID");
         text.setValue(selector.customValue).setDisabled(aiSetupBusy);
         text.onChange((value) => {
           draft = value.trim();
@@ -1475,7 +1538,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         .setDisabled(aiSetupBusy)
         .onClick(async () => {
           if (!draft.trim()) {
-            new Notice("Enter a custom model id first.");
+            new Notice("Enter a custom model ID first.");
             return;
           }
           this.customModelModes.add(workflow);
@@ -1530,6 +1593,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       models: catalogChecked ? this.plugin.localAiState.models : undefined,
       host: savedHost,
       windows: Platform.isWin,
+      cli: this.plugin.ollamaCli,
       connectionCode: this.plugin.localAiState.connectionCode,
       probe: this.plugin.localAiEmbeddingProbe,
       localAnswer: this.plugin.settings.aiProvider === "ollama",
@@ -1576,15 +1640,6 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           await this.runAiSetupAction(() => this.plugin.testLocalEmbeddings(), "embedding-test");
         });
       });
-    } else if (presentation.action === "install-model" && presentation.installableModel) {
-      setting.addButton((button) => {
-        button.buttonEl?.setAttribute("data-omd-ai-action", "embedding-install");
-        return button.setButtonText(this.plugin.localAiState.activeAction === "install-embedding" ? "Installing…" : `Install ${presentation.installableModel}`)
-        .setDisabled(aiSetupBusy)
-        .onClick(async () => {
-          await this.runAiSetupAction(() => this.plugin.installEmbeddingModel(presentation.installableModel!, savedHost), "embedding-install");
-        });
-      });
     } else if (presentation.action === "copy-pull-command" && presentation.pullCommand) {
       const command = presentation.pullCommand;
       setting.descEl.createEl("pre").createEl("code", { text: command });
@@ -1595,12 +1650,13 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           try {
             await navigator.clipboard.writeText(command);
             button.setButtonText("Copied");
-            new Notice("Ollama install command copied. Run it in terminal, then refresh models.");
+            new Notice("Install command copied. Run it in a terminal, then check setup and test semantic search.");
           } catch {
             new Notice("Copy failed. Select and copy the displayed install command.");
           }
         }));
-    } else if (presentation.action === "check-setup" || presentation.action === "start-ollama" || presentation.action === "open-ollama") {
+    } else if (presentation.action === "check-setup" || presentation.action === "start-ollama" || presentation.action === "open-ollama"
+      || (savedMissing && this.plugin.ollamaCli && this.plugin.ollamaCli.state !== "ready")) {
       if (presentation.action !== "check-setup") {
         setting.descEl.createEl("p").createEl("a", {
           text: "Download Ollama",
@@ -1634,11 +1690,11 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     }
     if (presentation.action === "copy-pull-command" || presentation.action === "refresh-models") {
       setting.addButton((button) => {
-        button.buttonEl?.setAttribute("data-omd-ai-action", "embedding-refresh");
-        return button.setButtonText(this.plugin.localAiState.activeAction === "refresh-models" ? "Refreshing…" : "Refresh models")
+        button.buttonEl?.setAttribute("data-omd-ai-action", "embedding-check");
+        return button.setButtonText(this.plugin.localAiState.activeAction === "check-connection" ? "Checking…" : "Check setup")
         .setDisabled(aiSetupBusy)
         .onClick(async () => {
-          await this.runAiSetupAction(() => this.plugin.refreshLocalAiCatalog(true), "embedding-refresh");
+          await this.runAiSetupAction(() => this.plugin.checkLocalAiConnection(), "embedding-check");
         });
       });
     }
@@ -1772,7 +1828,7 @@ function omdStatusTitle(
   if (status === "unavailable" && code === "missing_executable" && mode === "custom") {
     return "Custom OMD path not found";
   }
-  if (status === "unavailable" && code === "missing_executable") return "OMD not installed";
+  if (status === "unavailable" && code === "missing_executable") return "OMD not found";
   if (status === "unavailable" && (code === "unsupported_capability" || code === "unsupported_schema")) {
     return "OMD update required";
   }

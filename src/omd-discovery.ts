@@ -3,6 +3,7 @@ import { posix, win32 } from "node:path";
 import type { SpawnOptions, SpawnResult } from "./omd-bridge.ts";
 
 export const OMD_INSTALL_GUIDE_URL = "https://github.com/omd-local/markdown-everything#quick-start";
+export const OMD_MAC_INSTALL_GUIDE_URL = OMD_INSTALL_GUIDE_URL;
 
 export type OmdDiscoveryMode = "automatic" | "custom";
 
@@ -26,6 +27,22 @@ export interface OmdInstallInstructions {
 }
 
 export type OmdCapabilityProbe = (executable: string) => Promise<unknown>;
+
+export async function findHomebrew(
+  run: (executable: string, args: string[], options: SpawnOptions) => Promise<SpawnResult>,
+): Promise<string | null> {
+  for (const executable of ["/opt/homebrew/bin/brew", "/usr/local/bin/brew", "brew"]) {
+    try {
+      const result = await run(executable, ["--version"], {
+        timeoutMs: 2_000, maxStdoutChars: 4_096, maxStderrChars: 4_096,
+      });
+      if (result.code === 0 && /^Homebrew \d/mu.test(result.stdout)) return executable;
+    } catch {
+      // GUI apps may not inherit Terminal's PATH; try each standard prefix.
+    }
+  }
+  return null;
+}
 export type OmdExecutableResolver = (candidate: string) => Promise<string>;
 export type OmdExecutableLocator = (
   command: string,
@@ -51,6 +68,11 @@ export function omdExecutableCandidates(
   const preferred = preferredExecutable.trim();
   const candidates: string[] = [];
   if (preferred && pathApi.isAbsolute(preferred)) candidates.push(preferred);
+  const home = environment.homeDirectory.trim().replace(/[\\/]+$/u, "");
+  if (environment.platform === "darwin") {
+    candidates.push("/Applications/OMD Engine.app/Contents/MacOS/omd");
+    if (home) candidates.push(`${home}/Applications/OMD Engine.app/Contents/MacOS/omd`);
+  }
   if (environment.platform === "darwin") candidates.push(
     "/opt/homebrew/opt/omd/bin/omd",
     "/usr/local/opt/omd/bin/omd",
@@ -73,7 +95,6 @@ export function omdExecutableCandidates(
     candidates.push("/usr/local/bin/omd", "/usr/bin/omd", "/snap/bin/omd");
   }
 
-  const home = environment.homeDirectory.trim().replace(/[\\/]+$/u, "");
   if (home) {
     if (environment.platform === "win32") {
       candidates.push(
@@ -177,9 +198,19 @@ export async function resolveOmdExecutablePath(
 export function omdInstallInstructions(platform: NodeJS.Platform): OmdInstallInstructions {
   if (platform === "darwin") {
     return {
-      buttonLabel: "Copy install commands",
-      notice: "Copied the official Homebrew install commands.",
-      commands: "brew install omd-local/omd/omd\nomd doctor",
+      buttonLabel: "Copy install steps",
+      notice: "Copied the OMD CLI install steps. Run them in a terminal, then check OMD setup.",
+      commands: [
+        `# Official macOS CLI guide: ${OMD_MAC_INSTALL_GUIDE_URL}`,
+        "# Homebrew may require current Command Line Tools. If it fails, installation is not complete.",
+        "(",
+        "set -e",
+        "brew install omd-local/omd/omd",
+        "omd doctor",
+        "omd capabilities --json",
+        ")",
+        "# After successful installation, choose Check again in OMD Home settings.",
+      ].join("\n"),
     };
   }
   if (platform === "win32") {

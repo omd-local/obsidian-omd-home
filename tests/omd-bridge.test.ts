@@ -4422,3 +4422,95 @@ async function withPlatform<T>(platform: NodeJS.Platform, run: () => Promise<T>)
     Object.defineProperty(process, "platform", descriptor);
   }
 }
+
+test("Reddit Capture preserves HTTP diagnostics in both live events and the final failure", async () => {
+  const source = "https://www.reddit.com/r/test/comments/abc/post/";
+  const lines = [
+    JSON.stringify({ v: 1, ts: 1, event: "info", message: "Reddit JSON fetch failed (HTTP Error 403: Forbidden); trying old.reddit HTML fallback" }),
+    JSON.stringify({ v: 1, ts: 2, event: "error", kind: "parse_failed", message: "old.reddit HTML contained no post data. /Users/private/SECRET" }),
+    JSON.stringify({ v: 1, ts: 3, event: "stage", name: "Cleanup" }),
+  ];
+  await withNodeRequire(async () => {
+    const bridge = new OmdBridge(() => "omd", () => "python3", () => "");
+    const managed = bridge as unknown as { spawnManagedProcess: (command: string, args: string[], options: { onStderrLine?: (line: string) => void }) => Promise<{ stdout: string; stderr: string; code: number }> };
+    managed.spawnManagedProcess = async (_command, _args, options) => {
+      for (const line of lines) options.onStderrLine?.(line);
+      return { stdout: "", stderr: lines.join("\n"), code: 1 };
+    };
+    const events: OmdProgressEvent[] = [];
+    await assert.rejects(bridge.capture("omd", createCaptureRequest({ source, polish: false, suggest: false }), "/vault", { enabled: false, model: "", host: "" }, { douyinCookiesPath: "", xhsCookiesPath: "" }, (event) => events.push(event)), /Reddit.+HTTP 403/u);
+    const error = events.find((event) => event.event === "error");
+    assert.match(error?.message ?? "", /Reddit.+HTTP 403/u);
+    assert.doesNotMatch(JSON.stringify(error), /SECRET|\/Users\/private/u);
+    bridge.dispose();
+  });
+});
+
+test("Reddit Capture automatically reads the public embed after a blocked legacy fetch", async () => {
+  const root = await mkdtemp(join(tmpdir(), "omd-reddit-auto-"));
+  try {
+    await withNodeRequire(async () => {
+      const source = "https://www.reddit.com/r/test/comments/abc/post/";
+      const bridge = new OmdBridge(() => "omd", () => "python3", () => "", () => "bundled bridge");
+      const events: OmdProgressEvent[] = [];
+      const output = join(root, "Sources", "Reddit", "Automatic post.md");
+      const calls: Record<string, unknown>[] = [];
+      const managed = bridge as unknown as {
+        spawnManagedProcess: (_command: string, _args: string[], options: { onStderrLine?: (line: string) => void }) => Promise<{ stdout: string; stderr: string; code: number }>;
+        callPythonBridge: (payload: Record<string, unknown>) => Promise<Record<string, unknown>>;
+      };
+      managed.spawnManagedProcess = async (_command, _args, options) => {
+        const line = JSON.stringify({ v: 1, ts: 1, event: "error", kind: "parse_failed", message: "old.reddit HTML contained no post data" });
+        options.onStderrLine?.(line);
+        return { stdout: "", stderr: line, code: 1 };
+      };
+      managed.callPythonBridge = async (payload) => {
+        calls.push(payload);
+        await mkdir(join(root, "Sources", "Reddit"), { recursive: true });
+        await writeFile(output, `---\nsource_url: ${source}\nsource_type: reddit\n---\n# Automatic post\n\nActual body.\n`);
+        return { ok: true, output };
+      };
+      const result = await bridge.capture("omd", createCaptureRequest({ source, tags: ["#test"], polish: false, suggest: false }), root, { enabled: true, model: "unused", host: "http://localhost:11434" }, { douyinCookiesPath: "/private/cookies", xhsCookiesPath: "" }, (event) => events.push(event));
+      assert.equal(result, output);
+      assert.equal(calls.length, 1);
+      assert.deepEqual(calls[0], { action: "capture_reddit_embed", source, vault: root, tags: ["test"], polish_md: false, model: "unused", host: "http://localhost:11434" });
+      assert.ok(events.some((event) => event.message?.includes("public embed")));
+      assert.ok(events.every((event) => event.event !== "error"), "a recovered attempt is not presented as a failed capture");
+      assert.doesNotMatch(JSON.stringify(calls), /cookies/u);
+      bridge.dispose();
+    });
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("Reddit automatic recovery respects rate limits, unrelated failures and cancellation", async () => {
+  await withNodeRequire(async () => {
+    for (const scenario of [
+      { source: "https://www.reddit.com/comments/abc/", kind: "fetch_failed", message: "HTTP 429: Too Many Requests", aborted: false, tries: 0 },
+      { source: "https://example.com/", kind: "parse_failed", message: "No content", aborted: false, tries: 0 },
+      { source: "https://www.reddit.com/comments/abc/", kind: "output_failed", message: "Cannot save the note", aborted: false, tries: 0 },
+      { source: "https://www.reddit.com/comments/abc/", kind: "parse_failed", message: "No post", aborted: true, tries: 0 },
+      { source: "https://www.reddit.com/comments/abc/", kind: "parse_failed", message: "No post", aborted: false, tries: 1 },
+    ]) {
+      const controller = new AbortController();
+      const bridge = new OmdBridge(() => "omd", () => "python3", () => "", () => "bundled bridge");
+      let tries = 0;
+      const managed = bridge as unknown as {
+        spawnManagedProcess: () => Promise<{ stdout: string; stderr: string; code: number }>;
+        callPythonBridge: () => Promise<Record<string, unknown>>;
+      };
+      managed.spawnManagedProcess = async () => {
+        if (scenario.aborted) controller.abort();
+        return { stdout: "", stderr: JSON.stringify({ v: 1, ts: 1, event: "error", kind: scenario.kind, message: scenario.message }), code: 1 };
+      };
+      managed.callPythonBridge = async () => { tries++; throw new Error("Reddit public embed unavailable"); };
+      await assert.rejects(bridge.capture("omd", createCaptureRequest({ source: scenario.source }), "/vault", { enabled: false, model: "", host: "" }, { douyinCookiesPath: "", xhsCookiesPath: "" }, () => {}, controller.signal), (error: unknown) => {
+        assert.ok(error instanceof Error);
+        if (scenario.aborted) assert.equal(error.name, "AbortError");
+        if (scenario.tries) assert.match(error.message, /public embed/u);
+        return true;
+      });
+      assert.equal(tries, scenario.tries);
+      bridge.dispose();
+    }
+  });
+});

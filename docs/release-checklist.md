@@ -3,13 +3,22 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the coordinated 2026-11-25 Mac release, pair Home **0.2.2** with backend
-**0.3.0b5**. The complete beginner installation route is available in
+For the current first-install candidate, pair Home **0.2.3** with public OMD CLI
+**0.3.0b5** for basic Capture. Optional DeepSeek tests use the separate **0.3.0b6**
+wheel candidate from [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16),
+now merged into engine `main` as `8f9a722`. This merge does not publish a tag,
+Release or Homebrew update; public Release and formula remain **0.3.0b5**, so
+`brew install` / `brew upgrade` does not install b6. Home 0.2.3 remains an unpublished release candidate. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 Historical manual records remain historical; they do not assert that every
-native UI gate below was repeated for this source-and-distribution sync.
-DeepSeek stays unavailable until its disclosure is verified. iPhone direct
-capture and experimental answer-verification prototypes are outside this release.
+native UI gate below was repeated for this candidate. Leave a manual gate unchecked
+until the final candidate is tested, recording commit/run, chip, macOS and Obsidian
+versions, result and evidence. PR artifacts expire after 14 days and are not release assets.
+Public b5 blocks DeepSeek; b6 includes the previously validated disclosure fix
+while retaining review/expiry, credential, provider opt-in and per-question consent
+checks. The b6 wheel has offline regression evidence; its real account/manual
+acceptance remains open. iPhone direct capture and experimental answer-verification
+prototypes are outside this release.
 
 ## Source and contract
 
@@ -26,14 +35,14 @@ capture and experimental answer-verification prototypes are outside this release
 - [ ] `npm run lint` succeeds without warnings.
 - [ ] `npm test` succeeds.
 - [ ] `npm run build` succeeds in production mode.
-- [ ] `npm audit --omit=dev` reports no unresolved production vulnerability.
+- [ ] `npm audit` reports no unresolved vulnerability across production and build dependencies; `npm audit --omit=dev` is also recorded separately.
 - [ ] `main.js` has no source map, developer machine paths, vault paths, credentials, or test-vault content.
 
 ## Desktop behavior
 
 - [ ] OMD Home loads with OMD, Python, Ollama, and EventKit absent; unrelated modules remain usable.
-- [ ] First-use OMD setup checks the app path and documented common locations automatically; a manual executable is available only under **Advanced OMD paths**.
-- [ ] Missing OMD exposes Copy install steps, the official install guide, and Check again in Settings and Needs attention without executing a shell, installer, package manager, or privilege prompt.
+- [ ] First-use OMD setup checks documented common CLI locations automatically; a manual executable is available only under **Advanced OMD paths**.
+- [ ] Missing OMD in Needs attention exposes Download OMD engine; its window checks Homebrew and the actual CLT compiler/SDK, distinguishes missing/incomplete/outdated/selection errors, and provides specific repair steps with Check tools again. Only read-only discovery and tool checks run automatically; install, switch and license commands remain user actions. The window checks OMD readiness before enabling Capture URL or file. Settings retains its independent install-guide and retry actions. Neither path opens a shell, installer or privilege prompt.
 - [ ] Automatic discovery can skip a missing or outdated earlier candidate and retain the compatible resolved executable for capture, Vault Q&A, and enrichment.
 - [ ] Home, Inbox, Markdown events, capture entry points, tags, drag/push layout, visible resizing, standard-size reset, light/dark themes, narrow windows, and keyboard focus work.
 - [ ] Recent-note titles and paths share one left edge; an expanded omnibox result reflows the grid and never overlays another widget.
@@ -44,12 +53,12 @@ capture and experimental answer-verification prototypes are outside this release
 - [ ] Local answer and writing dropdowns show every downloaded local model; incompatible entries stay visible, disabled, and labelled with a reason. Unchecked uses a neutral adjacent status rail; Ready and actual errors have distinct prominent rails with text labels.
 - [ ] Invalid endpoint input lists the accepted `localhost`, `127.0.0.1`, and `[::1]` forms beside the field, preserves the last valid setting, and clears its error when corrected; a valid draft changes the active endpoint only after **Save endpoint**.
 - [ ] **Test semantic search** validates the selected local embedding model with English and Chinese probes, reports vector dimensions, and rejects remote, malformed, or dimension-mismatched responses.
-- [ ] Missing `bge-m3` offers an explicit **Install bge-m3** action that never runs without a click; other safe model IDs offer a copyable command. **Test semantic search** keeps **Advanced AI controls** open through success and failure.
+- [ ] A missing safe embedding model, including `bge-m3`, offers **Copy install command** and independent Terminal instructions. Copying sends no pull request, changes no selection and claims no installation success. After the user installs it, **Check setup** refreshes the catalog and **Test semantic search** verifies vectors while keeping **Advanced AI controls** open.
 - [ ] Hybrid retrieval can be disabled without making an embedding request; when enabled it labels answers as Hybrid or Sparse and exposes any fallback warning.
 - [ ] First-use hybrid indexing has a longer bounded timeout, remains cancellable, and namespaces cached vectors by the installed Ollama model digest when available.
 - [ ] D01 (`这些阳台番茄笔记给新手哪些建议？`) recalls both benchmark fixture notes with `bge-m3`, excludes distractors, and fails closed in the sparse-only control.
 - [ ] Optional semantic reranking uses the selected loopback embedding model, stays off by default, and cannot hide a fallback or change an evidence-grounded abstention into an unsupported answer.
-- [ ] Blank Python and bridge overrides resolve OMD's embedded interpreter and the bridge bundled in `main.js`; on Windows, environment-local Python discovery stops immediately on cancellation and missing Python guidance points to the advanced override.
+- [ ] Blank Python and bridge overrides resolve the installed OMD CLI's interpreter and the bridge bundled in `main.js`; on Windows, environment-local Python discovery stops immediately on cancellation and missing Python guidance points to the advanced override.
 - [ ] A blank EventKit helper override resolves only an executable regular file beside OMD Home; missing helpers and Calendar permission failures remain actionable.
 - [ ] Local Ollama mode accepts only `http://localhost:<port>`, `http://127.0.0.1:<port>`, or `http://[::1]:<port>` with an explicit port from 1–65535; credentials, paths, queries, fragments, redirects, proxy routing, LAN and remote hosts are rejected. Hosted answer providers never inherit an arbitrary loopback override.
 - [ ] Ollama Cloud and hosted APIs can validate model availability, and real hosted Vault Q&A only proceeds after per-request preview approval; cancel sends nothing, no fallback occurs, and no full vault leaves the device.
@@ -57,6 +66,7 @@ capture and experimental answer-verification prototypes are outside this release
 - [ ] Credential hydration settles without an automatic request/render loop, including missing-key and failed-check states; provider switches and aborted older work cannot overwrite a newer provider's state or task.
 - [ ] Hosted consent shows the exact selected bounded evidence excerpts and binds approval to that question/provider/model/evidence; Cancel, Escape, provider changes, and unload while awaiting approval send nothing and cannot reuse stale consent.
 - [ ] Hosted developer credentials never appear in plugin settings, notes, copied release assets, logs, or error details.
+- [ ] If releasing working DeepSeek, install the downloadable engine candidate containing the disclosure fix and record its exact version, build provenance and executable. For b6, follow guide section 9A: fresh venv, **Allow DeepSeek API answers**, **Developer key → Save & check**, available model, **Check setup**, Cancel then a fresh approved preview and a cited answer. Public b5 remains blocked; missing, unverified or expired disclosures fail closed. Historical development-version successes and offline b6 tests do not close this real-account gate.
 - [ ] AI setup actions are serialized across local and hosted providers; a late, cancelled, or provider-stale setup result cannot overwrite the current provider state.
 - [ ] Omnibox results obey latest-submission-wins across local answers, hosted consent, ordinary OMD search, capture, quick-note, and command submissions; obsolete work cannot restore a hidden result panel or leave a stale Needs attention error.
 - [ ] macOS Calendar lists only explicitly selected calendars; Google and Outlook are accessed only through accounts already added to Apple Calendar.
@@ -95,6 +105,7 @@ capture and experimental answer-verification prototypes are outside this release
 
 ## Release artifact
 
+- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. Engine PR #16 is already merged; advertising working DeepSeek still requires an available installation containing its disclosure fix and the real-account gate above. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
 - [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.
@@ -104,6 +115,16 @@ capture and experimental answer-verification prototypes are outside this release
 - [ ] README and release notes do not promise auto-install, auto-pull, alternate ports, automatic hosted failover, silent evidence egress, or automatic provider switching.
 - [ ] The locally verified asset hashes match the published release assets.
 - [ ] The Community Plugins submission/reviewer feedback is complete before claiming Marketplace availability.
+
+## External CLI installation and connection
+
+- [ ] The plugin install-guide URL leads to the public README quick-start, and every linked candidate/release guide matches the available version. Verify links independently of the engine PR's merge status; the Homebrew and source/Python alternatives remain available. Optional DeepSeek instructions point to the current **omd-engine-pr-wheel**, not a native installer or removed engine workflow.
+- [ ] A real installation of public OMD 0.3.0b5 passes the feature-appropriate `omd doctor` checks and reports protocol 1 from `capabilities --json`. Run version/capability checks against the exact executable resolved by Home, including after upgrade or an override change.
+- [ ] For optional b6 wheel testing, use [verified CI run 46249262677 / artifact 15304603905](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905), check `build-info.json` against reviewed PR head `6c115890ff7836c63a1705c8457ae001882e4a65`, verify `SHA256SUMS`, and keep the working b5 installation. The installed wheel's `build_revision` must match `build-info.json`'s `tested_commit`, which may differ from final squash merge `8f9a722`. Record its 2026-12-13 expiry; the closed PR does not promise another artifact run. The core wheel includes no Python, converters, OCR, transcription or models; run the selected environment's doctor before Capture and verify switching the override back to b5.
+- [ ] If the wheel is expired or unavailable, follow guide section 9A's merged-source alternative in a new venv, with the fixed archive and `OMD_BUILD_REVISION` both set to `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7`. Confirm b6 / protocol 1 / disclosure ready and matching `build_revision`, then run the same override and live-account gates. A working wheel installation does not need replacement; this source route does not publish a PyPI, Release or Homebrew update.
+- [ ] Missing OMD, a Terminal/Obsidian PATH difference, an outdated executable and a stale explicit override each have actionable recovery. CLI installation happens outside Obsidian, followed by **Check again** under **Capture and processing**.
+- [ ] A Homebrew CLT/Tahoe failure remains an incomplete installation. Record macOS, selected CLT location/version and the error; downloaded bottles or `install requested` are not accepted as success. The plugin does not accept licenses, install developer tools or claim these prerequisites have been removed.
+- [ ] Record real-machine tests for the supported plugin environments and minimum Obsidian 1.11.4. macOS Calendar's separate macOS 14+/helper requirements do not become prerequisites for basic Home use.
 
 ## Community directory submission
 
@@ -115,4 +136,9 @@ above are green.
 - [ ] Open **Plugins** and choose **New plugin**.
 - [ ] Enter the GitHub repository URL for OMD Home and select the `omd-local` owner.
 - [ ] Review and agree to the current Developer policies and continue-support prompt.
+- [ ] Review the directory's manifest, releases, source and build-verification results; resolve errors and review warnings before claiming availability. Ensure the default-branch manifest, tag and uploaded plugin assets describe the same release.
 - [ ] Wait for the directory review to pass before describing the plugin as ready for the Community directory.
+
+Official references: [Developer policies](https://docs.obsidian.md/community-directory/developer-policies),
+[directory setup and submission](https://docs.obsidian.md/community-directory/set-up-and-claim),
+[directory review FAQ](https://docs.obsidian.md/community-directory/faq).

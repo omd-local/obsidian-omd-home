@@ -7,6 +7,7 @@ import * as inbox from "../src/inbox.ts";
 import * as homeNoteList from "../src/home-note-list.ts";
 import * as layout from "../src/layout.ts";
 import * as processing from "../src/processing-state.ts";
+import * as redditCapture from "../src/reddit-capture.ts";
 import type { WidgetPlacement } from "../src/model.ts";
 
 const documentStub = { activeElement: null as ElementStub | null };
@@ -102,6 +103,7 @@ Function("require", "module", "exports", compiled)((id: string) => {
   if (id === "./home-note-list.ts") return homeNoteList;
   if (id === "./ollama-app") return { canOpenOllamaDesktopApp: () => false };
   if (id === "./processing-state") return processing;
+  if (id === "./reddit-capture.ts") return redditCapture;
   return {};
 }, module, module.exports);
 
@@ -655,4 +657,39 @@ test("live Local AI setup state has no historical dismissal control", () => {
   home.renderLocalAiAttention(body);
 
   assert.ok(!body.descendants().some((element) => element.attributes["aria-label"]?.startsWith("Dismiss")));
+});
+
+test("Reddit failures expose source and pasted-text recovery in both attention cards", () => {
+  let pastedFailure = 0;
+  const failure = { id: 81, issueId: 40, issueContext: "capture", failedAt: Date.now(), detail: "Reddit denied automatic access (HTTP 403).", request: { source: "https://www.reddit.com/r/test/comments/abc/post/" } };
+  const plugin = {
+    lastErrorContext: "capture", lastErrorAt: failure.failedAt, lastError: failure.detail, lastErrorSource: failure.request.source,
+    captureFailureForCurrentIssue: () => failure,
+    retryFailedCapture() {}, openRedditPageText: (id: number) => { pastedFailure = id; },
+    captureActive: false, enrichmentActive: false,
+  };
+  const home = new Home({}, plugin);
+  for (const independent of [false, true]) {
+    const body = new ElementStub();
+    if (independent) home.renderIndependentCaptureFailure(body, failure);
+    else home.renderLastIssue(body, 40);
+    const controls = body.descendants().filter((element) => ["Retry capture", "Open Reddit", "Paste page text"].includes(element.textContent));
+    assert.equal(controls.length, 3);
+    const paste = controls.find((element) => element.textContent === "Paste page text")!;
+    assert.equal(paste.tagName, "button");
+    paste.listeners.get("click")?.({});
+    assert.equal(pastedFailure, 81);
+  }
+});
+
+test("pasted-text recovery is absent for non-Reddit sources and post-capture AI failures", () => {
+  const home = new Home({}, { retryFailedCapture() {} });
+  for (const failure of [
+    { issueContext: "capture", request: { source: "https://reddit.com.evil.example/comments/abc/" } },
+    { issueContext: "ai", request: { source: "https://www.reddit.com/r/test/comments/abc/" } },
+  ]) {
+    const body = new ElementStub();
+    home.renderIndependentCaptureFailure(body, { id: 1, failedAt: 1, detail: "Failure", ...failure });
+    assert.ok(!body.descendants().some((element) => element.textContent === "Paste page text"));
+  }
 });

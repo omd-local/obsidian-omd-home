@@ -2,7 +2,7 @@
 
 <img src="docs/assets/omd-home-icon.png" alt="OMD Home pixel icon: a doorway inside a Markdown note" width="64">
 
-<sub>OMD HOME // PUBLIC BETA 0.2.2</sub>
+<sub>OMD HOME // PUBLIC BETA 0.2.3 // CANDIDATE</sub>
 
 # OMD Home
 
@@ -22,7 +22,7 @@ integration are optional.
 
 [English installation guide](docs/getting-started-mac.en.md) · [简体中文安装指南](docs/getting-started-mac.md)
 
-[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow Jacquelin on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
+[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
 
 <a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="OMD Home in Obsidian with capture actions, upcoming events, and Markdown captures in Inbox." width="100%" /></a>
 
@@ -38,9 +38,27 @@ suggested links and tags before choosing **Apply**.
 
 ## Install
 
+> **First-install candidate testing:** download Home 0.2.3 from its PR workflow
+> artifact and follow the Mac guide in a test vault. Connect the existing public
+> OMD 0.3.0b5 CLI, installed separately with its documented Homebrew or source
+> route. [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16)
+> is merged into engine `main`. Optional DeepSeek testing uses its separate
+> **0.3.0b6** [verified CI wheel](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905), available until December 13,
+> or the [merged-source alternative](docs/getting-started-mac.en.md#deepseek-merged-source) afterward;
+> follow the [DeepSeek candidate steps](docs/getting-started-mac.en.md#deepseek-candidate).
+> No app or native installer is required.
+> Release assets are not published; versioned download/BRAT instructions apply
+> after publication. The current public
+> pair remains [Home 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2)
+> and [OMD 0.3.0b5](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b5).
+> See [candidate scope and acceptance](docs/first-install-beta.md).
+
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
-or [简体中文指南](docs/getting-started-mac.md). The steps below pair **OMD Home 0.2.2**
-with **OMD backend 0.3.0b5**. Install the plugin and backend separately; basic
+or [简体中文指南](docs/getting-started-mac.md). The steps below pair **OMD Home 0.2.3**
+with public **OMD CLI 0.3.0b5** for basic Capture; optional DeepSeek tests use
+**0.3.0b6**, now merged into engine `main`. The latest public engine Release and
+Homebrew formula remain **0.3.0b5**; `brew install` or `brew upgrade` does not
+provide b6. Install the plugin and backend separately; basic
 conversion does not need AI.
 
 <a id="from-a-github-release"></a>
@@ -48,7 +66,21 @@ conversion does not need AI.
 ### 1. Install the Obsidian plugin
 
 You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
-it does not run on Obsidian Mobile. Until it is listed in Community Plugins,
+it does not run on Obsidian Mobile.
+
+For this candidate, sign in to GitHub and open [Home PR #8](https://github.com/omd-local/obsidian-omd-home/pull/8).
+From **Checks**, open the latest successful **CI** run corresponding to the PR's
+current commit. On its run summary, download **Artifacts → omd-home-pr-candidate**.
+Unpack it and install the three files inside `omd-home` using the same
+[English](docs/getting-started-mac.en.md#manual-install) or
+[简体中文](docs/getting-started-mac.md#manual-install) guide. The download includes
+checksums, build information and test instructions. Artifacts are retained for
+14 days; the guides explain expired or missing builds.
+
+<details>
+<summary><strong>After the 0.2.3 Release is published: BRAT and manual Release downloads</strong></summary>
+
+Until it is listed in Community Plugins,
 the easiest installation route is **BRAT**, a separate community plugin that
 downloads and places the release files for you:
 
@@ -56,21 +88,21 @@ downloads and places the release files for you:
    search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
 2. In **Settings > BRAT**, select **Add beta plugin** and paste
    `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
-3. Choose **0.2.2**, leave GitHub token blank for this public repository,
+3. Choose **0.2.3**, leave GitHub token blank for this public repository,
    check **Enable after installing the plugin**, and select **Add plugin**.
 4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
 
-Choosing **0.2.2** pins that plugin version. BRAT does not install the backend,
+Choosing **0.2.3** pins that plugin version. BRAT does not install the backend,
 models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
 or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click and the manual alternative.
 
 <details>
 <summary><strong>Install manually without BRAT</strong></summary>
 
-1. Download the three assets from [release 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2):
-   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.2/main.js),
-   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.2/manifest.json), and
-   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.2/styles.css).
+1. Download the three assets from [release 0.2.3](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3):
+   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/main.js),
+   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/manifest.json), and
+   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/styles.css).
 2. In the target vault, open **Settings > Community plugins**, turn on community plugins if needed,
    and select the **folder icon** beside Installed plugins. This opens the current vault's plugin folder.
 3. Create an ordinary folder named `omd-home` there; on Mac use **Command–Shift–N**.
@@ -86,39 +118,46 @@ directory and create only the ordinary `plugins` and `omd-home` folders.
 
 </details>
 
+</details>
+
 ### 2. Install the local OMD backend for capture
 
-[OMD 0.3.0b5](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b5)
-performs conversion on your computer. OMD Home does not install, update,
+OMD performs conversion on your computer. OMD Home does not install, update,
 or bundle OMD, Python, Ollama, or the EventKit helper.
 
-For **Apple Silicon / macOS 15+**, the [Mac guide](docs/getting-started-mac.en.md#install-backend)
-covers opening Terminal, the official Homebrew `.pkg` installer, developer tools,
-and shell path setup. Once `brew --version` works, run this in **Terminal**:
+On macOS, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
+The Home 0.2.3 candidate is tested against public **OMD 0.3.0b5**. If Homebrew
+is already installed and its prerequisites are ready, run in Terminal:
 
 ```bash
 brew install omd-local/omd/omd
-omd --version
+omd doctor
+omd capabilities --json
 ```
 
-The version should be **0.3.0b5**. Homebrew also installs Python 3.12, common
-document converters, ffmpeg, Tesseract and its language packs, and yt-dlp.
-Whisper and its model, Ollama and AI models, and the Calendar helper are
-separate optional setup steps.
+Homebrew may require current Command Line Tools and installs its own Python and
+conversion dependencies. A downloaded bottle or an `xcode-select: install requested`
+message does not prove installation completed. If Homebrew fails with an outdated
+Command Line Tools or Tahoe error, open **Download OMD engine** for automatic tool
+checks and specific repair steps, then choose **Check tools again**. Manual diagnostics are in
+[English](docs/getting-started-mac.en.md#install-backend) or
+[简体中文](docs/getting-started-mac.md#install-backend). This candidate improves
+guidance; it does not remove those external prerequisites. Existing source/Python
+environment users can retain the [public source-install route](https://github.com/omd-local/markdown-everything#quick-start).
 
 In **Settings > OMD Home**, scroll to **Capture and processing** and select
 **Detect OMD** or **Check again**. These backend checks are separate from AI's
-**Check setup**. Home normally discovers OMD automatically; if it finds an older or different installation, see
-[Connect OMD](#connect-omd). Windows and Linux users can follow the
-[backend quick start](https://github.com/omd-local/markdown-everything#quick-start)
-and [platform support](#platform-support) notes.
+**Check setup**. Home scans common CLI locations and preserves custom paths;
+see [Connect OMD](#connect-omd) if Obsidian resolves a different installation from
+Terminal. Continue after the backend reports ready. AI, OCR, transcription and
+Calendar are configured separately according to the features you use.
 
 ### 3. Save your first Markdown note
 
 1. Open **Capture URL or file**.
 2. Paste a simple public URL such as `https://example.com/`, or drag one small HTML or PDF file from Finder onto **Drop a local file here** inside the dialog.
 3. For this first conversion test, leave **Polish Markdown** and **Review links and tags** off. Enable them after setting up local AI.
-4. Select **Capture**, watch **Current task**, then open the saved note from **Inbox** and check its content and source.
+4. Select **Capture**, watch **Current task**, then open the saved note from **OMD Inbox** and check its content and source.
 
 Next, add [OCR languages, audio transcription, local AI or Calendar integration](#choose-your-setup)
 for the workflows you use. The separate backend browser UI is deferred; OMD
@@ -126,8 +165,9 @@ Home provides the Obsidian interface.
 
 **Upgrading:** back up your vault, stop captures and disable the plugin before
 replacing the three plugin files. Preserve `data.json`, your notes and any
-separately installed helper. Update the backend with `brew update` followed by
-`brew upgrade omd-local/omd/omd`. See the Mac guides for recovery and helper upgrades.
+separately installed helper. Upgrade the external CLI through its existing
+Homebrew or source/Python environment route; the plugin does not update it.
+See the Mac guides for recovery and helper upgrades.
 
 ## Core workflows
 
@@ -146,7 +186,7 @@ files remain the source of truth.
 | **Home** | A centered dashboard for Today, Upcoming, Recent notes, Pinned notes, Vault tags, system health, and the work that needs attention. |
 | **Omnibox** | Vault search, Obsidian and community commands, quick notes, URL or file capture, event creation, recording commands, and read-only `@` vault questions. |
 | **Calendar** | Month, week, day, and list views for Markdown events plus explicitly selected macOS calendars. |
-| **Inbox** | Recent OMD captures, review-first link and tag suggestions, current work, failures, timestamps, details, retry, and cancellation. |
+| **OMD Inbox** | Recent OMD captures, review-first link and tag suggestions, current work, failures, timestamps, details, retry, and cancellation. |
 
 Widgets use a 12-column grid, move occupied cards out of the way, and keep their
 layout per device viewport. Standard sizes are always available from each
@@ -258,15 +298,17 @@ want. The plugin checks each backend capability before enabling its integration.
 | Audio transcription | A local Whisper installation, its model, and ffmpeg | The Mac guide uses Apple Silicon MLX; tools and models are separate from the plugin |
 | Link and tag proposals | A compatible OMD executable and local Ollama | Review-first; no write before Apply |
 | Local Vault Q&A | OMD with retrieval support, a Python interpreter, and local Ollama | Bounded evidence over loopback; read-only |
-| Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek unavailable in b5 | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
+| Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek requires the b6 candidate | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
 | Keyword + semantic search | A local embedding model selected in settings | Derived vectors stay local; query vectors are not persisted |
 | Apple Calendar sync | macOS 14+, EventKit helper, Calendar permission | Explicitly selected calendars only |
 | Google or Outlook calendar sync | Account already added to macOS Calendar | Uses the same selected EventKit calendars |
 
 This table describes the plugin's integrations. Availability depends on the
 installed backend's advertised capabilities and optional tools. Public b5
-supplies the matching Mac interfaces; DeepSeek remains blocked by its verified
-provider policy. Start with basic capture, then add the tools you need.
+supplies the matching Mac interfaces for basic Capture. DeepSeek's disclosure
+fix is in the b6 candidate; public b5 still blocks that provider. Start with
+basic capture, then follow the [optional DeepSeek setup](docs/getting-started-mac.en.md#deepseek-candidate)
+only if you need it.
 
 ### OCR and audio transcription
 
@@ -297,8 +339,11 @@ access and disk space; complete a short real capture before a demo.
 
 OMD Home supports explicit answer-provider setup for local Ollama on this computer,
 Ollama Cloud through the local Ollama app, OpenAI API, and Anthropic API.
-DeepSeek API is visible as a setup choice but remains unavailable under the
-verified policy in OMD 0.3.0b5; requests fail closed.
+DeepSeek API is available for candidate testing with OMD **0.3.0b6**, which
+includes the previously validated development disclosure fix. Public b5 still
+blocks it. Follow the [b6 wheel installation and DeepSeek checks](docs/getting-started-mac.en.md#deepseek-candidate).
+Missing, unverified or expired disclosures still block requests; a ready
+disclosure does not validate an API key or guarantee model availability.
 
 Settings provide:
 
@@ -311,27 +356,38 @@ Settings provide:
 <summary><strong>ASK VAULT SETUP // local by default, cloud by per-request approval</strong></summary>
 
 1. [Install the Ollama Mac app](https://ollama.com/download), move it to
-   Applications, open it, complete CLI setup, and leave it running. The
+   Applications, open it, and leave it running. OMD Home checks the macOS CLI
+   separately from the daemon and uses the verified program inside Ollama.app
+   when available, so Terminal does not need an `ollama` PATH entry. The
    [complete Mac guide](docs/getting-started-mac.en.md#8-optional-local-ai-formatting-and-semantic-search)
    includes the model, writing, and retrieval checks.
-2. If you want local Vault Q&A, enrichment, or Polish Markdown, install a
-   completion model yourself. For example:
+2. If you want local Vault Q&A, enrichment, or Polish Markdown, choose a
+   compatible local text model, then run **Check setup**. `qwen3:4b-instruct`
+   is an optional default. **Use another model** on Home opens the matching
+   **Answer model** or **Local writing model** setting. Choose a downloaded model,
+   or **Custom… → Save model → Check setup** with its exact local model ID.
 
-   ```bash
-   ollama pull qwen3:4b-instruct
-   ```
+   When the checked catalog is missing your selected answer or writing model,
+   Home's **Needs attention** card and Settings show its exact safe command and
+   **Copy install command**. Copying shows **Copied** and tells you where to run
+   it; a clipboard failure leaves the command selectable. Run it in Terminal,
+   wait for the download to finish, then choose **Check setup** again.
+   On macOS the copied command uses the verified full executable path, including
+   user Applications paths with spaces. While CLI discovery is pending, no install
+   command is offered. If unavailable, follow the displayed Applications/first-run
+   repair steps or **Download Ollama**, then **Check setup** to retry. These checks
+   use file access and bounded `--version` calls; they do not install or change PATH.
+   That check refreshes the catalog and verifies the same model. Unreachable
+   Ollama and incompatible models receive different recovery guidance; the
+   plugin does not download or switch a text model for you.
 
-3. To add semantic search to keyword search, install a local embedding model such as `bge-m3`:
-
-   ```bash
-   ollama pull bge-m3
-   ```
-
-   Choose it under **Advanced AI controls > Vault retrieval**, then press
-   **Test semantic search**. If the selected `bge-m3` model is missing,
-   **Install bge-m3** runs the equivalent Ollama download only after you
-   click it. Opening settings, checking setup, and asking a question never download
-   a model automatically. **Switch to keyword search** turns off semantic search for
+3. To add semantic search to keyword search, choose a local embedding model such
+   as `bge-m3` under **Advanced AI controls > Vault retrieval**, then press
+   **Test semantic search**. If the selected model is missing, use
+   **Copy install command**, run the command yourself in Terminal, wait for it to
+   finish, then run **Check setup** and **Test semantic search** again. Copying,
+   checking setup, and asking a question do not download a model.
+   **Switch to keyword search** turns off semantic search for
    future vault questions and saves that choice; keyword search needs no embedding model.
 4. In **Settings > OMD Home > AI answers**, choose an answer provider.
    - For **Ollama on this computer**, choose a local model and press **Check setup**.
@@ -339,20 +395,21 @@ Settings provide:
      omits capability metadata; Check setup inspects it before use.
    - For **Ollama Cloud**, follow [Ollama Cloud](#ollama-cloud) for the
      first-run sign-in, model selection, and per-request preview flow.
-   - For **OpenAI API** or **Anthropic API**, configure a developer API key,
-     then choose a model from the catalog. **DeepSeek API** is unavailable
-     under the current backend policy, even if shown as a choice.
+   - For **OpenAI API**, **Anthropic API**, or **DeepSeek API**, configure a
+     developer API key, enable the selected provider's **Allow … answers**
+     setting, choose a model from the catalog, and run **Check setup**.
+     DeepSeek first requires the [b6 candidate backend](docs/getting-started-mac.en.md#deepseek-candidate).
      On macOS, paste the actual API key into the password field and press
      **Save & check** to store it in macOS Keychain and immediately check the
      provider connection. On Windows and
-     Linux, set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` before starting
+     Linux, set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `DEEPSEEK_API_KEY` before starting
      Obsidian. Keys never enter notes or plugin settings.
      OpenAI API billing stays separate from ChatGPT subscriptions, and Anthropic API billing stays separate from Claude subscriptions.
 5. If local models changed on disk, run **OMD Home: Refresh local AI models**
    from the command palette, then return to **Check setup**.
 6. Leave the Python bridge override blank to use the bridge bundled in
-   `main.js`. On macOS and Linux, OMD Home derives the Python interpreter from
-   the detected OMD launcher shebang. On Windows, it verifies `python.exe`
+   `main.js`. On macOS/Linux, Home follows the installed CLI launcher's
+   shebang to find its Python environment. On Windows, it verifies `python.exe`
    beside the launcher or at the root of its `Scripts` environment. For a
    non-standard environment, set an explicit Python executable.
 
@@ -388,8 +445,8 @@ Official provider references:
 - [Anthropic API overview](https://platform.claude.com/docs/en/api/overview)
 - [DeepSeek API docs](https://api-docs.deepseek.com/api/deepseek-api)
 
-OMD Home does not download models in the background, auto-select models, or
-auto-switch providers. The explicit **Install bge-m3** action is described above.
+OMD Home does not download models, auto-select models, or auto-switch providers.
+Model installation commands are copied for you to run independently in Terminal.
 Local answer and writing dropdowns show all downloaded models that
 stay on this computer. Compatible completion models and models awaiting
 capability verification are selectable; known incompatible models remain
@@ -411,7 +468,7 @@ it never writes the file for you.
 
 Apple Calendar integration needs macOS 14+ and a separately built EventKit helper.
 Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-to clone the pinned 0.2.2 source, build with Swift 6+ and Xcode Command Line
+to clone the pinned 0.2.3 source, build with Swift 6+ and Xcode Command Line
 Tools, and copy `omd-eventkit` through Finder into the actual plugin folder.
 The helper build uses `sh scripts/build-eventkit.sh`; it needs neither Node.js
 nor npm dependencies. Markdown-only events need no helper.
@@ -486,19 +543,22 @@ a repaired or replaced file is used.
 
 | Platform | Available now |
 |---|---|
-| **macOS desktop** | Home, Inbox, omnibox, and Markdown events; capture and AI require compatible tools. Selected-calendar sync requires macOS 14+ and the helper. See the guide for current Homebrew system requirements. |
+| **macOS desktop** | Home, Inbox, omnibox, and Markdown events; capture and AI require compatible tools. Selected-calendar sync requires macOS 14+ and the helper. The external CLI follows its documented Homebrew/Python prerequisites; see the guide for candidate test limits. |
 | **Windows and Linux desktop** | Home, capture, Inbox, omnibox, Markdown events, and local AI; no Apple Calendar integration |
 | **Mobile** | The plugin is desktop-only. |
 
 ## Privacy and failure boundaries
 
 - No OMD Home telemetry, ads, account creation, or payment flow.
-- No background helper install, executable update, model download, or model switch.
-  The explicit **Install bge-m3** action requires a click and downloads that model.
+- No helper install, executable update, model download, or automatic model switch.
+  Model setup displays a validated command; copying it does not execute it.
 - OMD setup actions copy official text or open an external guide. They never
   execute an installer or mutate a Python environment.
 - OMD Home reads and writes the current vault. A local file capture reads only
   the external path you explicitly submit; it does not scan neighboring files.
+- Some local processing creates temporary Markdown or audio copies in the system
+  temporary directory. Normal cleanup removes them; interrupted processes can
+  leave temporary files. They are not uploaded by this temporary-file step.
 - Optional social capture stores separate local cookie paths. See the
   [cookie access boundaries](#douyin-and-xiaohongshu--rednote-access) before
   enabling these routes.
@@ -547,6 +607,7 @@ Start with the matching check below, or use the [Mac troubleshooting guide](docs
 | Audio transcription fails | Check the Whisper program, downloaded model and ffmpeg; follow the Apple Silicon transcription steps in the Mac guide. |
 | Local AI cannot connect or use a model | Start Ollama, confirm a compatible downloaded model, then run **Check setup**. |
 | A social post cannot be captured | Check source access, the matching platform cookie file and the readiness message. A browser login does not guarantee converter access. |
+| Reddit Capture fails | The bundled bridge automatically tries Reddit's public embed for the original post when the engine cannot read its JSON/old HTML. If all automatic sources fail, the card shows the reason; **Open Reddit → Paste page text** remains a manual recovery option. |
 | Apple Calendar is missing | Check the separate helper, macOS permission and explicitly selected calendars. |
 
 [Report a bug or request a feature](https://github.com/omd-local/obsidian-omd-home/issues)
@@ -554,19 +615,55 @@ with your plugin/backend versions and relevant check output. Remove private
 paths and credentials; never include cookies or API keys. Use the
 [security policy](SECURITY.md) for private vulnerability reports.
 
+### Capture a Reddit post
+
+Paste a Reddit post URL into **Capture URL or file** and run Capture. If the
+engine cannot read Reddit's JSON or old HTML, the bundled plugin bridge
+automatically reads the original post from Reddit's official public embed.
+The resulting note appears in **OMD Inbox**, under
+`Sources/Reddit/`, with the source URL, author, body and your tags. No copy/paste
+of the body, browser session, AI, third-party proxy or engine update is required.
+The fallback includes the original text post only; comments and scores are not
+available from that source. The note identifies the public-embed method.
+
+The fallback uses the Python environment of your existing compatible OMD CLI.
+If you configured a custom Python bridge, update it or choose **Use bundled**
+beside **OMD Home bridge override** in **Advanced OMD paths**.
+
+#### If all automatic sources fail
+
+Reddit may deny all automatic sources even when a post opens in your browser.
+Turning off **Polish Markdown** and **Review links and tags** does not change
+Reddit's access restrictions. A browser sign-in is not shared with OMD.
+
+1. In the failed Capture card, choose **Open Reddit** and confirm you can read the post.
+2. Copy the post title and body, return to Home and choose **Paste page text**.
+3. Fill in **Title** and **Post text**, then choose **Save to inbox**. The saved
+   Markdown note opens and appears in **OMD Inbox**, under `Sources/Reddit/`.
+
+This recovery path saves only explicitly pasted text, retains the original post
+URL and tags, and labels the note `capture_method: pasted_text`. It does not
+read browser cookies or the clipboard, fetch missing comments, use AI, or require
+a new engine version. Existing notes are not overwritten. If Reddit returns
+HTTP 429, wait before retrying automatic Capture.
+
 ### Connect OMD
 
-On startup, OMD Home checks the app executable path and safe common locations
+On startup, OMD Home checks safe common executable locations
 used by Homebrew, MacPorts, user installs, and local Python environments. It
 probes candidates for the compatible OMD capability contract and can continue
 past a missing or outdated candidate to find a current one.
 
-If no compatible install is found, **Settings > OMD Home > Capture and processing** and the Home
-**Needs attention** widget provide **Copy install commands**, **Install guide**,
-and **Check again**. These actions only copy instructions or open the official
-[backend guide](https://github.com/omd-local/markdown-everything#quick-start);
-they do not download a release, run a shell, request administrator access, or
-change a Python environment.
+Search and Capture appear first in Home. **Needs attention** sits below them,
+to the left of **OMD Inbox** in wider panes; narrow panes stack these sections.
+If no compatible install is found, **Needs attention** offers **Download OMD engine**.
+It opens an installation window that checks
+Homebrew on macOS, links to its official installer when needed, and provides
+`brew install omd-local/omd/omd` to copy into Terminal. Return to that window and
+select **Check again** after installation; a successful check enables
+**Capture URL or file**. Settings still offers **Copy install steps** and
+**Check again** under **Capture and processing**. Installation runs outside
+Obsidian; the plugin only checks readiness and copies commands.
 
 Most users should leave **Advanced OMD paths** closed. Open it only to select a
 specific OMD or Python environment when automatic discovery cannot reach the
@@ -578,8 +675,10 @@ Capability checks determine readiness; a version number alone does not verify
 every optional tool or model.
 
 To launch the bundled bridge, OMD Home may read the detected OMD launcher's
-first line only to identify its Python interpreter. It then starts only the
-local executable you configured or that passed automatic capability checks.
+file to inspect its shebang and validate the selected interpreter. Existing
+optional app-runtime compatibility uses isolated Python with bytecode writes
+disabled; this release does not distribute an app. Home starts only the local executable you
+configured or that passed automatic capability checks.
 
 ### Commands and status
 
@@ -640,7 +739,7 @@ more than one URL, or a non-HTTP(S) scheme is rejected instead of guessing.
 <summary><strong>Build the pinned release and install into a test vault</strong></summary>
 
 ```bash
-git clone --branch 0.2.2 --single-branch https://github.com/omd-local/obsidian-omd-home.git
+git clone --branch 0.2.3 --single-branch https://github.com/omd-local/obsidian-omd-home.git
 cd obsidian-omd-home
 npm ci
 npm run build
@@ -691,8 +790,8 @@ fixture update with `--accept`.
 | Read this | When you need it |
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
-| [Manual test plan](https://github.com/omd-local/obsidian-omd-home/blob/0.2.2/docs/manual-test-plan.md) | Exact desktop QA, local AI benchmarks, background work, reload, and unload cases |
-| [Release checklist](https://github.com/omd-local/obsidian-omd-home/blob/0.2.2/docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
+| [Manual test plan](https://github.com/omd-local/obsidian-omd-home/blob/0.2.3/docs/manual-test-plan.md) | Exact desktop QA, local AI benchmarks, background work, reload, and unload cases |
+| [Release checklist](https://github.com/omd-local/obsidian-omd-home/blob/0.2.3/docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
 | [Third-party notices](THIRD_PARTY_NOTICES) | Licences and notices for bundled third-party components |
 
@@ -716,7 +815,7 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 ## Author
 
 OMD Home is maintained by [shion92](https://github.com/shion92) and OMD Local
-contributors. [Follow Jacquelin on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/).
+contributors.
 
 ## License
 
@@ -736,8 +835,6 @@ components remain under their own licences; see
 
 **CAPTURE ON REQUEST -> REVIEW AI CHANGES -> KEEP THE VAULT YOURS**
 
-[Get started](#install) ·
-[Star on GitHub](https://github.com/omd-local/obsidian-omd-home) ·
-[Follow Jacquelin on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
+[Get started](#install)
 
 </div>

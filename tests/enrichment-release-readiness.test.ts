@@ -89,8 +89,8 @@ test("README keeps privacy, dependency, and local and hosted AI disclosures alig
   assert.match(readme, /\*\*Check setup\*\* for the selected provider, model, and safety boundary/iu);
   assert.match(readme, /\*\*Test semantic search\*\* for local retrieval/iu);
   assert.match(readme, /OMD Home: Refresh local AI models[\s\S]*?without changing the saved selection/iu);
-  assert.match(readme, /Opening settings, checking setup, and asking a question never download\s*a model automatically/iu);
-  assert.match(readme, /does not download models in the background, auto-select models, or\s*auto-switch providers/iu);
+  assert.match(readme, /OMD Home does not download models, auto-select models, or auto-switch providers/iu);
+  assert.match(readme, /Model installation commands are copied for you to run independently in Terminal/iu);
   assert.match(readme, /OMD Home does not require that setting for local model use, and\s*it never writes the file for you/iu);
   assert.doesNotMatch(readme, /Phase 1a local AI allows only the default local Ollama endpoints|requires Ollama Cloud to be disabled/iu);
   assert.match(readme, /Nothing is written until you explicitly press \*\*Apply\*\*/u);
@@ -115,6 +115,43 @@ test("Mac installation guides match the plugin and paired backend release", () =
   assert.doesNotMatch(readme, /public Homebrew backend currently predates|clear both recognition preferences|iphone-direct-capture\.md|evidence-verification\.md/iu);
   for (const prototype of ["src/direct-capture.ts", "src/evidence-verification.ts", "src/evidence-verification-schema.ts"]) {
     assert.equal(existsSync(path.join(repoRoot, prototype)), false, `${prototype} must stay outside the Mac release`);
+  }
+});
+
+test("candidate setup keeps public Capture and optional DeepSeek wheel installation distinct", () => {
+  for (const file of [
+    "README.md", "docs/first-install-beta.md", "docs/getting-started-mac.md",
+    "docs/getting-started-mac.en.md", "docs/release-checklist.md", "docs/manual-test-plan.md", "docs/ui-backlog.md",
+  ]) {
+    const text = readText(file);
+    assert.match(text, /0\.3\.0b5/u, `${file} must identify the paired public CLI`);
+    assert.doesNotMatch(text, /omd-engine-unsigned|Build independent macOS engine|actions\/workflows\/macos-engine\.yml|docs\/macos-signing\.md|build_bundle\.py --strict-release/u, `${file} must not require a removed engine distribution`);
+    if (file !== "docs/ui-backlog.md") {
+      assert.match(text, /0\.3\.0b6/u, `${file} must identify the optional DeepSeek candidate`);
+      assert.doesNotMatch(text, /installation\/connection documentation only|仅更新安装连接文档/u, `${file} must describe the functional engine candidate`);
+      assert.doesNotMatch(text, /markdown-everything\/blob\/agent\/public-beta-first-install/u, `${file} must use the merged engine guide`);
+    }
+  }
+  for (const guide of ["docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
+    const text = readText(guide);
+    assert.match(text, /brew install omd-local\/omd\/omd/u);
+    assert.match(text, /Xcode alone is not sufficient on Tahoe/u);
+    assert.match(text, /install requested/u);
+    assert.match(text, /markdown-everything\/blob\/main\/docs\/macos-engine\.md/u);
+    assert.match(text, /omd-engine-pr-wheel/u);
+    assert.match(text, /actions\/runs\/46249262677\/artifacts\/15304603905/u);
+    assert.match(text, /6c115890ff7836c63a1705c8457ae001882e4a65/u);
+    assert.match(text, /OMD_BUILD_REVISION=8f9a722f97cdcc9fabfc4961af3761ccf01f51c7/u);
+    assert.match(text, /markdown-everything\/archive\/8f9a722f97cdcc9fabfc4961af3761ccf01f51c7\.zip/u);
+    assert.match(text, /shasum -a 256 -c SHA256SUMS/u);
+    assert.match(text, /python3 -m venv/u);
+    assert.match(text, /pip install \.\/omd-0\.3\.0b6-py3-none-any\.whl/u);
+    assert.match(text, /OMD executable override/u);
+    assert.match(text, /Allow DeepSeek API answers/u);
+    assert.match(text, /Developer key → Save & check/u);
+    assert.match(text, /Check setup/u);
+    assert.match(text, /Send and answer/u);
+    assert.doesNotMatch(text, /basic engine installation does not need|基础安装不要求 Homebrew|基础引擎安装不需要/u);
   }
 });
 

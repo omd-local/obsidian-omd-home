@@ -167,11 +167,13 @@ test("maintenance actions are available through Obsidian commands", () => {
 });
 
 test("missing OMD has guided recovery on Home without running an installer", () => {
-  assert.match(homeSource, /text: "Copy install steps"/u);
-  assert.match(homeSource, /text: this\.plugin\.enrichmentCapability\.code === "missing_executable" \? "Install guide" : "Update guide"/u);
+  assert.match(homeSource, /text: "Download OMD engine"/u);
+  assert.match(homeSource, /this\.plugin\.openOmdSetup\(\)/u);
+  assert.match(homeSource, /text: "Update guide"/u);
   assert.match(homeSource, /text: "Check again"/u);
   assert.match(mainSource, /navigator\.clipboard\.writeText\(instructions\.commands\)/u);
-  assert.match(mainSource, /window\.open\(OMD_INSTALL_GUIDE_URL/u);
+  assert.match(mainSource, /window\.open\(process\.platform === "darwin" \? OMD_MAC_INSTALL_GUIDE_URL : OMD_INSTALL_GUIDE_URL/u);
+  assert.doesNotMatch(mainSource, /OMD_ENGINE_DOWNLOAD_URL|openOmdEngineDownload/u);
   assert.doesNotMatch(mainSource, /brew install[\s\S]{0,120}spawnProcess|spawnProcess[\s\S]{0,120}brew install/u);
 });
 
@@ -321,10 +323,10 @@ test("model settings keep labels stable while their controls reflow", () => {
   assert.match(stylesSource, /@media \(max-width: 900px\)[\s\S]*\.omd-settings-model\s*\{[^}]*grid-template-columns:\s*1fr/su);
 });
 
-test("Home stacks by content width before a narrow workspace clips its second column", () => {
+test("Home keeps medium panes in columns and stacks before a narrow pane clips content", () => {
   assert.match(stylesSource, /\.omd-home-view\s*\{[^}]*container:\s*omd-home\s*\/\s*inline-size/su);
-  assert.match(stylesSource, /@container omd-home \(max-width: 1024px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
-  assert.match(stylesSource, /@media \(max-width: 1100px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
+  assert.match(stylesSource, /@container omd-home \(max-width: 840px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
+  assert.match(stylesSource, /@media \(max-width: 900px\)[\s\S]*\.omd-widget-grid\s*\{[^}]*display:\s*flex/su);
 });
 
 function extractMethodBody(fileSource: string, signature: string): string {

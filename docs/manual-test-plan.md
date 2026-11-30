@@ -1,11 +1,39 @@
-# OMD Home v0.2.1 人工测试计划
+# OMD Home 0.2.3 候选人工测试计划与历史记录
+
+> **2026-11-30 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
+> 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；Engine PR #16 已以 `8f9a722`
+> 并入引擎 `main`，选装 DeepSeek 使用其 **0.3.0b6** 候选。Home 0.2.3 仍未发布 Release；
+> 合并不代表已经发布 tag、Release 或 Homebrew 更新；公开 Release／formula 仍为 b5，
+> `brew install`／`brew upgrade` 不会获得 b6。插件从匹配的 Home PR CI 下载；引擎
+> **omd-engine-pr-wheel** 固定使用[已验证 run 46249262677 / artifact 15304603905](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905)，
+> 审核 head 为 `6c115890ff7836c63a1705c8457ae001882e4a65`，2026-12-13 过期。
+> CI tested merge revision 可以不同于最终 squash merge SHA，按 build-info 保留原始构建记录。
+> wheel 过期或无法下载时，按[源码备用路线](getting-started-mac.md#deepseek-merged-source)
+> 新建 venv，从固定 merge commit `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7` 的 archive 安装，
+> `OMD_BUILD_REVISION` 与安装后 capabilities 的 `build_revision` 均须匹配该 SHA；无需 Git。
+> 已成功安装 wheel 的用户跳过源码备用路线。源码安装不代表 PyPI／Release 已更新。
+> 不需要 app／PKG。缺少 OMD 时验证 **Download OMD engine →
+> Homebrew 检测 → Copy install command → Terminal 外部安装 → Check again**。
+> CLT 过旧或 Tahoe 错误按“安装未完成”记录，不计为 PASS。
+> 插件发布保留完整 npm audit 与第三方 notices 检查；不要求 Apple Developer 会员、签名公证或原生 app／PKG。
+> Qwen／bge 模型继续 **Copy install command → Terminal → Check setup**，embedding 再点 **Test semantic search**。
+> DeepSeek 按[中文第 9A 节](getting-started-mac.md#deepseek-candidate)或
+> [English section 9A](getting-started-mac.en.md#deepseek-candidate)核对 artifact provenance／checksum、
+> 新建 venv、选同环境 executable／Python、**Check again** 确认 b6；再设 key、开启
+> **Allow DeepSeek API answers**、选择可用模型并 **Check setup**，逐次 preview 后批准。
+> 本轮 b6 wheel 已做离线安装、readiness、disclosure 与 consent 回归，未调用实网 API。
+> 用最终下载的 b6 wheel 进行真实账号／原生问答仍待复测，不能由旧版 PASS 代替。
+> Engine PR #16 已合并；若发布声明支持 DeepSeek，仍必须有包含修复的可用安装路线，
+> 并完成上述实际 key／model／preview 验收。
+
 
 > **2026-11-25 公开版说明：**当前配套安装版本为 Home **0.2.2** 与 OMD 后端
 > **0.3.0b5**，新用户请使用[中文安装指南](getting-started-mac.md)或
 > [English guide](getting-started-mac.en.md)。本计划保留此前 0.2.1 的人工测试步骤和
 > 历史记录；记录中的完成状态不是这次配套发布已重新执行全部原生 UI 测试的证明。
-> DeepSeek 的开发版验收记录不适用于公开 b5：公开版仍会阻止其未验证 disclosure，
-> 不应继续发送请求。iPhone 直送和实验性回答 verifier 均不属于这次公开 Mac 发布。
+> DeepSeek 的开发版验收记录不适用于公开 b5：b5 仍会阻止其未验证 disclosure。
+> 11 月 18／21 日记录中的修复已整合到本次 b6 候选；历史记录保留原日期和开发版版本号，
+> 不表示已为新 wheel 重做实网验收。iPhone 直送和实验性回答 verifier 均不属于这次公开 Mac 发布。
 
 本文件用于 OMD Home 发布候选版（Release Candidate，简称 RC）的人工验收。请先在可丢弃的
 vault 中完成安装和基础测试，再决定是否在日常 vault 中复测。不要用唯一一份重要 vault
@@ -89,10 +117,11 @@ node --version
 npm --version
 npm ci
 npm run check
+npm audit
 npm audit --omit=dev
 ```
 
-预期：typecheck、lint、全部自动测试和 production build 通过；production vulnerability 为 0。
+预期：typecheck、零 warning lint、全部自动测试和 production build 通过；完整依赖（含构建链）及 production audit 均为 0。
 如果 `npm ci` 失败，不要继续人工测试，先记录完整错误。
 
 ### 1.2 打开 Obsidian 开发者控制台
@@ -1455,12 +1484,24 @@ omd doctor
 
 4. 点击 **Install guide**，确认打开官方
    `https://github.com/omd-local/markdown-everything#quick-start`。
-5. 确认插件没有自动打开 Terminal、没有执行 Homebrew/pip、没有弹管理员授权，也没有修改
+5. 确认插件没有自动打开 Terminal、没有执行 `brew install` / `pip install`、没有弹管理员授权，也没有修改
    OMD/Python 安装。
 6. 点击 **Use automatic**；确认 override 视觉上恢复为空，并重新找到原来的兼容 OMD。
 
 如需验证真正的 **OMD not installed** 状态，只能在没有任何 OMD 的干净测试账户/虚拟机中进行；
-不要为了这个 case 删除日常使用的安装。该状态也必须提供 Copy、Install guide 和 Check again。
+   不要为了这个 case 删除日常使用的安装。Settings 保留 Copy、Install guide 和 Check again；
+   Home 的 **Needs attention** 则只提供 **Download OMD engine**（错误 override 另有 **Use automatic**）。
+
+7. 在 Home 点 **Download OMD engine**。确认窗口只读检测 Homebrew、CLT 实际编译器与 SDK，
+   不把安装记录或 `install requested` 当作安装成功。缺失、文件不完整、版本过旧及工具路径错误
+   应显示不同修复步骤、Apple 官方链接和 **Check tools again**；仅有可选更新不阻断可用工具。
+   Homebrew 未安装时提供
+   **Open Homebrew website**，完成官方安装后用 **Check Homebrew** 重试。检测到 Homebrew
+   且工具检查通过后可点 **Copy install command**，内容为 `brew install omd-local/omd/omd`，仅复制，不执行。
+   **Copy repair command** 也仅复制，不执行安装、切换目录或接受许可证；修复后重新检查须运行新检测。
+   检查中关闭窗口不应出现过期结果。**Technical details → Copy diagnostics** 不应复制 Homebrew 环境变量。
+   在错误 override 仍保留时点 **Check again** 不得误报成功；恢复兼容 OMD 后重试，应显示
+   **OMD ready**，按钮变为 **Capture URL or file** 并可打开 Capture。
 
 #### C. 旧版候选
 
@@ -1477,11 +1518,10 @@ omd doctor
 
 1. 在 Home 右上角打开 widget/layout 菜单，选择重置布局。
 2. 确认默认布局：
-   - Today 与 OMD Inbox 是两列一行。
-   - Current task 与 Needs attention 是两列一行。
-   - Recent notes 与 Upcoming 是两列一行。
-   - Pinned、Vault tags、System 是三列一行。
-   - 默认没有 Continue widget。
+   - Needs attention 在最上方，占整行；其下是占整行的 Omnibox。
+   - Today 与 OMD Inbox 是两列一行；Current task 随后占整行。
+   - Recent notes、Vault tags、System 同行，宽度为 6／3／3 列。
+   - 已知旧默认布局会迁移并保留隐藏选项；自定义布局不被强制重排。
 3. 使用已经预装在 `Manual Test Notes/` 的 5 篇 Markdown fixtures，观察 Recent notes：
    - `A.md`：最短文件名。
    - `English Markdown Note.md`：英文正文和 `language/en`、`project/omd-home` nested tags。
@@ -2879,7 +2919,7 @@ cp "docs/benchmark-vault/Calendar/Events/2026-09-18-garden-swap.md" \
 7. **Daemon fallback（可选但推荐）**：记录当前 endpoint，临时改为
    `http://localhost:9999` 并点击 **Save endpoint**，运行 D01。应安全降级为 Keyword search，并只提供
    **Use keyword search by default** 与 **Open retrieval settings**；daemon 不可达时不能显示
-   **Install model**。测试后点击 **Use automatic**，Check setup，并再次 **Test semantic search**。
+   模型安装命令。测试后点击 **Use automatic**，Check setup，并再次 **Test semantic search**。
 
 AI-09A 的通过只证明当前 `all-minilm:22m` 路径可用。D01 与 B04 目标是 `4/4`，M01 至少 `3/4`；
 若跨语言召回不稳定，应如实记当前模型的质量 FAIL，不能用 keyword 命中掩盖 semantic 结论。
@@ -2887,15 +2927,14 @@ AI-09A 的通过只证明当前 `all-minilm:22m` 路径可用。D01 与 B04 目�
 #### AI-09B：`bge-m3` multilingual release gate（本次必做）
 
 当前 test-vault 已保存 `all-minilm:22m`，因此它不会凭空显示“`bge-m3` saved, not installed”或
-**Install bge-m3**。不要为制造该状态手改 `data.json`，也不要删除当前唯一可用 embedding model。
+安装命令。不要为制造该状态手改 `data.json`，也不要删除当前唯一可用 embedding model。
 
-1. 选择且只选择一种安装路径：
-   - **验证一键安装 UX**：在 disposable clean vault 使用默认保存的 `bge-m3`，先 Check setup，确认
-     `bge-m3 (saved, not installed)`、**Install bge-m3** 和 keyword fallback，再明确点击一次 **Install bge-m3**。
-   - **继续当前 test-vault**：在 Terminal 明确运行 `ollama pull bge-m3`。此路径不验证 **Install bge-m3** 按钮。
-
-   不要同时运行两种路径。pull 期间应显示 installing／progress 或准确 failure；页面加载、Check setup、
-   **Test semantic search** 和普通提问本身都不得触发 pull。
+1. 在 disposable clean vault 使用默认保存的 `bge-m3`，先 Check setup，确认
+   `bge-m3 (saved, not installed)`、**Copy install command** 和 keyword fallback。
+   点击复制，确认内容是 `ollama pull bge-m3`，且没有下载请求、安装进度或模型/provider 切换。
+   然后自行在 Terminal 执行该命令；下载进度和失败信息由 Terminal 显示。
+   已有模型的 test-vault 可直接继续，不要为本测试删除模型。
+   页面加载、复制命令、Check setup、**Test semantic search** 和普通提问都不得触发 pull。
 2. 安装完成后运行 `ollama list`，再点击 **Check setup**：
    - `bge-m3` 在 **Embedding model** 中可选择；
    - 若它出现在 Answer model 目录，必须 disabled 并标为 embedding-only；
@@ -2920,7 +2959,7 @@ AI-09A 的通过只证明当前 `all-minilm:22m` 路径可用。D01 与 B04 目�
    Ollama 发 embedding traffic”无法仅凭普通 UI 可靠证明；这些项必须引用自动测试或 agent-assisted
    request/cache instrumentation，不能仅凭回答成功手工记 PASS。
 
-总通过条件：模型角色不混淆；除测试者明确点击 **Install bge-m3** 或运行 `ollama pull bge-m3` 外无自动下载；
+总通过条件：模型角色不混淆；只有测试者自行在 Terminal 运行 `ollama pull bge-m3` 才会下载；
 **Test semantic search** 的 vector 数量／维度明确；Advanced disclosure 保持展开；hybrid、rerank、keyword-only 与
 fallback header／actions 准确；fixtures 不被写入 embedding 数据；回答不引用 lettuce／calendar distractor。
 

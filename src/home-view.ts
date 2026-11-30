@@ -1,6 +1,7 @@
 import { ItemView, Menu, Modal, Notice, TFile, WorkspaceLeaf, getAllTags, setIcon, type App } from "obsidian";
 import { aiProviderLabel } from "./ai-provider.ts";
 import type { CaptureFailureRecord } from "./capture-request";
+import { redditCaptureUrl } from "./reddit-capture.ts";
 import { omdHomeStatus } from "./inbox.ts";
 import {
   buildHomeNoteSnapshot,
@@ -15,6 +16,7 @@ import {
   type HomeNoteRow,
 } from "./home-note-list.ts";
 import { canOpenOllamaDesktopApp } from "./ollama-app";
+import { localModelNamesMatch, localModelPullCommand, textModelInstallGuidance } from "./local-ai-readiness";
 import { EVENT_SOURCE_ORDER, eventSourcePresentation } from "./calendar-ui";
 import type OmdHomePlugin from "./main";
 import type { CalendarEventRecord, WidgetId, WidgetPlacement } from "./model";
@@ -349,27 +351,28 @@ export class OmdHomeView extends ItemView {
           }));
         }
         if (this.plugin.enrichmentCapability.code === "missing_executable") {
-          const copy = controls.createEl("button", {
+          const download = controls.createEl("button", {
             cls: "omd-inline-action",
             type: "button",
-            text: "Copy install steps",
+            text: "Download OMD engine",
           });
-          copy.addEventListener("click", () => void this.plugin.copyOmdInstallInstructions());
+          download.addEventListener("click", () => this.plugin.openOmdSetup());
+        } else {
+          const guide = controls.createEl("button", {
+            cls: "omd-inline-action",
+            type: "button",
+            text: "Update guide",
+          });
+          guide.addEventListener("click", () => this.plugin.openOmdInstallGuide());
+          const check = controls.createEl("button", {
+            cls: "omd-inline-action",
+            type: "button",
+            text: "Check again",
+          });
+          check.addEventListener("click", () => void this.plugin.checkEnrichmentCapability(true).then((ready) => {
+            new Notice(ready ? "OMD is ready." : this.plugin.enrichmentCapability.message);
+          }));
         }
-        const guide = controls.createEl("button", {
-          cls: "omd-inline-action",
-          type: "button",
-          text: this.plugin.enrichmentCapability.code === "missing_executable" ? "Install guide" : "Update guide",
-        });
-        guide.addEventListener("click", () => this.plugin.openOmdInstallGuide());
-        const check = controls.createEl("button", {
-          cls: "omd-inline-action",
-          type: "button",
-          text: "Check again",
-        });
-        check.addEventListener("click", () => void this.plugin.checkEnrichmentCapability(true).then((ready) => {
-          new Notice(ready ? "OMD is ready." : this.plugin.enrichmentCapability.message);
-        }));
       }
       for (const event of attention.slice(0, 5)) {
         const row = body.createEl("button", { cls: "omd-attention-item", type: "button" });
@@ -938,6 +941,7 @@ export class OmdHomeView extends ItemView {
     if (failure) {
       const retry = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
       retry.addEventListener("click", () => this.plugin.retryFailedCapture(failure.id));
+      this.renderCaptureRecoveryActions(controls, failure);
     }
     if (sourcePath) {
       const open = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Open note" });
@@ -966,8 +970,20 @@ export class OmdHomeView extends ItemView {
       cls: "omd-attention-detail",
       text: failure.detail,
     });
-    const retry = item.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
+    const controls = item.createDiv({ cls: "omd-process-actions" });
+    const retry = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
     retry.addEventListener("click", () => this.plugin.retryFailedCapture(failure.id));
+    this.renderCaptureRecoveryActions(controls, failure);
+  }
+
+  private renderCaptureRecoveryActions(parent: HTMLElement, failure: CaptureFailureRecord): void {
+    const url = failure.issueContext === "capture" ? redditCaptureUrl(failure.request.source) : null;
+    if (!url) return;
+    const open = parent.createEl("button", { cls: "omd-inline-action", type: "button", text: "Open Reddit" });
+    open.addEventListener("click", () => window.open(url, "_blank", "noopener,noreferrer"));
+    const paste = parent.createEl("button", { cls: "omd-inline-action", type: "button", text: "Paste page text" });
+    paste.disabled = this.plugin.captureActive || this.plugin.enrichmentActive;
+    paste.addEventListener("click", () => this.plugin.openRedditPageText(failure.id));
   }
 
   private createAttentionDismissButton(parent: HTMLElement, label: string, onDismiss: () => void): void {
@@ -995,7 +1011,61 @@ export class OmdHomeView extends ItemView {
         text: `${workflow.label}: ${workflow.detail}`,
       });
     }
+    const missingModels: { model: string; pullCommand: string | null }[] = [];
+    for (const workflow of Object.values(this.plugin.localAiState.workflows)) {
+      if (!workflow.enabled) continue;
+      const guidance = textModelInstallGuidance({
+        model: workflow.model,
+        host: this.plugin.settings.ollamaHost,
+        windows: process.platform === "win32",
+        cli: this.plugin.ollamaCli,
+        models: this.plugin.localAiState.models,
+        catalogChecked: typeof this.plugin.localAiState.catalogCheckedAt === "number",
+        connectionCode: this.plugin.localAiState.connectionCode,
+        code: workflow.code,
+      });
+      if (guidance && !missingModels.some((entry) => localModelNamesMatch(entry.model, guidance.model))) {
+        missingModels.push(guidance);
+      }
+    }
+    const cli = missingModels.length || this.plugin.localAiState.connectionCode === "daemon_unreachable"
+      ? this.plugin.ollamaCli : undefined;
+    if (cli && cli.state !== "ready") {
+      const status = item.createDiv({ cls: "omd-model-install" });
+      status.createEl("p", { text: cli.detail, attr: { role: "status", "aria-live": "polite" } });
+      if (cli.state === "missing" || cli.state === "unavailable") {
+        status.createEl("a", { text: "Download Ollama", attr: { href: "https://ollama.com/download/mac" } });
+      }
+    }
+    let sharedCopy: HTMLButtonElement | null = null;
+    if (!cli || cli.state === "ready") {
+      for (const guidance of missingModels) {
+        const copy = this.renderLocalModelInstall(item, guidance.model, guidance.pullCommand);
+        if (cli && missingModels.length === 1) sharedCopy = copy;
+      }
+    }
+    if (missingModels.length && !cli) {
+      item.createDiv({
+        cls: "omd-attention-detail",
+        text: "Check setup after the download finishes to verify the model.",
+      });
+    }
     const controls = item.createDiv({ cls: "omd-process-actions" });
+    if (sharedCopy) controls.appendChild(sharedCopy);
+    if (missingModels.some((guidance) => guidance.pullCommand) || (missingModels.length && cli && cli.state !== "ready")) {
+      const choose = controls.createEl("button", {
+        cls: "omd-inline-action",
+        type: "button",
+        text: "Use another model",
+        attr: { title: "The selected model is optional. Choose another compatible local text model." },
+      });
+      choose.addEventListener("click", () => {
+        const answer = this.plugin.localAiState.workflows.qa;
+        const workflow = answer.enabled && missingModels.some((guidance) => localModelNamesMatch(guidance.model, answer.model))
+          ? "qa" : "enrichment";
+        this.plugin.openLocalModelSettings(workflow);
+      });
+    }
     const failure = this.plugin.captureFailureForCurrentIssue();
     if (failure?.issueContext === "ai") {
       const retry = controls.createEl("button", { cls: "omd-inline-action", type: "button", text: "Retry capture" });
@@ -1018,6 +1088,50 @@ export class OmdHomeView extends ItemView {
     });
     check.disabled = this.plugin.aiSetupBusy();
     check.addEventListener("click", () => void this.plugin.checkLocalAiConnection());
+  }
+
+  private renderLocalModelInstall(item: HTMLElement, model: string, command: string | null): HTMLButtonElement | null {
+    const install = item.createDiv({ cls: "omd-model-install" });
+    if (!command) {
+      install.createEl("strong", { text: `Download ${model}` });
+      install.createEl("p", { text: "Model settings: choose a local model, or find its exact name in the Ollama model library." });
+      install.createEl("a", { text: "Ollama model library", attr: { href: "https://ollama.com/library" } });
+      const settings = install.createEl("button", { cls: "omd-inline-action", type: "button", text: "Model settings" });
+      settings.addEventListener("click", () => this.plugin.openLocalWritingSettings());
+      return null;
+    }
+    const terminal = process.platform === "darwin" ? "Terminal" : process.platform === "win32" ? "PowerShell" : "a terminal";
+    const cli = this.plugin.ollamaCli;
+    const feedback = install.createEl("p", {
+      cls: "omd-model-install-feedback",
+      text: cli?.state === "ready"
+        ? `${cli.executable?.includes("/Ollama.app/") ? "Ollama.app found." : "Ollama command verified."} Copy to ${terminal}, or use another model below. After download: Check setup.`
+        : `Copy this command, paste it into ${terminal}, and press ${process.platform === "darwin" ? "Return" : "Enter"}.`,
+      attr: { role: "status", "aria-live": "polite" },
+    });
+    install.createEl("pre", { attr: { title: cli?.detail ?? "" } }).createEl("code", { text: command });
+    const copy = install.createEl("button", { cls: "omd-inline-action", type: "button", text: "Copy install command" });
+    copy.disabled = this.plugin.aiSetupBusy();
+    const copyCommand = async (): Promise<void> => {
+      if (copy.disabled || this.plugin.aiSetupBusy()) return;
+      if (localModelPullCommand(model, this.plugin.settings.ollamaHost, process.platform === "win32", this.plugin.ollamaCli?.executable) !== command
+        || !Object.values(this.plugin.localAiState.workflows).some((workflow) => workflow.enabled && localModelNamesMatch(workflow.model, model))) {
+        feedback.textContent = "Check setup to refresh this card; the model settings changed.";
+        return;
+      }
+      copy.disabled = true;
+      try {
+        await navigator.clipboard.writeText(command);
+        copy.textContent = "Copied";
+        feedback.textContent = `Command copied. Paste it into ${terminal} and press ${process.platform === "darwin" ? "Return" : "Enter"}.${cli ? " After download: Check setup." : ""}`;
+      } catch {
+        feedback.textContent = "Copy failed. Select and copy the command below.";
+      } finally {
+        copy.disabled = this.plugin.aiSetupBusy();
+      }
+    };
+    copy.addEventListener("click", () => void copyCommand());
+    return copy;
   }
 
   private renderHostedAiAttention(body: HTMLElement): void {

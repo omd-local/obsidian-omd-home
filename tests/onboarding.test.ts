@@ -18,7 +18,7 @@ class TestFile {
   }
 }
 
-function onboardingHarness(): Record<string, any> {
+function onboardingHarness(methodName = "openFirstUseGuide", notices: string[] = []): Record<string, any> {
   const source = ts.createSourceFile(
     "src/main.ts",
     readFileSync(resolve("src/main.ts"), "utf8"),
@@ -27,8 +27,8 @@ function onboardingHarness(): Record<string, any> {
   );
   const method = source.statements
     .flatMap((node) => ts.isClassDeclaration(node) ? [...node.members] : [])
-    .find((node) => node.name?.getText(source) === "openFirstUseGuide");
-  assert.ok(method, "Missing production openFirstUseGuide method");
+    .find((node) => node.name?.getText(source) === methodName);
+  assert.ok(method, `Missing production ${methodName} method`);
   const compiled = ts.transpileModule(
     `class Harness { ${method.getText(source)} }`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
@@ -38,8 +38,11 @@ function onboardingHarness(): Record<string, any> {
     "FIRST_USE_GUIDE_TEXT",
     "TFile",
     "Notice",
+    "window",
     `${compiled}\nreturn new Harness();`,
-  )(FIRST_USE_GUIDE_PATH, FIRST_USE_GUIDE_TEXT, TestFile, class {}) as Record<string, any>;
+  )(FIRST_USE_GUIDE_PATH, FIRST_USE_GUIDE_TEXT, TestFile, class {
+    constructor(message: string) { notices.push(message); }
+  }, { setTimeout: (callback: () => void) => callback() }) as Record<string, any>;
 }
 
 function initialWorkspaceHarness(notices: string[]): Record<string, any> {
@@ -142,14 +145,62 @@ test("initial workspace failures stay bounded and do not prevent the guide attem
   assert.match(notices[1]!, /could not open its first-use guide/u);
 });
 
-test("the guide explains defaults and exposes the language-settings action", () => {
+test("the guide relies on Obsidian's inline title and leads to a first capture before optional setup", () => {
   assert.equal(FIRST_USE_GUIDE_PATH, "OMD Home/Welcome to OMD Home.md");
-  assert.match(FIRST_USE_GUIDE_TEXT, /Image text recognition defaults to English/u);
-  assert.match(FIRST_USE_GUIDE_TEXT, /audio transcription detects the spoken language automatically/u);
+  assert.doesNotMatch(FIRST_USE_GUIDE_TEXT, /^# /mu, "Obsidian already displays the filename as the note title");
+  assert.doesNotMatch(FIRST_USE_GUIDE_TEXT, /Welcome to OMD Home/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\[Open OMD settings\]\(obsidian:\/\/omd-home-settings\)/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Detect OMD\*\*.*\*\*Check again\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /omd --version/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Needs attention → Download OMD engine\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Copy install command\*\*.*Terminal.*\*\*Check again\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /Windows\/Linux.*#manual-install/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /https:\/\/example\.com\//u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Polish Markdown\*\*.*\*\*Review links and tags\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*OMD Inbox\*\*/u);
+  assert.ok(FIRST_USE_GUIDE_TEXT.indexOf("https://example.com/") < FIRST_USE_GUIDE_TEXT.indexOf("## Optional"));
+  assert.deepEqual([...FIRST_USE_GUIDE_TEXT.matchAll(/^(\d)\. /gmu)].map((match) => match[1]), ["1", "2", "3", "4"]);
   assert.match(FIRST_USE_GUIDE_TEXT, /\[Open language settings\]\(obsidian:\/\/omd-home-language-settings\)/u);
-  assert.match(FIRST_USE_GUIDE_TEXT, /OMD converter/u);
-  assert.match(FIRST_USE_GUIDE_TEXT, /Local AI/u);
-  assert.match(FIRST_USE_GUIDE_TEXT, /Cloud answers/u);
+  assert.doesNotMatch(FIRST_USE_GUIDE_TEXT, /OMD Engine\.app|prebuilt engine package/u);
+});
+
+test("the welcome note's Mac setup links target existing guide sections", () => {
+  const guide = readFileSync(resolve("docs/getting-started-mac.en.md"), "utf8");
+  const anchors = new Set([
+    ...[...guide.matchAll(/<a id="([^"]+)"/gu)].map((match) => match[1]),
+    ...[...guide.matchAll(/^#{1,6} (.+)$/gmu)].map((match) => match[1]!.toLowerCase()
+      .replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/gu, "-")),
+  ]);
+  const links = [...FIRST_USE_GUIDE_TEXT.matchAll(/getting-started-mac\.en\.md#([^)]*)/gu)];
+  assert.ok(links.length >= 5);
+  for (const [, anchor] of links) assert.ok(anchors.has(anchor), `Missing Mac guide section: ${anchor}`);
+});
+
+test("the welcome settings action opens this plugin and focuses Capture after detection", async () => {
+  const plugin = onboardingHarness("openOmdSettings");
+  const calls: string[] = [];
+  Object.assign(plugin, {
+    unloaded: false,
+    manifest: { id: "omd-home" },
+    enrichmentCapability: { status: "unchecked" },
+    settingTab: { showCaptureSettings: () => calls.push("capture") },
+    app: { setting: { open: () => calls.push("open"), openTabById: (id: string) => calls.push(id) } },
+    checkEnrichmentCapability: async () => { calls.push("detect"); },
+  });
+  await plugin.openOmdSettings();
+  assert.deepEqual(calls, ["open", "omd-home", "detect", "capture"]);
+  calls.length = 0;
+  plugin.enrichmentCapability.status = "ready";
+  await plugin.openOmdSettings();
+  assert.deepEqual(calls, ["open", "omd-home", "capture"]);
+});
+
+test("the settings action provides a manual route when Obsidian's settings API is unavailable", async () => {
+  const notices: string[] = [];
+  const plugin = onboardingHarness("openOmdSettings", notices);
+  Object.assign(plugin, { app: {} });
+  await plugin.openOmdSettings();
+  assert.deepEqual(notices, ["Open settings → OMD Home. Capture and processing contains the OMD check."]);
 });
 
 test("the first-use guide creates and opens once without overwriting an existing note", async () => {
@@ -254,6 +305,7 @@ test("the settings deep link expands and focuses recognition defaults", () => {
   const mainSource = readFileSync(resolve("src/main.ts"), "utf8");
   const settingsSource = readFileSync(resolve("src/settings.ts"), "utf8");
   assert.match(mainSource, /registerObsidianProtocolHandler\("omd-home-language-settings"/u);
+  assert.match(mainSource, /registerObsidianProtocolHandler\("omd-home-settings", \(\) => void this\.openOmdSettings\(\)/u);
   assert.match(mainSource, /showRecognitionSettings\(\)/u);
   assert.match(settingsSource, /recognition\.open = this\.recognitionDefaultsExpanded/u);
   assert.match(settingsSource, /querySelector<HTMLSelectElement>\("select"\)\?\.focus\(\)/u);
