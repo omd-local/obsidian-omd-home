@@ -1,5 +1,9 @@
 # OMD Home 发布 UI / UX 验收记录
 
+**2026-12-03 补充：**发布负责人已[确认真实账号 DeepSeek 验收通过](deepseek-acceptance.md)，
+关闭此前列出的人工验收待办。该确认不改写下列历史测试版本或日期，也不代表代理重新调用 API。
+公开引擎仍为 b5，支持 DeepSeek 的 b6 安装路线与源码合并、正式分发状态分别记录。
+
 检查跨度：2026-09-17–2026-10-06。使用 design-review、qa、visual-verdict 的审查方法。报告保留各轮当时的原生证据与边界；较早段落中的计数和交互只描述对应时间点。
 
 ## Calendar protocol v3 / missing-event / deletion 候选（2026-10-06）

@@ -1,5 +1,10 @@
 # OMD Home 0.2.3 候选人工测试计划与历史记录
 
+> **2026-12-03 状态更新：**发布负责人已确认真实账号 DeepSeek 验收通过，
+> [此前待完成的人工验收项已关闭](deepseek-acceptance.md)。这是负责人确认，
+> 不是发布准备代理重新发起的付费 API 请求；不补写未提供的模型、账号或构建版本。
+> 公开引擎 Release／Homebrew 仍为 b5；DeepSeek 继续使用下述 b6 候选安装路线。
+
 > **2026-11-30 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
 > 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；Engine PR #16 已以 `8f9a722`
 > 并入引擎 `main`，选装 DeepSeek 使用其 **0.3.0b6** 候选。Home 0.2.3 仍未发布 Release；
@@ -25,10 +30,9 @@
 > [English section 9A](getting-started-mac.en.md#deepseek-candidate)核对 artifact provenance／checksum、
 > 新建 venv、选同环境 executable／Python、**Check again** 确认 b6；再设 key、开启
 > **Allow DeepSeek API answers**、选择可用模型并 **Check setup**，逐次 preview 后批准。
-> 本轮 b6 wheel 已做离线安装、readiness、disclosure 与 consent 回归，未调用实网 API。
-> 用最终下载的 b6 wheel 进行真实账号／原生问答仍待复测，不能由旧版 PASS 代替。
-> Engine PR #16 已合并；若发布声明支持 DeepSeek，仍必须有包含修复的可用安装路线，
-> 并完成上述实际 key／model／preview 验收。
+> 当时的 b6 wheel 验证只执行了离线安装、readiness、disclosure 与 consent 回归。
+> 此前单独列出的真实账号验收已由 2026-12-03 负责人确认关闭，详见上方状态更新。
+> Engine PR #16 已合并；若发布声明支持 DeepSeek，仍必须保留包含修复的可用安装路线。
 
 
 > **2026-11-25 公开版说明：**当前配套安装版本为 Home **0.2.2** 与 OMD 后端

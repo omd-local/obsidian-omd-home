@@ -327,7 +327,7 @@ OMD_BUILD_REVISION=8f9a722f97cdcc9fabfc4961af3761ccf01f51c7 "$HOME/.local/share/
 
 应显示 **0.3.0b6**、protocol **1**、DeepSeek disclosure **ready**，且此源码路线的 `build_revision` 必须为 `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7`。回到第 4 步选择这个环境，再完成 key、model、**Check setup** 与逐题 preview。本路线不是 PyPI／Release／Homebrew 更新；与 wheel 相同，它不包含文档转换器、OCR、语音或模型。
 
-b6 告知会说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存/存储地点和可用 cache opt-out 的公开说明仍有限；不承诺零留存。开发版 11 月 21 日的原生成功记录保留；本轮 b6 候选的实网问答仍需使用测试账号手测，离线回归不等于已调用 API。
+b6 告知会说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存/存储地点和可用 cache opt-out 的公开说明仍有限；不承诺零留存。发布负责人已于 [2026-12-03 确认真实账号 DeepSeek 验收通过](deepseek-acceptance.md)。11 月 21 日的开发版记录仍保留原日期；本次负责人确认与离线回归分别记录，不表示发布准备代理重新调用了 API。
 
 两条候选安装路线都只含核心 CLI，不含 Python、文档转换器、OCR、语音或模型。若用此环境 Capture，先运行 `"$HOME/.local/share/omd/b6-test/bin/omd" doctor`。只按[手动安装说明](https://github.com/omd-local/markdown-everything#manual-install)中对应来源的可选工具项补装，跳过 clone 和核心／源码安装步骤，保留当前 b6 安装。每条 Python 转换工具命令中的 `pip install` 都改为 `"$HOME/.local/share/omd/b6-test/bin/python" -m pip install`；若前面改过环境目录名，这里也同步替换。可选 Pillow 13 工具需要 Python 3.11+。也可以在 **Advanced OMD paths** 改回原 b5 路径并 **Check again**；不要卸载已有 b5 或使用 `sudo pip`。完整步骤见[候选安装说明（引擎 main）](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md#test-the-b6-deepseek-candidate)；wheel artifact 内也有 `TESTING.md`。
 

@@ -195,11 +195,12 @@ Login are not needed.
    excerpts and **Data handling**. Choose **Cancel** first, request a new preview,
    then **Send and answer** and check the answer's citations. Keep keys out of reports.
 
-The November 18/21 development-version records remain historical evidence. This
-candidate's wheel installation, readiness, disclosure and source-bound consent
-were verified offline; a real DeepSeek request with the final downloaded b6 wheel
-still needs a test-account/manual pass. Do not mark that gate complete from the
-earlier development success or a passing CI run.
+**2026-12-03:** the release owner [confirmed that real-account DeepSeek acceptance
+had already passed](deepseek-acceptance.md). The human gate is closed; this is not
+a new API run by the release-preparation agent. The November 18/21 records retain
+their historical versions and dates, and offline tests remain separate evidence.
+The steps above are the reproducible setup/check procedure, not an outstanding
+request to repeat the accepted test.
 
 ## Remaining plugin release gates
 
@@ -213,9 +214,9 @@ earlier development success or a passing CI run.
 - Keep installation guides truthful about the CLI prerequisites and optional
   capabilities. A successful CI run does not establish real-machine acceptance
   or Obsidian directory approval.
-- Engine PR #16 is merged. A release advertised with working DeepSeek still needs
-  an available installation containing the disclosure fix and the live key/model/
-  preview acceptance above; the merge alone does not close those gates.
+- Engine PR #16 is merged and real-account DeepSeek acceptance is owner-confirmed.
+  Keep the documented b6 installation available when advertising DeepSeek;
+  public b5 still blocks it, and the merge did not update Release or Homebrew.
 
 Record exact versions, chip/macOS/Obsidian versions, steps and errors. Never include
 API keys, cookies, vault content or personal paths in reports.
