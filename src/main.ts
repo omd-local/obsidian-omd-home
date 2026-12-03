@@ -1505,7 +1505,7 @@ export default class OmdHomePlugin extends Plugin {
       if (inboxReady) {
         this.processingEvents.push(captureWorkflowDoneEvent(vaultRelative));
         this.processingEvents = this.processingEvents.slice(-40);
-        if (!completionWarningShown) new Notice("OMD capture complete");
+        if (!completionWarningShown) new Notice(`Capture saved to OMD Inbox: ${vaultRelative}`);
       }
     } catch (error) {
       const detail = message(error);

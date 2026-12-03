@@ -205,7 +205,9 @@ export class EnrichmentReviewView extends ItemView {
     const empty = this.contentEl.createDiv({ cls: "omd-enrichment-empty" });
     empty.createSpan({ cls: "omd-enrichment-eyebrow", text: "OMD review" });
     empty.createEl("h2", { text: "No note selected" });
-    empty.createEl("p", { text: "Choose review on an inbox note to read it beside this pane." });
+    const instruction = empty.createEl("p", { text: "Choose " });
+    instruction.createEl("strong", { text: "Review" });
+    instruction.append(" on an OMD Inbox note to read it beside this pane.");
   }
 
   private renderProposal(shell: HTMLElement): void {

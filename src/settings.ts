@@ -150,6 +150,18 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     containerEl.empty();
     containerEl.addClass("omd-settings");
 
+    new Setting(containerEl)
+      .setName("Capture and processing")
+      .setDesc("Connect OMD to save links and files as Markdown notes. Return to OMD Home after setup.")
+      .setHeading().settingEl.addClass("omd-settings-heading");
+    this.renderOmdSetup(containerEl);
+
+    const localAiSection = containerEl.createDiv({ cls: "omd-settings-section omd-settings-local-ai" });
+    this.renderLocalAiSection(localAiSection);
+
+    const calendarSection = containerEl.createDiv({ cls: "omd-settings-section omd-settings-calendar" });
+    this.renderCalendarSection(calendarSection);
+
     new Setting(containerEl).setName("Home").setHeading().settingEl.addClass("omd-settings-heading");
     new Setting(containerEl)
       .setName("Open OMD Home on launch")
@@ -158,15 +170,6 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         this.plugin.settings.openOnLaunch = value;
         await this.saveSettingsInOrder();
       }));
-
-    const localAiSection = containerEl.createDiv({ cls: "omd-settings-section omd-settings-local-ai" });
-    this.renderLocalAiSection(localAiSection);
-
-    new Setting(containerEl).setName("Capture and processing").setHeading().settingEl.addClass("omd-settings-heading");
-    this.renderOmdSetup(containerEl);
-
-    const calendarSection = containerEl.createDiv({ cls: "omd-settings-section omd-settings-calendar" });
-    this.renderCalendarSection(calendarSection);
   }
 
   private renderCalendarSection(container: HTMLElement): void {

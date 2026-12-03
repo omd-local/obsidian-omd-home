@@ -190,7 +190,7 @@ export class Omnibox {
     if (this.actionBar.childElementCount && signature === this.quickActionSignature) return;
     this.quickActionSignature = signature;
     this.actionBar.empty();
-    this.quickAction(this.actionBar, "link", "Capture URL or file", () => this.plugin.openCaptureModal(), true);
+    this.quickAction(this.actionBar, "link", "Capture URL or file", () => this.plugin.openCaptureModal());
     this.quickAction(this.actionBar, "calendar-plus", "New event", () => void this.plugin.createCalendarEvent());
     this.quickAction(this.actionBar, "terminal-square", "Commands", () => this.usePrefix(">"));
     this.quickAction(this.actionBar, "sparkles", "Ask vault", () => this.usePrefix("@"));
@@ -235,7 +235,9 @@ export class Omnibox {
         action: () => {
           if (!this.commands.executeCommandById(command.id)) new Notice("This command is unavailable in the current view.");
         },
-      })));
+      })), "No matching commands", commands.length
+        ? "Press Enter to run the first matching command."
+        : "Try another command name after >.");
       return;
     }
     const files = this.searchVault(query).slice(0, 7);
@@ -244,7 +246,9 @@ export class Omnibox {
       detail: file.path,
       action: () => void this.app.workspace.openLinkText(file.path, "", false),
       file,
-    })));
+    })), "No matching notes", files.length
+      ? "Choose a note to open it, or press Enter to ask your vault."
+      : "Press Enter to ask your vault.");
   }
 
   private async execute(): Promise<void> {
@@ -361,9 +365,16 @@ export class Omnibox {
     new Notice("Saved to inbox");
   }
 
-  private showRows(rows: OmniboxRow[]): void {
+  private showRows(rows: OmniboxRow[], emptyMessage: string, hint: string): void {
     this.results.empty();
-    this.setResultsVisible(rows.length > 0);
+    this.setResultsVisible(true);
+    if (!rows.length) {
+      this.results.createDiv({
+        cls: "omd-omnibox-empty",
+        text: emptyMessage,
+        attr: { role: "status", "aria-live": "polite" },
+      });
+    }
     for (const row of rows) {
       const parent = row.file
         ? this.results.createDiv({ cls: "omd-result-action-row" })
@@ -377,6 +388,7 @@ export class Omnibox {
       });
       if (row.file) this.createPinButton(parent, row.file);
     }
+    this.results.createDiv({ cls: "omd-result-detail omd-omnibox-hint", text: hint });
   }
 
   private createPinButton(parent: HTMLElement, file: TFile): void {
