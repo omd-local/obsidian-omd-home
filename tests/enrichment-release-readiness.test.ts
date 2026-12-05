@@ -108,26 +108,26 @@ test("Mac installation guides match the plugin and paired backend release", () =
     for (const asset of ["main.js", "manifest.json", "styles.css"]) {
       assert.ok(content.includes(`/releases/download/${version}/${asset}`), `${guide} must pin ${asset} to ${version}`);
     }
-    assert.match(content, /0\.3\.0b5/u);
+    assert.match(content, /0\.3\.0b6/u);
     assert.doesNotMatch(content, /iphone-direct-capture\.md|evidence-verification\.md/u);
   }
-  assert.match(readme, /markdown-everything\/releases\/tag\/v0\.3\.0b5/u);
+  assert.match(readme, /markdown-everything\/releases\/tag\/v0\.3\.0b6/u);
   assert.doesNotMatch(readme, /public Homebrew backend currently predates|clear both recognition preferences|iphone-direct-capture\.md|evidence-verification\.md/iu);
   for (const prototype of ["src/direct-capture.ts", "src/evidence-verification.ts", "src/evidence-verification-schema.ts"]) {
     assert.equal(existsSync(path.join(repoRoot, prototype)), false, `${prototype} must stay outside the Mac release`);
   }
 });
 
-test("candidate setup keeps public Capture and optional DeepSeek wheel installation distinct", () => {
+test("candidate setup shares the b6 Release backend for Capture and optional DeepSeek", () => {
   for (const file of [
     "README.md", "docs/first-install-beta.md", "docs/getting-started-mac.md",
     "docs/getting-started-mac.en.md", "docs/release-checklist.md", "docs/manual-test-plan.md", "docs/ui-backlog.md",
   ]) {
     const text = readText(file);
-    assert.match(text, /0\.3\.0b5/u, `${file} must identify the paired public CLI`);
+    assert.match(text, /0\.3\.0b6/u, `${file} must identify the shared b6 CLI`);
     assert.doesNotMatch(text, /omd-engine-unsigned|Build independent macOS engine|actions\/workflows\/macos-engine\.yml|docs\/macos-signing\.md|build_bundle\.py --strict-release/u, `${file} must not require a removed engine distribution`);
     if (file !== "docs/ui-backlog.md") {
-      assert.match(text, /0\.3\.0b6/u, `${file} must identify the optional DeepSeek candidate`);
+      assert.match(text, /0\.3\.0b6/u, `${file} must identify the shared DeepSeek backend`);
       assert.doesNotMatch(text, /installation\/connection documentation only|仅更新安装连接文档/u, `${file} must describe the functional engine candidate`);
       assert.doesNotMatch(text, /markdown-everything\/blob\/agent\/public-beta-first-install/u, `${file} must use the merged engine guide`);
     }
@@ -138,11 +138,14 @@ test("candidate setup keeps public Capture and optional DeepSeek wheel installat
     assert.match(text, /Xcode alone is not sufficient on Tahoe/u);
     assert.match(text, /install requested/u);
     assert.match(text, /markdown-everything\/blob\/main\/docs\/macos-engine\.md/u);
-    assert.match(text, /omd-engine-pr-wheel/u);
-    assert.match(text, /actions\/runs\/46249262677\/artifacts\/15304603905/u);
-    assert.match(text, /6c115890ff7836c63a1705c8457ae001882e4a65/u);
-    assert.match(text, /OMD_BUILD_REVISION=8f9a722f97cdcc9fabfc4961af3761ccf01f51c7/u);
-    assert.match(text, /markdown-everything\/archive\/8f9a722f97cdcc9fabfc4961af3761ccf01f51c7\.zip/u);
+    assert.match(text, /markdown-everything\/releases\/tag\/v0\.3\.0b6/u);
+    assert.match(text, /releases\/download\/v0\.3\.0b6\/omd-0\.3\.0b6-py3-none-any\.whl/u);
+    assert.match(text, /releases\/download\/v0\.3\.0b6\/SHA256SUMS/u);
+    assert.match(text, /releases\/download\/v0\.3\.0b6\/build-info\.json/u);
+    assert.match(text, /source_revision/u);
+    assert.match(text, /build_revision/u);
+    assert.match(text, /brew upgrade omd-local\/omd\/omd/u);
+    assert.doesNotMatch(text, /omd-engine-pr-wheel|15304603905|OMD_BUILD_REVISION=8f9a722/u);
     assert.match(text, /shasum -a 256 -c SHA256SUMS/u);
     assert.match(text, /python3 -m venv/u);
     assert.match(text, /pip install \.\/omd-0\.3\.0b6-py3-none-any\.whl/u);

@@ -803,7 +803,7 @@ test("OMD setup makes automatic discovery primary and keeps path overrides advan
   assert.doesNotMatch(source, /this\.pathSetting\(containerEl, "OMD executable"/u);
 });
 
-test("settings lead with Home and AI answers before capture and calendar setup", () => {
+test("settings lead with capture setup before optional AI, calendar and launch preferences", () => {
   const display = extractFunctionBody(source, "display(): void");
   const homeHeading = display.indexOf('setName("Home")');
   const startupToggle = display.indexOf('setName("Open OMD Home on launch")');
@@ -812,9 +812,9 @@ test("settings lead with Home and AI answers before capture and calendar setup",
   const setup = display.indexOf("this.renderOmdSetup(containerEl)");
   const calendarSection = display.indexOf('createDiv({ cls: "omd-settings-section omd-settings-calendar" })');
   assert.ok(homeHeading >= 0 && homeHeading < startupToggle);
-  assert.ok(startupToggle < localAiSection);
-  assert.ok(localAiSection < captureHeading && captureHeading < setup);
-  assert.ok(setup < calendarSection);
+  assert.ok(captureHeading >= 0 && captureHeading < setup);
+  assert.ok(setup < localAiSection && localAiSection < calendarSection);
+  assert.ok(calendarSection < homeHeading);
   assert.doesNotMatch(display, /omd-settings-intro|Open, ask, capture, and sync|Choose what opens at startup/u);
   assert.doesNotMatch(display, /setName\("Startup"\)/u);
   assert.doesNotMatch(stylesSource, /\.omd-settings-intro/u);

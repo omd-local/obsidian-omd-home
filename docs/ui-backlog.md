@@ -1236,7 +1236,9 @@ CLT，但当前 Homebrew 安装仍判定工具链不满足要求”追踪，不�
   配置问题，并给出对应恢复指引，避免要求用户在未就绪时反复运行 `omd`。
 - 安装文档与界面指引保持一致；在干净环境及已安装 CLT 的环境记录从依赖失败到安装验证成功的完整结果。
 
-**当前范围与剩余问题（2026-11-29）：** Home `0.2.3` 候选配合公开 CLI `0.3.0b5`，不提供独立
+**2026-12-05 安装指引更新：** 当前指南使用已公开的同一 OMD `0.3.0b6` beta 后端，通过 Release／Homebrew 完成基础 Capture 和选装 DeepSeek；[精确源码版本与资产校验信息](first-install-beta.md#engine-release-provenance)另行记录。Home `0.2.3` 仍为插件候选；以下 11 月 29 日内容保留为历史记录。
+
+**历史范围与剩余问题（2026-11-29）：** Home `0.2.3` 候选配合公开 CLI `0.3.0b5`，不提供独立
 App／PKG 安装包。缺失引擎时显示 **Copy install steps**、**Install guide** 和 **Check again**；用户按
 现有公开 Homebrew 路线在 Obsidian 外安装，再验证版本、`omd doctor` 和 bridge capabilities。
 双语指南新增只读的系统／CLT 诊断及 PATH／自定义可执行文件恢复说明；不会自动安装开发工具、接受

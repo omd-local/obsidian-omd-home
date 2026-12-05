@@ -143,7 +143,7 @@ test("omnibox offers working start and stop controls for the native recorder wit
   actions.find((action) => action.label === "Stop recording")?.run();
   assert.deepEqual(clicks, ["start", "stop"]);
   assert.equal(actions.some((action) => action.label === "Recording"), false);
-  assert.deepEqual(actions.filter((action) => action.primary).map((action) => action.label), ["Capture URL or file"]);
+  assert.deepEqual(actions.filter((action) => action.primary), [], "Home owns the persistent primary Capture action");
 });
 
 test("omnibox quick actions do not evaluate unrelated command availability callbacks", () => {

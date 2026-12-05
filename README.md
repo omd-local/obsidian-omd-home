@@ -38,28 +38,21 @@ suggested links and tags before choosing **Apply**.
 
 ## Install
 
-> **First-install candidate testing:** download Home 0.2.3 from its main CI workflow
-> artifact and follow the Mac guide in a test vault. Connect the existing public
-> OMD 0.3.0b5 CLI, installed separately with its documented Homebrew or source
-> route. [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16)
-> is merged into engine `main`. Optional DeepSeek testing uses its separate
-> **0.3.0b6** [verified CI wheel](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905), available until December 13,
-> or the [merged-source alternative](docs/getting-started-mac.en.md#deepseek-merged-source) afterward;
-> follow the [DeepSeek candidate steps](docs/getting-started-mac.en.md#deepseek-candidate).
-> No app or native installer is required.
-> Release assets are not published; versioned download/BRAT instructions apply
-> after publication. The current public
-> pair remains [Home 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2)
-> and [OMD 0.3.0b5](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b5).
+> **First-install candidate testing:** download Home 0.2.3 from the matching
+> successful PR #10 CI artifact (main after merge), then follow the Mac guide in a test vault. Install OMD **0.3.0b6**
+> separately for basic Capture and optional DeepSeek; no separate DeepSeek
+> engine environment, app or native installer is required.
+> **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
+> Home 0.2.3 Release assets are not published; versioned download/BRAT instructions
+> apply after publication. The public plugin remains [Home 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2).
 > See [candidate scope and acceptance](docs/first-install-beta.md).
 
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
-or [简体中文指南](docs/getting-started-mac.md). The steps below pair **OMD Home 0.2.3**
-with public **OMD CLI 0.3.0b5** for basic Capture; optional DeepSeek tests use
-**0.3.0b6**, now merged into engine `main`. The latest public engine Release and
-Homebrew formula remain **0.3.0b5**; `brew install` or `brew upgrade` does not
-provide b6. Install the plugin and backend separately; basic
-conversion does not need AI.
+or [简体中文指南](docs/getting-started-mac.md). The steps below pair the
+**OMD Home 0.2.3 candidate** with [OMD CLI **0.3.0b6**](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6).
+Install or upgrade the backend using Homebrew, or choose the guide's
+[Python wheel alternative](docs/getting-started-mac.en.md#python-wheel).
+Install the plugin and backend separately; basic conversion does not need AI.
 
 <a id="from-a-github-release"></a>
 
@@ -68,7 +61,9 @@ conversion does not need AI.
 You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
 
-For this candidate, sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
+For the current unmerged UI/readiness candidate, open [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10), select its latest successful CI run under **Checks**, and download **omd-home-pr-candidate**. Confirm `build-info.json`'s `source_commit` matches that PR head; retain `tested_commit` as its tested merge identity. After merging, use the main route below.
+
+For main candidate testing, sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
 Choose the latest successful **push** run for the main commit you intend to test.
 On its run summary, download **Artifacts → omd-home-main-candidate**. Check that
 `build-info.json`'s `source_commit` and `tested_commit` both match that run's commit;
@@ -128,14 +123,19 @@ OMD performs conversion on your computer. OMD Home does not install, update,
 or bundle OMD, Python, Ollama, or the EventKit helper.
 
 On macOS, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
-The Home 0.2.3 candidate is tested against public **OMD 0.3.0b5**. If Homebrew
-is already installed and its prerequisites are ready, run in Terminal:
+Use **OMD 0.3.0b6** for the current candidate. If Homebrew is already installed
+and its prerequisites are ready, run in Terminal:
 
 ```bash
 brew install omd-local/omd/omd
+omd --version
 omd doctor
 omd capabilities --json
 ```
+
+For an existing Homebrew installation, run `brew update` and
+`brew upgrade omd-local/omd/omd` instead. Confirm **0.3.0b6** and protocol **1**
+using the exact executable that Home checks.
 
 Homebrew may require current Command Line Tools and installs its own Python and
 conversion dependencies. A downloaded bottle or an `xcode-select: install requested`
@@ -300,16 +300,15 @@ want. The plugin checks each backend capability before enabling its integration.
 | Audio transcription | A local Whisper installation, its model, and ffmpeg | The Mac guide uses Apple Silicon MLX; tools and models are separate from the plugin |
 | Link and tag proposals | A compatible OMD executable and local Ollama | Review-first; no write before Apply |
 | Local Vault Q&A | OMD with retrieval support, a Python interpreter, and local Ollama | Bounded evidence over loopback; read-only |
-| Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek requires the b6 candidate | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
+| Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek requires OMD 0.3.0b6 or a later compatible release | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
 | Keyword + semantic search | A local embedding model selected in settings | Derived vectors stay local; query vectors are not persisted |
 | Apple Calendar sync | macOS 14+, EventKit helper, Calendar permission | Explicitly selected calendars only |
 | Google or Outlook calendar sync | Account already added to macOS Calendar | Uses the same selected EventKit calendars |
 
 This table describes the plugin's integrations. Availability depends on the
-installed backend's advertised capabilities and optional tools. Public b5
-supplies the matching Mac interfaces for basic Capture. DeepSeek's disclosure
-fix is in the b6 candidate; public b5 still blocks that provider. Start with
-basic capture, then follow the [optional DeepSeek setup](docs/getting-started-mac.en.md#deepseek-candidate)
+installed backend's advertised capabilities and optional tools. OMD **0.3.0b6**
+provides the shared backend for basic Capture and the DeepSeek disclosure fix.
+Start with basic capture, then follow the [optional DeepSeek setup](docs/getting-started-mac.en.md#deepseek-candidate)
 only if you need it.
 
 ### OCR and audio transcription
@@ -341,9 +340,10 @@ access and disk space; complete a short real capture before a demo.
 
 OMD Home supports explicit answer-provider setup for local Ollama on this computer,
 Ollama Cloud through the local Ollama app, OpenAI API, and Anthropic API.
-DeepSeek API is available for candidate testing with OMD **0.3.0b6**, which
-includes the previously validated development disclosure fix. Public b5 still
-blocks it. Follow the [b6 wheel installation and DeepSeek checks](docs/getting-started-mac.en.md#deepseek-candidate).
+DeepSeek API uses the same OMD **0.3.0b6** installation as Capture, including
+the previously validated disclosure fix. Follow the
+[optional DeepSeek checks](docs/getting-started-mac.en.md#deepseek-candidate).
+The release owner [confirmed real-account acceptance on 2026-12-03](docs/deepseek-acceptance.md).
 Missing, unverified or expired disclosures still block requests; a ready
 disclosure does not validate an API key or guarantee model availability.
 
@@ -400,7 +400,7 @@ Settings provide:
    - For **OpenAI API**, **Anthropic API**, or **DeepSeek API**, configure a
      developer API key, enable the selected provider's **Allow … answers**
      setting, choose a model from the catalog, and run **Check setup**.
-     DeepSeek first requires the [b6 candidate backend](docs/getting-started-mac.en.md#deepseek-candidate).
+     DeepSeek uses the same [OMD 0.3.0b6 backend](docs/getting-started-mac.en.md#install-backend).
      On macOS, paste the actual API key into the password field and press
      **Save & check** to store it in macOS Keychain and immediately check the
      provider connection. On Windows and
@@ -804,8 +804,9 @@ fixture update with `--accept`.
 | Read this | When you need it |
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
-| [Manual test plan](https://github.com/omd-local/obsidian-omd-home/blob/0.2.3/docs/manual-test-plan.md) | Exact desktop QA, local AI benchmarks, background work, reload, and unload cases |
-| [Release checklist](https://github.com/omd-local/obsidian-omd-home/blob/0.2.3/docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
+| [Manual test plan](docs/manual-test-plan.md) | Exact desktop QA, local AI benchmarks, background work, reload, and unload cases |
+| [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
+| [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
 | [Third-party notices](THIRD_PARTY_NOTICES) | Licences and notices for bundled third-party components |
 

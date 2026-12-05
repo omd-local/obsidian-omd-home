@@ -1,5 +1,12 @@
 # OMD Home 发布 UI / UX 验收记录
 
+**2026-12-03 补充：**发布负责人已[确认真实账号 DeepSeek 验收通过](deepseek-acceptance.md)，
+关闭此前列出的人工验收待办。该确认不改写下列历史测试版本或日期，也不代表代理重新调用 API。
+**2026-12-05 安装路线更新：** 当前指南将基础 Capture 与选装 DeepSeek
+统一到已公开的 OMD **0.3.0b6** beta Release／Homebrew 安装路线；
+[精确源码版本与资产校验信息](first-install-beta.md#engine-release-provenance)另行记录。
+Home **0.2.3** 仍为插件候选。下文历史测试版本、真实账号确认与最终原生 UI 验收分别记录。
+
 检查跨度：2026-09-17–2026-10-06。使用 design-review、qa、visual-verdict 的审查方法。报告保留各轮当时的原生证据与边界；较早段落中的计数和交互只描述对应时间点。
 
 ## Calendar protocol v3 / missing-event / deletion 候选（2026-10-06）
