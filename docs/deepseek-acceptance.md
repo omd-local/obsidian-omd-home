@@ -12,12 +12,15 @@ account, executable path, build revision or native-test log; none is inferred
 here. The November development-version records retain their original dates and
 versions. Offline regression results remain separate evidence.
 
-The distribution status is unchanged: the disclosure fix is merged into engine
-`main` in **0.3.0b6**, while the public engine Release and Homebrew formula remain
-**0.3.0b5**. Public b5 still blocks DeepSeek. Use the documented
-[b6 wheel or pinned-source installation](getting-started-mac.en.md#deepseek-candidate)
-for DeepSeek; merging source does not publish a new package. Home **0.2.3** remains
-an unpublished release candidate.
+**2026-12-05 distribution update.** OMD **0.3.0b6** is now a
+[public beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6),
+and the [Homebrew update is merged](https://github.com/omd-local/homebrew-omd/pull/4).
+Use the same backend for Capture and DeepSeek; the [release identity and verified
+asset checksums](first-install-beta.md#engine-release-provenance) are recorded
+separately. The earlier PR wheel and pinned archive are historical routes.
+This distribution update does not supply a new real-account test or rewrite
+the December 3 owner's confirmation. Home **0.2.3** remains an unpublished
+plugin candidate.
 
 Normal release checks still apply to later code changes and final plugin assets.
 Provider opt-in, key/model checks, current data-handling disclosure and approval

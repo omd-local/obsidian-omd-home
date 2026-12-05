@@ -1,11 +1,12 @@
-# First-install beta: Home 0.2.3 / public OMD CLI 0.3.0b5 / optional DeepSeek 0.3.0b6
+# First-install beta: Home 0.2.3 / OMD CLI 0.3.0b6
 
-Download the plugin candidate from its main CI workflow artifact and use a separate
-test vault. Home 0.2.3 Release assets are not published; versioned Release and
-BRAT links apply after publication. The public Home 0.2.2 and OMD 0.3.0b5 releases
-are unchanged. Basic Capture pairs the new plugin with the existing public b5
-CLI. Optional DeepSeek tests use the separate b6 wheel or merged-source candidate
-described below.
+Download the plugin candidate from PR #10's matching successful CI artifact
+(main after merge) and use a separate test vault. Home 0.2.3 Release assets are not published; versioned Release and
+BRAT links apply after publication. The public plugin remains Home 0.2.2.
+Use the same OMD **0.3.0b6** backend for basic Capture and optional DeepSeek;
+there is no separate DeepSeek engine environment.
+
+> **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
 
 ## Scope and release status
 
@@ -22,21 +23,41 @@ require **Test semantic search**.
 into engine `main` on November 30 as [`8f9a722`](https://github.com/omd-local/markdown-everything/commit/8f9a722f97cdcc9fabfc4961af3761ccf01f51c7),
 including the **0.3.0b6** candidate and previously validated DeepSeek disclosure fix.
 Its final reviewed PR head was `6c115890ff7836c63a1705c8457ae001882e4a65`.
-All required checks passed, and [verified CI run 46249262677](https://github.com/omd-local/markdown-everything/actions/runs/46249262677)
-provides the retained **omd-engine-pr-wheel** artifact: CLI wheel, checksums,
-build provenance and testing instructions. It is a separate optional download,
-with no app or native installer. This merge does not create a tag, Release or
-Homebrew update; the latest public engine Release and formula remain **0.3.0b5**,
-so `brew install` / `brew upgrade` does not install b6. Home 0.2.3 remains an unpublished release candidate. Keep public b5 for
-basic Capture. Its documented Homebrew or source/Python route remains valid;
-Homebrew may require current Command Line Tools. This candidate improves setup
-guidance and does not claim those external installation problems are fixed.
+All required checks passed at that merge. This is historical source-review
+provenance; the former PR wheel and pinned merge archive are no longer the normal
+installation route. Use [OMD **0.3.0b6**](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) through Homebrew or the
+[Release wheel alternative](getting-started-mac.en.md#python-wheel).
+Homebrew may require current Command Line Tools; setup guidance does not claim
+those external prerequisites are removed. Home **0.2.3** remains an unpublished
+plugin candidate.
+
+<a id="engine-release-provenance"></a>
+
+## Engine release provenance
+
+The [OMD 0.3.0b6 beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
+was published on **2026-12-05** as a public prerelease. Its downloaded assets
+were checked against the tested build and `SHA256SUMS`.
+
+| Record | Value |
+| --- | --- |
+| Full `source_revision` / expected `build_revision` | `36a489057aff4c99dcc919178014aaa7879f29f3` |
+| Wheel SHA-256 | `58f75b599142f5ed3f7151fed33e241727ccd9dd3f37d45d2d938742a8073a14` |
+| Source distribution SHA-256 | `6d2f8bda363ca7504ae7609b5b9c35bb6010b67f72411f4054a67fdee331e83e` |
+| Homebrew formula commit | [`5ba4b21840ca78feb1f8fbe460c2b5c583c1dacc`](https://github.com/omd-local/homebrew-omd/commit/5ba4b21840ca78feb1f8fbe460c2b5c583c1dacc) — [PR #4](https://github.com/omd-local/homebrew-omd/pull/4) |
+
+Retain the Release's `build-info.json`. A version string alone does not distinguish
+older b6 development builds; compare capabilities `build_revision` using the
+exact executable Home resolves. This package verification is separate from the
+[December 3 real-account DeepSeek confirmation](deepseek-acceptance.md).
 
 ## Download the plugin and follow the Mac guide
 
 Use the same [English installation guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#manual-install)
 or [简体中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#manual-install)
 on the test Mac. Follow sections **1 → 3 → 4–6** for basic Capture.
+
+**Before PR #10 merges:** use its latest successful **Checks** run and **omd-home-pr-candidate** from [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10), with `source_commit` matching the PR head and `tested_commit` retained as the merge identity. For main candidate testing after merge, use the following steps.
 
 1. Sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
    Select the latest successful **push** run for the main commit you intend to
@@ -47,14 +68,12 @@ on the test Mac. Follow sections **1 → 3 → 4–6** for basic Capture.
    `tested_commit` both equal that main run's commit, retain its run URL, and
    run `shasum -a 256 -c SHA256SUMS` from the extracted package directory on Mac;
    every item must report **OK**. No Git, Node.js or local plugin build is required.
-3. Follow guide section 4 to install the public b5 CLI outside Obsidian or connect
-   an existing compatible installation. Complete sections 5–6 for basic Capture.
-   For optional DeepSeek afterward, use the separate b6 wheel from the fixed
-   verified engine CI run above
+3. Follow guide section 4 to install or upgrade OMD **0.3.0b6** outside Obsidian,
+   or connect that version in an existing Python environment. Complete sections
+   5–6 for basic Capture. For optional DeepSeek afterward, keep the same backend
    and follow [English section 9A](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#deepseek-candidate)
-   or [中文第 9A 节](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#deepseek-candidate). Create a new Python
-   environment and connect its exact executable; changing a version label does
-   not upgrade the installed backend.
+   or [中文第 9A 节](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#deepseek-candidate).
+   Changing a version label does not upgrade the installed backend.
 
 Home workflow artifacts last **14 days**. A run must contain the packaging
 workflow and an actual downloadable artifact; older main runs may not. If
@@ -64,15 +83,10 @@ old artifact for later main changes. Only when explicitly testing an open PR,
 use its matching successful run's **omd-home-pr-candidate**: `source_commit`
 matches `pull_request_head`, while `tested_commit` records the tested merge and
 may differ. Retain that PR identity separately from main.
-The merged engine PR's [fixed wheel artifact](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905)
-expires on **2026-12-13**. If expired or unavailable, use the verified
-[merged-source alternative](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#deepseek-merged-source)
-or [中文源码备用路线](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#deepseek-merged-source).
-It installs fixed commit `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7` into a new
-Python environment without Git; an existing successful wheel installation needs
-no replacement. This is a source install, not a published PyPI/Release update.
-Downloading artifacts requires a signed-in GitHub account with read access;
-see [GitHub's instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
+The engine wheel comes from the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6), not an
+expiring PR artifact. Verify its checksum and record its build revision using
+section 4 of the Mac guide. Only Home's CI artifact download requires a signed-in
+GitHub account; see [GitHub's instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
 
 ## Included
 
@@ -91,9 +105,9 @@ see [GitHub's instructions](https://docs.github.com/en/actions/how-tos/manage-wo
 - Common CLI discovery and explicit executable/Python overrides remain available.
   The resolved executable's capability contract determines readiness.
 - OCR/languages, transcription, local AI and the Calendar helper remain optional
-  feature setup. Public b5 runtime behavior is unchanged.
-- DeepSeek is blocked by public b5's unverified disclosure. The b6 candidate
-  restores the development behavior with current review/expiry checks. Configure
+  feature setup; installing the core wheel does not install their tools or models.
+- OMD 0.3.0b6 includes the previously validated DeepSeek disclosure fix while
+  retaining current review/expiry checks. Configure
   **Developer key → Save & check**, enable **Allow DeepSeek API answers**, choose
   an available model, run **Check setup**, then inspect and approve each preview.
   No credential, provider, or question approval is supplied by installing b6.
@@ -113,7 +127,7 @@ Login are not needed.
    remain intact. **Download OMD engine** opens Homebrew
    and CLT detection, the official Homebrew installer link when missing, a copyable
    OMD install command, and **Check again**. Copying must not start installation.
-2. Install/connect the public b5 CLI outside Obsidian. Record `omd --version`,
+2. Install/upgrade/connect OMD **0.3.0b6** outside Obsidian. Record `omd --version`,
    `omd doctor` and `omd capabilities --json` using the exact executable resolved
    by Home. Under **Capture and processing**, choose **Check again**.
 3. If Homebrew reports outdated CLT or **Xcode alone is not sufficient on Tahoe**,
@@ -176,20 +190,17 @@ Login are not needed.
 
 ### Optional DeepSeek acceptance
 
-1. Download **omd-engine-pr-wheel** from [verified CI run 46249262677](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905).
-   Check that `build-info.json` records reviewed PR head
-   `6c115890ff7836c63a1705c8457ae001882e4a65`; retain its tested commit and run URL.
-   The installed wheel's `build_revision` must match that `tested_commit`,
-   which may differ from final squash merge `8f9a722`;
-   verify `SHA256SUMS`, install into a new venv using guide section 9A, and retain
-   the working b5 installation. The core wheel does not install converters or models.
-   If using the merged-source alternative instead, record exact source commit
-   `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7` and confirm that `build_revision`
-   matches it. This source-only revision check does not apply to the retained CI wheel.
-2. Select that venv's absolute **OMD executable override**, and its Python override
-   if needed. Choose **Check again**, confirm **0.3.0b6** / protocol **1**, and
-   verify disclosure readiness. Missing, unverified or expired disclosures must
-   still block requests; a ready disclosure does not establish key/model access.
+1. Install or upgrade the shared OMD **0.3.0b6** backend using guide section 4.
+   For the Release wheel, verify its hash against `SHA256SUMS`, record the Release
+   source revision and confirm that capabilities `build_revision` matches it.
+   The core wheel does not install converters or models. No expiring PR artifact
+   or historical source pin is needed.
+2. Under **Capture and processing**, choose **Check again**. Verify the exact
+   executable Home resolves reports **0.3.0b6** / protocol **1** and disclosure
+   readiness. Use **Advanced OMD paths → OMD executable override** only if
+   automatic discovery selects another installation; any Python override must
+   use that same environment. Missing, unverified or expired disclosures must
+   still block requests; readiness does not establish key/model access.
 3. Configure the key, provider opt-in and available model, then run **Check setup**.
    Preview one test-note question; check provider, model, `api.deepseek.com`, bounded
    excerpts and **Data handling**. Choose **Cancel** first, request a new preview,
@@ -215,8 +226,9 @@ request to repeat the accepted test.
   capabilities. A successful CI run does not establish real-machine acceptance
   or Obsidian directory approval.
 - Engine PR #16 is merged and real-account DeepSeek acceptance is owner-confirmed.
-  Keep the documented b6 installation available when advertising DeepSeek;
-  public b5 still blocks it, and the merge did not update Release or Homebrew.
+  Keep the shared b6 installation and provenance instructions current when
+  advertising DeepSeek. Publishing an engine does not publish Home 0.2.3 or
+  complete its remaining native UI and Community directory gates.
 
 Record exact versions, chip/macOS/Obsidian versions, steps and errors. Never include
 API keys, cookies, vault content or personal paths in reports.

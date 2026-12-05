@@ -1,11 +1,21 @@
 # OMD Home 0.2.3 候选人工测试计划与历史记录
 
-> **2026-12-03 状态更新：**发布负责人已确认真实账号 DeepSeek 验收通过，
+> **2026-12-05 当前安装路线：** 本次配套使用同一 OMD CLI **0.3.0b6**
+> 完成基础 Capture 与选装 DeepSeek。引擎 beta Release 与 Homebrew 更新已公开，
+> [精确源码版本与资产校验信息](first-install-beta.md#engine-release-provenance)另行记录。
+> 发布后按[中文安装指南第 4 节](getting-started-mac.md#install-backend)或
+> [English section 4](getting-started-mac.en.md#install-backend)安装／升级，再用 Home 实际解析的路径
+> 核对 `--version`、protocol **1**、`build_revision` 与 `doctor`。wheel 改用固定 Release，
+> 不再要求旧 PR artifact 或 `8f9a722` 源码备用路线。Home **0.2.3** 仍是插件候选；公开插件仍为 **0.2.2**。
+> 2026-12-03 的真实账号 DeepSeek 负责人确认继续有效；以下按日期保留的旧安装步骤只记录当时状态，
+> 不作为当前安装指引，也不代表本次重新完成全部原生 Obsidian 或官方目录验收。
+
+> **2026-12-03 历史状态记录：**发布负责人已确认真实账号 DeepSeek 验收通过，
 > [此前待完成的人工验收项已关闭](deepseek-acceptance.md)。这是负责人确认，
 > 不是发布准备代理重新发起的付费 API 请求；不补写未提供的模型、账号或构建版本。
-> 公开引擎 Release／Homebrew 仍为 b5；DeepSeek 继续使用下述 b6 候选安装路线。
+> 当时公开引擎 Release／Homebrew 为 b5；当前安装路线以上方 12 月 5 日更新为准。
 
-> **2026-11-30 当前候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
+> **2026-11-30 历史候选范围：** Home **0.2.3** 配公开 OMD CLI **0.3.0b5**。
 > 基础 Capture 继续使用现有 Homebrew／源码 Python 环境路线；Engine PR #16 已以 `8f9a722`
 > 并入引擎 `main`，选装 DeepSeek 使用其 **0.3.0b6** 候选。Home 0.2.3 仍未发布 Release；
 > 合并不代表已经发布 tag、Release 或 Homebrew 更新；公开 Release／formula 仍为 b5，
@@ -35,7 +45,7 @@
 > Engine PR #16 已合并；若发布声明支持 DeepSeek，仍必须保留包含修复的可用安装路线。
 
 
-> **2026-11-25 公开版说明：**当前配套安装版本为 Home **0.2.2** 与 OMD 后端
+> **2026-11-25 历史公开版说明：**当时配套安装版本为 Home **0.2.2** 与 OMD 后端
 > **0.3.0b5**，新用户请使用[中文安装指南](getting-started-mac.md)或
 > [English guide](getting-started-mac.en.md)。本计划保留此前 0.2.1 的人工测试步骤和
 > 历史记录；记录中的完成状态不是这次配套发布已重新执行全部原生 UI 测试的证明。

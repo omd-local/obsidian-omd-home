@@ -3,22 +3,24 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the current first-install candidate, pair Home **0.2.3** with public OMD CLI
-**0.3.0b5** for basic Capture. Optional DeepSeek tests use the separate **0.3.0b6**
-wheel candidate from [Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16),
-now merged into engine `main` as `8f9a722`. This merge does not publish a tag,
-Release or Homebrew update; public Release and formula remain **0.3.0b5**, so
-`brew install` / `brew upgrade` does not install b6. Home 0.2.3 remains an unpublished release candidate. The complete beginner installation route is available in
+For the current first-install candidate, pair Home **0.2.3** with OMD CLI
+**0.3.0b6** for basic Capture and optional DeepSeek. Use the same backend for both
+features through Homebrew or the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel;
+there is no separate DeepSeek installation. Home 0.2.3 remains an unpublished
+plugin candidate. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
+
+> **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
+
 Historical manual records remain historical; they do not assert that every
 native UI gate below was repeated for this candidate. Leave a manual gate unchecked
 until the final candidate is tested, recording commit/run, chip, macOS and Obsidian
 versions, result and evidence. PR artifacts expire after 14 days and are not release assets.
-Public b5 blocks DeepSeek; b6 includes the previously validated disclosure fix
+OMD b6 includes the previously validated DeepSeek disclosure fix
 while retaining review/expiry, credential, provider opt-in and per-question consent
 checks. The release owner [confirmed real-account DeepSeek acceptance on
 2026-12-03](deepseek-acceptance.md), closing the previously open human gate. This
-confirmation is separate from offline regressions and does not publish b6.
+confirmation is separate from offline regressions and engine distribution checks.
 iPhone direct capture and experimental answer-verification
 prototypes are outside this release.
 
@@ -68,7 +70,7 @@ prototypes are outside this release.
 - [ ] Credential hydration settles without an automatic request/render loop, including missing-key and failed-check states; provider switches and aborted older work cannot overwrite a newer provider's state or task.
 - [ ] Hosted consent shows the exact selected bounded evidence excerpts and binds approval to that question/provider/model/evidence; Cancel, Escape, provider changes, and unload while awaiting approval send nothing and cannot reuse stale consent.
 - [ ] Hosted developer credentials never appear in plugin settings, notes, copied release assets, logs, or error details.
-- [x] Real-account DeepSeek acceptance: [release-owner confirmed on 2026-12-03](deepseek-acceptance.md). Keep the available b6 installation route and its provenance instructions current; public b5 remains blocked. For later changes affecting this path, use guide section 9A to recheck provider opt-in, key/model setup, **Check setup**, Cancel, a fresh approved preview and a cited answer. Missing, unverified or expired disclosures must still fail closed.
+- [x] Real-account DeepSeek acceptance: [release-owner confirmed on 2026-12-03](deepseek-acceptance.md). Keep the shared b6 installation route and its provenance instructions current. For later changes affecting this path, use guide section 9A to recheck provider opt-in, key/model setup, **Check setup**, Cancel, a fresh approved preview and a cited answer. Missing, unverified or expired disclosures must still fail closed.
 - [ ] AI setup actions are serialized across local and hosted providers; a late, cancelled, or provider-stale setup result cannot overwrite the current provider state.
 - [ ] Omnibox results obey latest-submission-wins across local answers, hosted consent, ordinary OMD search, capture, quick-note, and command submissions; obsolete work cannot restore a hidden result panel or leave a stale Needs attention error.
 - [ ] macOS Calendar lists only explicitly selected calendars; Google and Outlook are accessed only through accounts already added to Apple Calendar.
@@ -107,7 +109,7 @@ prototypes are outside this release.
 
 ## Release artifact
 
-- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. Engine PR #16 is already merged and DeepSeek's human acceptance is owner-confirmed; advertising it still requires the documented installation containing the disclosure fix, since public b5 blocks it. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
+- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. Engine PR #16 is already merged and DeepSeek's human acceptance is owner-confirmed; advertising it still requires the documented b6 installation containing the disclosure fix. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
 - [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.
@@ -121,11 +123,11 @@ prototypes are outside this release.
 ## External CLI installation and connection
 
 - [ ] Welcome and installation links use stable main or a matching published tag. For current main testing, download **omd-home-main-candidate** from a successful main push CI run; verify its `source_commit` and `tested_commit` equal that run's commit and check `SHA256SUMS`. Do not send users to closed PR #8's older package. Use **omd-home-pr-candidate** only for its explicitly identified PR, retaining the different tested merge identity where applicable.
-- [ ] Every candidate/release guide matches the available version; For main CI candidates (`source_commit` equals `tested_commit`), Calendar helper/source builds check out that exact commit; released builds use their matching published tag. Verify links independently of the engine PR's merge status; the Homebrew and source/Python alternatives remain available. Optional DeepSeek instructions retain the fixed verified **omd-engine-pr-wheel** and pinned merged-source fallback, not a moving artifact or native installer.
+- [ ] Every candidate/release guide matches the available version; For main CI candidates (`source_commit` equals `tested_commit`), Calendar helper/source builds check out that exact commit; released builds use their matching published tag. Verify links independently of the engine PR's merge status; the Homebrew and source/Python alternatives remain available. Capture and optional DeepSeek use the same b6 Homebrew or versioned Release wheel route, with `SHA256SUMS` and `build-info.json`; no expiring engine PR artifact or historical source pin is required.
 - [ ] Privacy notes disclose the transcript repair audio cache under the vault's configuration directory, best-effort close cleanup, possible crash/deletion-failure leftovers, sync/backup implications and safe manual removal without deleting notes or `data.json`.
-- [ ] A real installation of public OMD 0.3.0b5 passes the feature-appropriate `omd doctor` checks and reports protocol 1 from `capabilities --json`. Run version/capability checks against the exact executable resolved by Home, including after upgrade or an override change.
-- [ ] For optional b6 wheel testing, use [verified CI run 46249262677 / artifact 15304603905](https://github.com/omd-local/markdown-everything/actions/runs/46249262677/artifacts/15304603905), check `build-info.json` against reviewed PR head `6c115890ff7836c63a1705c8457ae001882e4a65`, verify `SHA256SUMS`, and keep the working b5 installation. The installed wheel's `build_revision` must match `build-info.json`'s `tested_commit`, which may differ from final squash merge `8f9a722`. Record its 2026-12-13 expiry; the closed PR does not promise another artifact run. The core wheel includes no Python, converters, OCR, transcription or models; run the selected environment's doctor before Capture and verify switching the override back to b5.
-- [ ] If the wheel is expired or unavailable, follow guide section 9A's merged-source alternative in a new venv, with the fixed archive and `OMD_BUILD_REVISION` both set to `8f9a722f97cdcc9fabfc4961af3761ccf01f51c7`. Confirm b6 / protocol 1 / disclosure ready and matching `build_revision`, then check the override and provider setup. The owner-confirmed human acceptance is recorded above. A working wheel installation does not need replacement; this source route does not publish a PyPI, Release or Homebrew update.
+- [ ] A real installation or upgrade of OMD **0.3.0b6** passes the feature-appropriate `omd doctor` checks and reports protocol **1** from `capabilities --json`. Run version/capability checks against the exact executable resolved by Home, including after upgrade or an override change. Record the source revision/build revision; a version string alone does not identify the package.
+- [ ] Verify the public [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel and sdist, `SHA256SUMS` and `build-info.json`; confirm wheel capabilities `build_revision` matches the Release's recorded `source_revision`. The core wheel includes no Python, converters, OCR, transcription or models. Check the selected environment's doctor before Capture; do not replace a working environment in place or use `sudo pip`.
+- [ ] Verify the Homebrew formula resolves to b6 after `brew update` / `brew upgrade omd-local/omd/omd`, and its source checksum matches the Release sdist. Ensure the plugin does not keep an old executable/Python override after upgrade. Keep a documented rollback path and preserve `data.json`.
 - [ ] Missing OMD, a Terminal/Obsidian PATH difference, an outdated executable and a stale explicit override each have actionable recovery. CLI installation happens outside Obsidian, followed by **Check again** under **Capture and processing**.
 - [ ] A Homebrew CLT/Tahoe failure remains an incomplete installation. Record macOS, selected CLT location/version and the error; downloaded bottles or `install requested` are not accepted as success. The plugin does not accept licenses, install developer tools or claim these prerequisites have been removed.
 - [ ] Record real-machine tests for the supported plugin environments and minimum Obsidian 1.11.4. macOS Calendar's separate macOS 14+/helper requirements do not become prerequisites for basic Home use.

@@ -5,7 +5,15 @@ the handoff; it is not evidence of directory approval or a published Release.
 The directory currently shows **Sign in**, so no signed-in entry or official
 preview-scan result was available in this session. The account actions below
 remain open. DeepSeek's [owner-confirmed acceptance](deepseek-acceptance.md) is
-separate from directory approval and the public engine's b5 distribution status.
+separate from directory approval and the engine's distribution checks.
+
+**2026-12-05 distribution update:** the shared OMD **0.3.0b6** backend is
+available through the public [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
+and [merged Homebrew update](https://github.com/omd-local/homebrew-omd/pull/4).
+Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
+are recorded separately. Home **0.2.3** remains a plugin candidate; the public
+plugin is still **0.2.2**. Engine publication does not complete the official
+preview scan or the native Obsidian acceptance gates.
 
 ## Listing copy ready to paste
 
