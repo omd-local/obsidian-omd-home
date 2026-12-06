@@ -2,6 +2,17 @@
 
 按日期追加已完成的更新、证据和仍待执行的验收。代码合并、引擎发布、插件发布与原生界面验收分别记录。
 
+## 2026-12-06 — 另一台 Mac 完整取消通过与安装说明校正
+
+- 发布负责人在本聊天中明确确认：**完整 Cancel 验收通过**。按所给完整用例记为 **PASS — 用户原生实测**：显示 **Capture cancelled**、终态 `cancelled`、没有本次新增的 Inbox 笔记，也没有新增的 Needs attention 失败卡／Retry。此前仅有取消截图的 **PARTIAL** 状态由这次确认关闭；其他未反馈项目不随之判通过。
+- 本轮用户提供的下载包为 Home **0.2.3**，来源 `d2a0c0c3e4d740edeb71bb843f8cffbf1091929c`，tested merge `21147d1804760075e5dec5498a29eb0d1b9706b2`，[CI 47635317197](https://github.com/omd-local/obsidian-omd-home/actions/runs/47635317197)，五项 SHA-256 校验均为 **OK**。后续文档提交不更改三个插件资产，本轮无需重新下载包。
+- 用户截图确认另一台 MacBook Air 为 **M1（2020）、8 GB、macOS Tahoe 26.6.2、Obsidian 1.15.1（Installer 1.15.1）**；不记录设备序列号。
+- 用户 Terminal 输出确认引擎路径 `/opt/homebrew/bin/omd`、版本 **0.3.0b6**、protocol **1**、`build_revision` 为 `36a489057aff4c99dcc919178014aaa7879f29f3`。插件实际选中路径仍以 Obsidian 内的连接检查为准；不将 Terminal 输出单独当作该项通过。
+- 用户反馈找不到 **Check OMD connection**。源码中的当前欢迎／setup guide 和安装弹窗已使用该名称；中文版安装指南、两种 README、候选包 TESTING 来源及手动测试计划仍残留安装弹窗的旧名称，现统一修正。设置页的 **Detect OMD／Check again** 保留，因为它们仍是实际按钮名称。
+- 原生清单新增准确查找路径：**Open setup guide → Set up your first capture → Before you begin → 第 2 步 macOS 第一条说明**。实际按钮在 **Download OMD engine → After installation**，旧欢迎笔记不会自动改写，PR 合并前的 `main` 指南也可能仍旧；本轮引导查找问题仍待用户按新路径确认，不提前写为 PASS。
+- 本轮只修改文档及验收记录，不修改插件运行代码，也不扩展历史原生证据的来源范围。
+- 验证：`npm run check` 的 typecheck、lint、production build 通过；**1112 tests passed／0 failed／1 条既有环境 skip**。三个插件资产的 SHA-256 与 `d2a0c0c` 测试包及前一候选一致。
+
 ## 2026-12-06 — PR #11 合并审查与另一台电脑补测清单
 
 - 独立代码与架构复核未发现代码合并阻塞；原生验收清单另有过期下载入口／默认值，以及早期证据范围说明需要校正。
@@ -47,6 +58,7 @@ Obsidian 版本、macOS 版本和芯片，环境身份仍待补录，不能推�
 
 截图不能证明是否生成笔记或新增错误。**本次 Inbox 没有新笔记、Needs attention 没有新增失败卡／Retry**
 尚未由用户明确确认，因此整个 Cancel 用例保持 **PARTIAL**，不将这两项补写为 PASS。
+这是当时的证据状态；后续用户已明确确认完整用例通过，见本页上方“另一台 Mac 完整取消通过与安装说明校正”。
 其他未反馈的首次安装、拖拽、视觉、平台和可选功能验收继续保留原状态。
 
 ### 本轮代码修复

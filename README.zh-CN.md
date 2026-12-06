@@ -403,7 +403,7 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 
 启动时，OMD Home 检查 Homebrew、MacPorts、用户安装和本地 Python 环境使用的安全常见可执行文件位置，探测兼容的 OMD 能力声明。遇到缺失或过旧候选后，可以继续查找更新的安装。
 
-Home 首先显示搜索和 Capture。**Needs attention** 位于下方，宽面板时在 **OMD Inbox** 左侧，窄面板时上下排列。找不到兼容安装时，**Needs attention** 提供 **Download OMD engine**，打开安装窗口：在 macOS 检查 Homebrew，按需链接官方安装器，并提供 `brew install omd-local/omd/omd` 供复制到 Terminal。安装后返回窗口选择 **Check again**；检查成功后启用 **Capture URL or file**。Settings 的 **Capture and processing** 仍提供 **Copy install steps** 与 **Check again**。安装在 Obsidian 外运行，插件只检查就绪状态和复制命令。
+Home 首先显示搜索和 Capture。**Needs attention** 位于下方，宽面板时在 **OMD Inbox** 左侧，窄面板时上下排列。找不到兼容安装时，**Needs attention** 提供 **Download OMD engine**，打开安装窗口：在 macOS 检查 Homebrew，按需链接官方安装器，并提供 `brew install omd-local/omd/omd` 供复制到 Terminal。安装后返回窗口底部的 **After installation**，选择 **Check OMD connection**；检查成功后启用 **Capture URL or file**。Settings 的 **Capture and processing** 仍提供 **Copy install steps** 与 **Check again**。安装在 Obsidian 外运行，插件只检查就绪状态和复制命令。
 
 多数用户无需打开 **Advanced OMD paths**。只有自动发现找不到正确环境、需要指定 OMD 或 Python 环境时才打开。清除 OMD override 会恢复自动发现。
 

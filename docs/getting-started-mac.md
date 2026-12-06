@@ -146,8 +146,9 @@ Homebrew 及其 Python／转换依赖可能需要 Command Line Tools；Python �
 **Check tools again**。仅有安装记录或 `install requested` 提示不算完成。
 没有 Homebrew 时点 **Open Homebrew website**，完成官方安装和 Next steps，再点 **Check Homebrew**。
 工具检查通过后，点 **Copy install command**，到 Terminal 粘贴运行。
-安装成功后回窗口点 **Check again**；显示 **OMD ready** 后，按钮会变为
+安装成功后回 **Download OMD engine** 窗口底部的 **After installation**，点 **Check OMD connection**；显示 **OMD ready** 后，按钮会变为
 **Capture URL or file**。插件不会替你执行安装命令。
+设置页 **Capture and processing** 中的连接按钮仍叫 **Detect OMD** 或 **Check again**；这是另一个入口。
 
 首次安装时，先按 [Homebrew 官方说明](https://brew.sh/)准备 Homebrew，再在 Terminal 运行：
 

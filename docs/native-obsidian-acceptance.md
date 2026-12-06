@@ -14,6 +14,8 @@
 
 用户已确认欢迎笔记不重开且编辑保留、重开 Home 后设置与笔记保留、Review 入口、非法输入、多链接、真实失败和 Retry 草稿恢复通过，见[更新日志](update-log.md)。保留这些结果；更新包后先做一次普通网页 Capture 冒烟，再检查下面的缺口。
 
+**2026-12-06 后续反馈：** 用户已确认完整 Cancel 验收通过；下载包五项校验、另一台 Mac 的环境，以及 Terminal 中的 b6 版本／协议／修订也已补录到日志。下表保留操作标准，已通过项目无需因文档更新重复测试。
+
 | 补测项 | 操作与通过标准 |
 | --- | --- |
 | 包与环境身份 | 保存 `build-info.json`、五项校验结果、Mac 芯片／macOS／Obsidian 版本，以及实际引擎路径、b6 版本／修订；已安装引擎时不必卸载 |
@@ -34,6 +36,14 @@
 | 安装弹窗 | **Copy install command** 和 **Copy version command** 均复制完整命令，只显示一处局部反馈。按钮上方没有孤立分隔线；**Check tools again** 检查工具，**Check OMD connection** 检查引擎。连接成功后才出现 **Capture URL or file**。 |
 | 时间 | Home、设置反馈和采集笔记的 Source 引用块在阅读视图中显示设备本地时间；悬停可查看精确 UTC。原始 Markdown、Properties、源码和 Live Preview 中的时间未改写。 |
 | 视觉和键盘 | 默认浅色／深色主题和窄窗口分别检查；命令不撑出弹窗，Tab 可到达按钮与折叠项，复制失败可选中命令手动复制，检查失败可重试。 |
+
+### 找到当前引导中的 Check OMD connection
+
+1. 在 Obsidian 按 **⌘P**，运行 **OMD Home: Open setup guide**；也可打开 **Settings → OMD Home**，点击顶部的 **Open setup guide**。
+2. 在标题为 **Set up your first capture** 的弹窗中，找到 **Before you begin → 2. Install OMD if missing**。macOS 的第一条说明应包含 **Copy install command → Terminal → Check OMD connection**。
+3. 这里是在核对引导里的文字。实际按钮位于 **Download OMD engine** 安装弹窗底部的 **After installation**；不要到设置页寻找同名按钮。设置页的 **Detect OMD／Check again** 仍是正确名称。
+4. 以前保存或编辑过的 `Welcome to OMD Home.md` 不会自动更新，旧笔记缺少这句话不能直接判定当前模板有问题。用第 1 步查看当前版本；首次欢迎模板另用全新 vault 验证。
+5. 已有正常引擎时，不必卸载或破坏环境来打开缺引擎分支：当前引导文字可以验收，实际安装弹窗按可用环境记 **NOT RUN**。PR 尚未合并时，在 GitHub 查看 PR 分支的安装指南；`main` 页面仍可能显示合并前的旧说明。
 
 ## 1. 记录环境，创建全新 vault
 

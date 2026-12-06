@@ -32,7 +32,7 @@
 > `OMD_BUILD_REVISION` 与安装后 capabilities 的 `build_revision` 均须匹配该 SHA；无需 Git。
 > 已成功安装 wheel 的用户跳过源码备用路线。源码安装不代表 PyPI／Release 已更新。
 > 不需要 app／PKG。缺少 OMD 时验证 **Download OMD engine →
-> Homebrew 检测 → Copy install command → Terminal 外部安装 → Check again**。
+> Homebrew 检测 → Copy install command → Terminal 外部安装 → Check OMD connection**。
 > CLT 过旧或 Tahoe 错误按“安装未完成”记录，不计为 PASS。
 > 插件发布保留完整 npm audit 与第三方 notices 检查；不要求 Apple Developer 会员、签名公证或原生 app／PKG。
 > Qwen／bge 模型继续 **Copy install command → Terminal → Check setup**，embedding 再点 **Test semantic search**。

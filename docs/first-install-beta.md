@@ -98,7 +98,7 @@ GitHub account; see [GitHub's instructions](https://docs.github.com/en/actions/h
   Missing, incomplete or outdated tools and developer-directory errors get numbered
   repair instructions, official Apple links and **Check tools again**. Commands are
   copied for the user to run in Terminal. The window links to Homebrew when needed and
-  offers **Copy install command → Terminal → Check again**. A successful OMD
+  offers **Copy install command → Terminal → After installation → Check OMD connection**. A successful OMD
   check enables **Capture URL or file**. Automatic Homebrew commands are read-only
   checks; the plugin never runs `brew install`, `pip install`, an installer or a
   privilege prompt.
@@ -126,7 +126,7 @@ Login are not needed.
    Existing attention-first defaults migrate while hidden choices and custom layouts
    remain intact. **Download OMD engine** opens Homebrew
    and CLT detection, the official Homebrew installer link when missing, a copyable
-   OMD install command, and **Check again**. Copying must not start installation.
+   OMD install command, and **Check OMD connection** under **After installation** at the bottom. Copying must not start installation.
 2. Install/upgrade/connect OMD **0.3.0b6** outside Obsidian. Record `omd --version`,
    `omd doctor` and `omd capabilities --json` using the exact executable resolved
    by Home. Under **Capture and processing**, choose **Check again**.

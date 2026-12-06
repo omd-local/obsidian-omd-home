@@ -676,7 +676,7 @@ If no compatible install is found, **Needs attention** offers **Download OMD eng
 It opens an installation window that checks
 Homebrew on macOS, links to its official installer when needed, and provides
 `brew install omd-local/omd/omd` to copy into Terminal. Return to that window and
-select **Check again** after installation; a successful check enables
+select **Check OMD connection** under **After installation** at the bottom; a successful check enables
 **Capture URL or file**. Settings still offers **Copy install steps** and
 **Check again** under **Capture and processing**. Installation runs outside
 Obsidian; the plugin only checks readiness and copies commands.
