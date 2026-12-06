@@ -13,6 +13,8 @@ This source update includes the completed first-use fixes, the b6-native follow-
 
 ## Evidence and scope
 
+This section records the native-tested baseline published as `d579f754b5aec8f67c7f2970a3104d2a7df1a888`, not a full-suite native retest of every later PR #11 commit. Later cancellation changes have their own automated regression and [user feedback](update-log.md); the [cookie update](cookie-setup-verification-2026-12-06.md) has separate native UI evidence. Current-package cancellation, physical second-laptop and external-link handoff checks remain separately recorded.
+
 | Check | Result |
 | --- | --- |
 | Typecheck, lint, tests and production build | PASS; 1105 passed, 0 failed, 1 existing Python-bridge environment skip |
@@ -27,7 +29,7 @@ The fixed-candidate native UI was **Obsidian 1.15.1**. **1.12.7** was the older 
 
 The final search-removal check is a targeted follow-up; it does not relabel the preceding sixteen scenarios as rerun against the final bundle. No model download, AI generation, cloud-account retest, physical second laptop, Intel/minimum supported version, OS-wide URI dispatch or external-download navigation was performed in these native runs. Existing [DeepSeek owner acceptance](deepseek-acceptance.md) remains a separate record.
 
-Portable results and all 149 native-tested build/test input hashes are retained in [summary.json](verification/2026-12-06/summary.json) and [source-inputs.json](verification/2026-12-06/source-inputs.json). The publication source matches those inputs. Raw local vault contents, process logs and machine-specific runtime profiles are not included.
+Portable baseline results and all 149 native-tested build/test input hashes are retained unchanged in [summary.json](verification/2026-12-06/summary.json) and [source-inputs.json](verification/2026-12-06/source-inputs.json). All 149 match the `d579f75` baseline. Comparison with the later `d2a0c0c3e4d740edeb71bb843f8cffbf1091929c` source gives 141 matches and 8 changed recorded inputs; later additions also lie outside the old manifest. This is not full current-head native proof. The JSON identifies that comparison separately rather than regenerating historical hashes. Raw local vault contents, process logs and machine-specific runtime profiles are not included.
 
 ## Download this update for testing
 

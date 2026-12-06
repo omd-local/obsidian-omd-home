@@ -6,9 +6,25 @@
 
 ## 本轮首次使用 UX 补充检查
 
-这些是本轮待执行的原生检查；代码／mock 测试通过不代表此表已通过。实际执行记录见 [UX 整改日志](ux-remediation-2026-12-06.md)。
+这些是原生检查步骤；已完成的本机与用户测试分别见[验证汇总](ux-verification-summary-2026-12-06.md)、[Cookie 入口验证](cookie-setup-verification-2026-12-06.md)和[更新日志](update-log.md)。代码／mock 测试通过不代表另一台电脑也已通过。
 
-**候选来源：** 2026-12-06 这轮 UX 修改目前只有本地 `omd-home-0.2.3-ux-20261206-local.zip`，尚未推送 GitHub；请按该包内 `TESTING.md` 安装及校验，不要用旧 PR #10／main 产物验收新功能。下面第 2 节的 GitHub 下载流程，要等这轮修改推送并产生成功构建后再使用。
+**候选来源：** 本轮更新已推送 [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11)。合并前使用该 PR 最新成功 CI 的 **omd-home-pr-candidate**；合并后使用包含这些更新的 main 成功 push CI 的 **omd-home-main-candidate**。旧 PR #10／旧 main 包及先前本地 ZIP 不包含全部后续修复。按第 2 节记录实际包身份，不凭 `0.2.3` 判断是否最新。
+
+### 已有用户反馈后，另一台电脑优先补测
+
+用户已确认欢迎笔记不重开且编辑保留、重开 Home 后设置与笔记保留、Review 入口、非法输入、多链接、真实失败和 Retry 草稿恢复通过，见[更新日志](update-log.md)。保留这些结果；更新包后先做一次普通网页 Capture 冒烟，再检查下面的缺口。
+
+| 补测项 | 操作与通过标准 |
+| --- | --- |
+| 包与环境身份 | 保存 `build-info.json`、五项校验结果、Mac 芯片／macOS／Obsidian 版本，以及实际引擎路径、b6 版本／修订；已安装引擎时不必卸载 |
+| 完整取消 | 慢网页仍显示 **Cancel** 时取消；通知和 Recent activity 均显示 **Capture cancelled**，终态为 `cancelled`，Inbox 无新笔记，Needs attention 无新失败卡／Retry。写入阶段不可取消时不要求显示 Cancel |
+| 最新引导与链接 | 保留旧笔记编辑，分别用命令 **OMD Home: Open setup guide** 和设置中的 **Open setup guide** 打开当前引导；原笔记不变。新 vault 欢迎标题只显示一次；实际点击设置、安装链接并能返回 Obsidian 完成一次网页 Capture |
+| 安装引导 | 未装引擎或工具检查失败时，检查修复／下载入口、完整复制命令和返回后的连接检查；已有正常引擎可记 NOT RUN，无需制造系统故障 |
+| 两类原生拖拽 | 按第 9 节测试 Finder 文件到 Capture／Omnibox，以及无凭据测试文件到两处 Cookie 字段；检查中文／空格路径、双文件拒绝、保存和 Clear |
+| 最新界面与重载 | 明／暗、宽／窄窗口中检查长命令、复制反馈、Tab 焦点、本地时间和搜索；旧 vault 升级、停用／启用及重启后无遗留占位或意外重复 Home 标签 |
+| Cookie 帮助入口 | 在 Settings 的 **Social capture access** 与 Capture 的 **Site access** 实际打开中英文指南，确认系统浏览器能正确接收链接。虚拟文件的路径测试不等于真实账号采集通过 |
+
+本地模型的实际安装后恢复、真实 Cookie 导出及对应平台采集、音频／Calendar 按本次发布范围选测；DeepSeek 既有真实账号验收不要求重复付费请求。没有 Intel 或最低支持版本环境时保留 NOT RUN，不以另一台较新 Mac 的结果替代。
 
 | 场景 | 操作与通过标准 |
 | --- | --- |
@@ -29,8 +45,8 @@
 
 ## 2. 从 GitHub 下载匹配的插件测试包
 
-1. 登录 GitHub，打开 [main 的 CI 运行列表](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain)。PR #10 合并后，选择包含本轮更新、绿色成功的 **push** 运行；记录运行网址和完整 commit SHA。
-2. 进入运行的 **Summary → Artifacts**，下载 **omd-home-main-candidate**，解压 ZIP。构建产物保留 14 天，下载需要 GitHub 登录；过期时选更新的成功 main 运行。不要选仓库的 **Code → Download ZIP** 或旧 PR #8 的包。
+1. 登录 GitHub。PR #11 未合并时，打开 [PR #11 → Checks](https://github.com/omd-local/obsidian-omd-home/pull/11/checks)，选择与该 PR 当前提交匹配的绿色成功 **CI**。合并后改用 [main 的 CI 运行列表](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain)，选择包含这些更新的成功 **push** 运行。记录运行网址和完整 commit SHA。
+2. 进入运行的 **Summary → Artifacts**，PR 运行下载 **omd-home-pr-candidate**，main 运行下载 **omd-home-main-candidate**，解压 ZIP。构建产物保留 14 天，下载需要 GitHub 登录；过期时选或重新生成同一目标的新成功运行。不要选仓库的 **Code → Download ZIP** 或旧 PR #8／#10 的包。
 3. 包内应有：
 
    ```text
@@ -43,7 +59,7 @@
      styles.css
    ```
 
-4. 打开 `build-info.json`：main 包的 `source_commit`、`tested_commit` 应都等于所选 main 运行的提交；`plugin_version` 应为 `0.2.3`。保留这个文件。
+4. 打开 `build-info.json`：PR 包的 `source_commit` 应等于该 PR 当前 head 和 `pull_request_head`，`tested_commit` 是实际受测 merge 提交，可以不同；main 包的两项应都等于所选 main 运行的提交。`plugin_version` 应为 `0.2.3`。保留这个文件。
 5. 打开 Terminal，输入 `cd `，将解压后的包目录从 Finder 拖入，再按 Return，运行：
 
    ```bash
@@ -52,7 +68,7 @@
 
    五项都应显示 **OK**。任何一项不同，先停止安装并保留下载链接。
 
-Home 0.2.3 尚未发布 Release 时，不使用未来的 Release 下载链接或 BRAT 的旧公开版本代替本轮候选。只有专门测试未合并 PR 时才使用 **omd-home-pr-candidate**：这时 `source_commit` 应等于 `pull_request_head`，`tested_commit` 可以是另一个受测 merge 提交。两种身份不要混记。
+Home 0.2.3 尚未发布 Release 时，不使用未来的 Release 下载链接或 BRAT 的旧公开版本代替本轮候选。PR 与 main 两种构建身份不要混记，也不要用旧 main 包验收尚未合并的 PR 更新。
 
 ## 3. 安装并检查第一次欢迎
 
@@ -143,7 +159,7 @@ Homebrew 路线受阻时，可以改用[公开 b6 Release wheel 备用路线](ge
    https://example.com/
    ```
 
-3. 明确关闭 **Polish Markdown** 和 **Review links and tags**。第二项当前默认开启，所以两项都要亲自确认。
+3. 确认 **Polish Markdown** 和 **Review links and tags** 均关闭。新 vault 中两项默认关闭；已有 vault 保留之前的明确设置，因此仍须亲自确认。
 4. 点击 **Capture**。回 Home 查看 **Current task → Active now**；任务很快时可能来不及截图，不应因此判失败。
 5. 等待完成通知 **Capture saved to OMD Inbox: …**。通知是文本，不是打开笔记的按钮。
 6. **⌘P → OMD Home: Open home → OMD Inbox**，点击新笔记的**标题**。

@@ -1,11 +1,20 @@
 {
   "recorded_date": "2026-12-06",
   "plugin_version": "0.2.3",
+  "evidence_scope": "Historical native-tested baseline published as d579f754b5aec8f67c7f2970a3104d2a7df1a888; later PR #11 changes have separate verification records, not a full-suite native retest.",
   "source_identity": {
     "native_tested_source_fingerprint_sha256": "7251c9867f38580f80d535938b53b27f45990ee43fa92b1c1715497425493dbf",
     "source_input_count": 149,
     "native_time_state": "local-uncommitted-changes",
-    "publication_tree_matches_all_native_source_inputs": true,
+    "baseline_publication_commit": "d579f754b5aec8f67c7f2970a3104d2a7df1a888",
+    "baseline_matches_all_native_source_inputs": true,
+    "publication_tree_matches_all_native_source_inputs": false,
+    "publication_comparison": {
+      "source_commit": "d2a0c0c3e4d740edeb71bb843f8cffbf1091929c",
+      "matching_recorded_inputs": 141,
+      "changed_recorded_inputs": 8,
+      "note": "Later added files are outside this historical manifest. Do not infer full current-head native acceptance from these baseline hashes."
+    },
     "commit_identity": "Use source_commit/tested_commit in this PR or main successful CI artifact; do not infer it from plugin version."
   },
   "engine": {
