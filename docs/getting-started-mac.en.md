@@ -347,6 +347,8 @@ The disclosure describes default disk context caching, usual hours-to-days clean
 
 OMD accepts a Douyin or Xiaohongshu / Rednote share message with **exactly one HTTP(S) URL**. Paste only the URL for ordinary webpages. Platforms may require login or restrict conversion; not every post is guaranteed to work. Video transcription still needs section 7's program and model.
 
+For the complete export, drag-and-drop, access-check and retry walkthrough, open the **[Cookie setup guide](social-capture-cookies.md)**. It covers Chrome extensions, Firefox and the limits of a no-extension Terminal export.
+
 If a session is needed, export your own account's Netscape-format `cookies.txt`. Find the actual file in Finder, right-click it, hold **Option**, and select **Copy … as Pathname**. Paste that absolute path into settings without quotes. See [Apple's pathname instructions](https://support.apple.com/en-mn/guide/terminal/apd3cf6fe02-3ec8-48f1-951f-866e52955fc8/mac).
 
 Under **Settings → OMD Home → Capture and processing → Social capture access**, paste the path into the matching platform's field; **Site access** in Capture is another entry. Configure each platform separately; the files are not interchangeable. Only the path is saved, and local OMD uses matching cookies for approved source-platform HTTPS requests, never AI providers. Keep cookie files out of your vault, GitHub, and issue reports. Start with a short item you can open in your own browser.

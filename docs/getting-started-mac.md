@@ -329,6 +329,8 @@ command -v mlx_whisper
 
 OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享文字。普通网页只贴 URL；平台可能要求登录或限制抓取，不保证每个帖子可用。视频转录仍需第 7 节的程序和模型。
 
+完整的导出、拖入文件、检查和重试步骤见 **[Cookie 操作指南](social-capture-cookies.zh-CN.md)**，包含 Chrome 扩展、Firefox，以及不装扩展的 Terminal 方案和限制。
+
 需要登录时，用自己账号导出的 Netscape 格式 `cookies.txt`。在 Finder 找到实际文件，右键后按住 **Option**，选 **Copy … as Pathname / 拷贝为路径名称**，就能复制绝对路径；粘贴到设置时不加引号。见 [Apple 的路径复制说明](https://support.apple.com/en-mn/guide/terminal/apd3cf6fe02-3ec8-48f1-951f-866e52955fc8/mac)。
 
 打开 **Settings → OMD Home → Capture and processing → Social capture access**，把路径填进匹配平台的字段；也可用 Capture 弹窗的 **Site access**。两个平台分别配置，不互相替代。只保存路径；本地 OMD 把匹配 cookie 用于获准的来源平台 HTTPS 请求，不会发给 AI provider。不要把 cookie 文件放入 Vault、GitHub 或问题报告。先用自己浏览器能打开的短内容测试。

@@ -1,3 +1,5 @@
+**[English](README.md) | [简体中文](README.zh-CN.md)**
+
 <div align="center">
 
 <img src="docs/assets/omd-home-icon.png" alt="OMD Home pixel icon: a doorway inside a Markdown note" width="64">
@@ -39,7 +41,7 @@ suggested links and tags before choosing **Apply**.
 ## Install
 
 > **First-install candidate testing:** download Home 0.2.3 from the matching
-> successful PR #10 CI artifact (main after merge), then follow the Mac guide in a test vault. Install OMD **0.3.0b6**
+> successful PR #11 CI artifact for these UX updates (or the main artifact after merge), then follow the Mac guide in a test vault. Install OMD **0.3.0b6**
 > separately for basic Capture and optional DeepSeek; no separate DeepSeek
 > engine environment, app or native installer is required.
 > **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
@@ -61,7 +63,7 @@ Install the plugin and backend separately; basic conversion does not need AI.
 You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
 
-For the current unmerged UI/readiness candidate, open [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10), select its latest successful CI run under **Checks**, and download **omd-home-pr-candidate**. Confirm `build-info.json`'s `source_commit` matches that PR head; retain `tested_commit` as its tested merge identity. After merging, use the main route below.
+For the current unmerged UI/readiness candidate, open [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11), select its latest successful CI run under **Checks**, and download **omd-home-pr-candidate**. Confirm `build-info.json`'s `source_commit` matches that PR head; retain `tested_commit` as its tested merge identity. After merging, use the main route below.
 
 For main candidate testing, sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
 Choose the latest successful **push** run for the main commit you intend to test.
@@ -491,53 +493,53 @@ Calendar controls.
 
 ### Douyin and Xiaohongshu / Rednote access
 
-Use separate Netscape `cookies.txt` exports for the two platforms, from
-accounts and content you are authorised to use. Home stores each local file
-path; it does not import your browser session automatically. Never commit the
-cookie files.
+Some public posts need your own signed-in browser session. Export a separate
+Netscape `cookies.txt` file for each platform, then add its local path in OMD Home.
+
+1. **Export the current website's cookies.** Follow the
+   [step-by-step cookie guide](docs/social-capture-cookies.md) for Chrome's
+   **Get cookies.txt LOCALLY**, Firefox, or an advanced Terminal alternative.
+   Already have a file? [Go straight to adding it in Obsidian](docs/social-capture-cookies.md#add-the-file-in-obsidian).
+2. **Return to Settings → OMD Home → Capture and processing → Social capture access**,
+   or expand **Site access** in **Capture URL or file**. Drag your file from Finder
+   onto **Douyin cookies** or **Xiaohongshu / Rednote cookies**, or paste its absolute
+   path. Keep the files outside your vault and Git repositories; the two fields
+   are separate and never substitute for each other.
+3. **Capture a public post you can open in your browser.** Select **Capture** to
+   check access and start conversion. Find the Markdown note in **Home → Inbox**.
+   If the session expires, sign in again, export a fresh file, update the path,
+   then use **Needs attention → Retry capture**.
+
+**[English cookie guide](docs/social-capture-cookies.md) · [中文 Cookie 操作指南](docs/social-capture-cookies.zh-CN.md)**
+
+Home saves paths only; it does not import your browser session automatically.
+Local OMD uses matching cookies for approved platform HTTPS requests, never AI
+providers. Cookie files can represent your login: use authorised accounts and
+content, and never commit or share the files. Exporting cookies does not guarantee
+that a platform will allow capture.
 
 <details>
-<summary><strong>Cookie setup, readiness checks and retries</strong></summary>
+<summary><strong>Readiness checks and retries</strong></summary>
 
-These examples can be pasted directly to exercise share-message parsing. The
-Xiaohongshu short link is a format example; replace it with a public post you
-can open when testing a real capture.
+Paste a URL or a platform share message containing exactly one HTTP(S) URL.
+Start with a real public post you can open; illustrative short links are not test
+content. Before Capture closes, OMD Home runs a source-specific check. Missing,
+unreadable, invalid-format, wrong-domain, and expired cookie files produce
+corrective messages without exposing the full local path. See the guide's
+[troubleshooting table](docs/social-capture-cookies.md#if-something-needs-attention).
 
-```text
-9.74 hoD:/ w@S.YZ :9pm 08/06 9.17 深度理解沃什在议息会议后的发言 https://v.douyin.com/t6DOaFdc39Q/ 复制此链接，打开Dou音搜索，直接观看视频！
-32 复制本条信息，打开【小红书】App查看精彩内容！ http://xhslink.com/a/abcDEF/
-```
+For a Xiaohongshu short link, the first check is provisional because the final
+host is known only after redirect. Local OMD checks the resolved destination
+again before using cookies; a rejected redirect never receives them.
 
-Some public posts still require the session from your own browser. Export a
-Netscape-format `cookies.txt`, then set its absolute path under **Settings > OMD
-Home > Capture and processing > Social capture access** or **Site access** in the
-Capture dialog. Douyin and Xiaohongshu / Rednote have separate fields. Both may
-be configured at once; a Douyin request never falls back to the Xiaohongshu
-file, and the reverse is also true.
-
-OMD Home saves only these local paths. It does not read or copy cookie contents
-into plugin settings, notices, logs, the vault, or generated notes. Cookie
-contents are used by local OMD only for matching approved platform HTTPS
-requests; they are never sent to AI providers. Before Capture closes,
-OMD Home runs a bounded source-specific readiness check. Missing, unreadable,
-invalid-format, wrong-domain, and expired cookie files produce short corrective
-messages without showing the full local path.
-
-For a Xiaohongshu short link, the first readiness check is provisional because
-the final post host is known only after redirect. OMD Home shows a brief note,
-and local OMD checks the resolved destination again before using the matching
-cookies. A rejected redirect never receives cookies.
-
-This path is enabled only when OMD capabilities explicitly advertise
+Social capture needs an OMD capability contract advertising
 `capture_auth_options.share_text.supported: true`,
 `capture_auth_options.share_text.requires_single_http_url: true`, and
-`capture_auth_options.platform_cookie_flags` with the exact `douyin` value
-`--douyin-cookies` and `xhs` value `--xhs-cookies`. If that contract is missing
-or differs, OMD Home asks you to update OMD; use **Check again** under **Capture and processing** rather than
-inferring support from a version number. A runtime failure appears in **Needs
-attention** with **Retry capture**. Retry restores the original pasted share
-message and its Capture choices, but reads the current cookie-path settings so
-a repaired or replaced file is used.
+`capture_auth_options.platform_cookie_flags` with `douyin: --douyin-cookies`
+and `xhs: --xhs-cookies`. If it is missing or differs, update OMD and choose
+**Check again** under **Capture and processing**. **Retry capture** restores
+the original source and choices, using the current saved cookie paths so a
+repaired or replaced file is used.
 
 </details>
 
@@ -750,17 +752,18 @@ more than one URL, or a non-HTTP(S) scheme is rejected instead of guessing.
 ### From source
 
 <details>
-<summary><strong>Build the pinned release and install into a test vault</strong></summary>
+<summary><strong>Build current main and install into a test vault</strong></summary>
 
 ```bash
-git clone --branch 0.2.3 --single-branch https://github.com/omd-local/obsidian-omd-home.git
+git clone --branch main --single-branch https://github.com/omd-local/obsidian-omd-home.git
 cd obsidian-omd-home
 npm ci
 npm run build
 ```
 
-This selects the public release source explicitly. Public `main` includes
-this release's source and will continue to change; use the tag to reproduce it.
+This builds current `main`, which changes over time. For a candidate artifact,
+check out its exact `build-info.json` `source_commit` before building. The
+`0.2.3` tag becomes available only after that plugin Release is published.
 
 If you also want to test Apple Calendar integration from source on macOS, build
 the helper before installing into the repository test vault:
