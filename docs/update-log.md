@@ -2,6 +2,45 @@
 
 按日期追加已完成的更新、证据和仍待执行的验收。代码合并、引擎发布、插件发布与原生界面验收分别记录。
 
+## 2026-12-06 — 用户原生验收反馈与取消提示修复
+
+### 用户已确认通过
+
+证据来源是发布负责人在本聊天中反馈的**另一台 laptop 原生 Obsidian 实测**，不是代理自动化结果。
+该轮按 Home 0.2.3 候选／OMD b6 指南进行；反馈未附实际插件构建 SHA、引擎路径／修订、
+Obsidian 版本、macOS 版本和芯片，环境身份仍待补录，不能推定最低版本或 Intel 验收通过。
+
+| 验收项 | 结果 | 用户确认的范围 |
+| --- | --- | --- |
+| 欢迎只展示一次 | **PASS — 用户实测** | 编辑欢迎笔记并关闭标签页，再停用／启用插件及重启 Obsidian；不自动重开，编辑内容保留 |
+| 重开 Home | **PASS — 用户实测** | 引擎设置与已采集笔记保留 |
+| Inbox Review | **PASS — 用户实测** | 点击 Review 打开对应笔记和右侧审阅面板，不自动生成 AI |
+| 非法输入与多个 URL | **PASS — 用户实测** | `hello`、空输入、两个 URL 显示明确错误，保留草稿，不启动后台任务 |
+| 不存在的本地路径 | **PASS — 用户实测** | Needs attention 显示具体错误，没有虚假成功记录 |
+| Retry capture | **PASS — 用户实测** | 重开保留原请求的弹窗，修改后可再次提交 |
+
+### Cancel 截图与待补确认
+
+用户随后用本机慢网页测试 Cancel，截图显示 **Current task → Recent activity**，状态为 **cancelled**，
+没有 Active now 行。**取消终态显示为 PASS — 用户截图**；Active now 是 Current task 内仅在运行时
+显示的标题，不是独立面板，取消后不再显示是预期行为。
+
+截图不能证明是否生成笔记或新增错误。**本次 Inbox 没有新笔记、Needs attention 没有新增失败卡／Retry**
+尚未由用户明确确认，因此整个 Cancel 用例保持 **PARTIAL**，不将这两项补写为 PASS。
+其他未反馈的首次安装、拖拽、视觉、平台和可选功能验收继续保留原状态。
+
+### 本轮代码修复
+
+- 用户截图中的 `signal is aborted without reason` 是底层 AbortError 文案。Capture 的取消通知与
+  Recent activity 描述现统一为 **Capture cancelled**，状态仍为 `cancelled`。
+- 普通失败继续显示原始错误详情并保留 Retry；取消不新增失败记录。
+- 回归测试执行实际的 capture／cancel 方法，覆盖截图中的 AbortError、其他 AbortError、
+  已有 cancelled 异常及普通失败，检查通知、历史、空闲状态和失败记录。
+- PR #11 独立工作副本验证：`npm ci` 成功；取消反馈的 4 个场景全部通过；`npm run check` 的
+  typecheck、lint、production build 均通过，1,110 tests passed、0 failed、1 条条件跳过；
+  全量 `npm audit --audit-level=low` 为 0 项漏洞。此结果不代替新文案的原生界面验收。
+- 本轮同步至 [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11)；请使用本次提交成功 CI 的 **omd-home-pr-candidate**。之前下载到另一台 laptop 的测试包不会自动更新，新文案尚需更新包后的原生复验。
+
 ## 2026-12-06 — 首次使用修复、b6 原生复验与主页搜索清理
 
 - PR #10 已合并至 main（`b3b6f1ceca4a51fc345519a825414aa4580e1d68`）。本轮为之后的更新，使用独立分支 `fix/first-use-ux-b6-20261206`。
@@ -40,7 +79,7 @@
 | 独立架构审查 | CLEAR；仅一处清单措辞建议，已修正 |
 | 先前包校验（2026-12-05） | PR 测试包 5 项文件校验通过，3 项插件资产与本地重建一致；源提交 `88481cfe…`、tested merge `a77f8e98f9f121f81378eb6f34afed1ae35763cb` |
 | 先前真实 Home bridge 检查 | 使用公开 b6 的能力探测、隔离 Python／MarkItDown 路径与合成 vault 搜索通过；此项不等同于原生 Obsidian GUI 验收 |
-| 原生 Obsidian 界面 | **待执行**；用新的验收单在另一台 laptop 记录实际结果，不能由源码、fixture 或 bridge 测试推断通过 |
+| 原生 Obsidian 界面 | 当时**待执行**；后续用户确认通过的项目见本页上方“用户原生验收反馈”，其余项目不能由源码、fixture 或 bridge 测试推断通过 |
 
 本节文档提交后的最终 CI 与实际合并结果见 GitHub [PR #10 时间线](https://github.com/omd-local/obsidian-omd-home/pull/10)；本节不提前声明合并完成。合并后，选择目标 main 提交的成功 **push** CI，下载 **omd-home-main-candidate**，保留 `build-info.json` 与校验结果。测试包不是正式插件 Release。
 

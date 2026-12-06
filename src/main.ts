@@ -1600,8 +1600,9 @@ export default class OmdHomePlugin extends Plugin {
         if (!completionWarningShown) new Notice(`Capture saved to OMD Inbox: ${vaultRelative}`);
       }
     } catch (error) {
-      const detail = message(error);
-      const cancelled = isAbortError(error) || /\bcancelled\b/u.test(detail.toLowerCase());
+      const errorDetail = message(error);
+      const cancelled = isAbortError(error) || /\bcancelled\b/u.test(errorDetail.toLowerCase());
+      const detail = cancelled ? "Capture cancelled" : errorDetail;
       let issueId = 0;
       let issueContext: "capture" | "ai" = "capture";
       if (!cancelled && error instanceof LocalAiError) {
