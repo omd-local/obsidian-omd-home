@@ -2,7 +2,7 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 对应的 PR #10 成功 CI 构建产物；合并后改用 main。按[第 4 节](#install-backend)安装或升级独立的 OMD **0.3.0b6** CLI。基础 Capture 和选装 DeepSeek 使用同一后端。Home 0.2.3 尚未发布 Release；公开插件仍为 Home 0.2.2。见[候选状态与验收说明](first-install-beta.md)。
+> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 对应的 PR #11 成功 CI 构建产物；合并后改用 main。按[第 4 节](#install-backend)安装或升级独立的 OMD **0.3.0b6** CLI。基础 Capture 和选装 DeepSeek 使用同一后端。Home 0.2.3 尚未发布 Release；公开插件仍为 Home 0.2.2。见[候选状态与验收说明](first-install-beta.md)。
 >
 > **引擎 beta 已发布（2026-12-05）：** OMD 0.3.0b6 Release 与匹配的 Homebrew formula 已公开；Home 0.2.3 仍为插件候选。
 
@@ -60,7 +60,7 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 ### 3A. 下载对应的测试包
 
-**合并前测试本次 PR #10 改动：** 打开 [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10)，在 **Checks** 选择最新成功 CI run，在 **Artifacts** 下载 **omd-home-pr-candidate**。继续下方第 3–4 步，但 `source_commit` 必须等于该 PR head，并单独保留 `tested_commit` 的 merge 身份。合并后使用下方 main 路线。
+**合并前测试本次 PR #11 改动：** 打开 [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11)，在 **Checks** 选择最新成功 CI run，在 **Artifacts** 下载 **omd-home-pr-candidate**。继续下方第 3–4 步，但 `source_commit` 必须等于该 PR head，并单独保留 `tested_commit` 的 merge 身份。合并后使用下方 main 路线。
 
 1. 在这台 Mac 的浏览器登录 GitHub，打开 [main 的 CI 运行列表](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain)。选择本次要测试的 main 提交对应、带绿色成功标记的最新 **push** 运行。
 2. 在 **Summary / 运行概览** 底部的 **Artifacts** 点击 **omd-home-main-candidate**。这不是 Release 资产；[GitHub 要求登录后才能下载构建产物](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)。

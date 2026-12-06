@@ -2,7 +2,7 @@
 
 [Back to OMD Home](../README.md) · [简体中文](getting-started-mac.md) · **English**
 
-> **Test the candidate from GitHub:** sign in and download the matching Home 0.2.3 PR #10 CI artifact in [section 3](#manual-install); use main after merge. Install or upgrade the separate OMD **0.3.0b6** CLI in [section 4](#install-backend); the same backend supports basic Capture and optional DeepSeek. Home 0.2.3 Release assets are not published; the public plugin remains Home 0.2.2. See [candidate status and acceptance](first-install-beta.md).
+> **Test the candidate from GitHub:** sign in and download the matching Home 0.2.3 PR #11 CI artifact in [section 3](#manual-install); use main after merge. Install or upgrade the separate OMD **0.3.0b6** CLI in [section 4](#install-backend); the same backend supports basic Capture and optional DeepSeek. Home 0.2.3 Release assets are not published; the public plugin remains Home 0.2.2. See [candidate status and acceptance](first-install-beta.md).
 >
 > **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
 
@@ -62,7 +62,7 @@ Selecting **0.2.3** pins that version; OMD Home will not update automatically. B
 
 ### 3A. Download the matching test package
 
-**Testing the current PR #10 changes before merge?** Open [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10), select its latest successful CI run under **Checks**, then download **omd-home-pr-candidate** under **Artifacts**. Use steps 3–4 below, but confirm `source_commit` equals that PR head and retain the distinct `tested_commit` merge identity. After merge, use the main route below.
+**Testing the current PR #11 changes before merge?** Open [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11), select its latest successful CI run under **Checks**, then download **omd-home-pr-candidate** under **Artifacts**. Use steps 3–4 below, but confirm `source_commit` equals that PR head and retain the distinct `tested_commit` merge identity. After merge, use the main route below.
 
 1. Sign in to GitHub in this Mac's browser and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain). Select the latest successful **push** run for the main commit you intend to test.
 2. On its **Summary**, under **Artifacts**, select **omd-home-main-candidate**. This is a workflow artifact, separate from Release assets; [GitHub requires you to be signed in to download it](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
