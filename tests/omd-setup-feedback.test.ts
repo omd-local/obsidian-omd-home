@@ -24,6 +24,7 @@ class Element {
   }
 }
 class Button {
+  constructor(container?: Element) { container?.buttons.push(this); }
   text = "";
   disabled = false;
   action: () => unknown = () => {};
@@ -40,10 +41,11 @@ function harness(check: () => Promise<boolean>, copy: () => Promise<void> = asyn
   const compiled = ts.transpileModule(declaration.getText(source).replace("export class", "class"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
+  const notices: string[] = [];
   const plugin = { app: {}, enrichmentCapability: { message: "OMD installation is incomplete." }, checkEnrichmentCapability: check };
-  const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL",
-    compiled + "\nreturn new OmdSetupModal(arguments[8]);")(
-    class { contentEl = new Element(); setTitle() {} }, class {},
+  const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL", "ButtonComponent",
+    compiled + "\nreturn new OmdSetupModal(arguments[9]);")(
+    class { contentEl = new Element(); setTitle() {} }, class { constructor(message: string) { notices.push(message); } },
     class {
       private readonly container: Element;
       constructor(container: Element) { this.container = container; }
@@ -53,23 +55,23 @@ function harness(check: () => Promise<boolean>, copy: () => Promise<void> = asyn
       }
     },
     async () => "/opt/homebrew/bin/brew", () => { assert.fail("Unexpected process launch"); },
-    { platform: "darwin" }, { clipboard: { writeText: copy } }, "", plugin,
+    { platform: "darwin" }, { clipboard: { writeText: copy } }, "", Button, plugin,
   );
-  return { modal, content: modal.contentEl as Element };
+  return { modal, content: modal.contentEl as Element, notices };
 }
 
 test("a pending engine check announces progress and prevents duplicate clicks", async () => {
   let finish!: (value: boolean) => void;
   const h = harness(() => new Promise((resolve) => { finish = resolve; }));
   h.modal.onOpen();
-  const button = h.content.button("Check again");
+  const button = h.content.button("Check OMD connection");
   const pending = button.action();
   assert.equal(button.text, "Checking…");
   assert.equal(button.disabled, true);
   assert.ok(h.content.all().some((element) => element.text === "Checking OMD…" && element.attr["aria-live"] === "polite"));
   finish(false);
   await pending;
-  assert.equal(button.text, "Check again");
+  assert.equal(button.text, "Check OMD connection");
   assert.equal(button.disabled, false);
   assert.ok(h.content.all().some((element) => element.text === "OMD installation is incomplete."));
 });
@@ -77,8 +79,8 @@ test("a pending engine check announces progress and prevents duplicate clicks", 
 test("a failed engine check replaces progress with recovery instructions and enables retry", async () => {
   const h = harness(async () => { throw new Error("check failed"); });
   h.modal.onOpen();
-  await h.content.button("Check again").action();
-  assert.equal(h.content.button("Check again").disabled, false);
+  await h.content.button("Check OMD connection").action();
+  assert.equal(h.content.button("Check OMD connection").disabled, false);
   assert.ok(h.content.all().some((element) => element.text.includes("Could not check OMD.")));
   assert.equal(h.content.all().some((element) => element.text === "Checking OMD…"), false);
 });
@@ -92,8 +94,23 @@ test("clipboard success and failure produce visible feedback without claiming in
     await h.content.button("Copy install command").action();
     const expected = fail ? "Copy failed. Select and copy the command above." : "Command copied. Paste it into Terminal and press Return.";
     assert.ok(h.content.all().some((element) => element.text === expected && element.attr.role === "status"));
-    assert.equal(h.content.button(fail ? "Copy install command" : "Copied").disabled, false);
-    assert.ok(h.content.button("Check again"));
+    assert.equal(h.content.button("Copy install command").disabled, false);
+    assert.deepEqual(h.notices, [], "copy feedback stays local rather than adding a second toast");
+    assert.ok(h.content.button("Check OMD connection"));
     assert.equal(h.content.all().some((element) => element.text.startsWith("OMD ready.")), false);
   }
+});
+
+
+test("a closed window ignores an in-flight connection result", async () => {
+  let finish!: (value: boolean) => void;
+  const h = harness(() => new Promise((resolve) => { finish = resolve; }));
+  h.modal.onOpen();
+  const button = h.content.button("Check OMD connection");
+  const pending = button.action();
+  h.modal.onClose();
+  finish(true);
+  await pending;
+  assert.equal(button.text, "Checking…", "closed UI must not become a capture action");
+  assert.equal(h.content.all().some((element) => element.text.startsWith("OMD ready.")), false);
 });

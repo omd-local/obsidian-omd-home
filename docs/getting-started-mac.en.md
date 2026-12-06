@@ -151,7 +151,7 @@ An installation receipt or an `install requested` message alone does not confirm
 If Homebrew is missing, select **Open Homebrew website**, complete its official installation
 and Next steps, then return and select **Check Homebrew**. After the tool check passes,
 select **Copy install command** and run it in Terminal. After it succeeds,
-return to the window and select **Check again**; **OMD ready** enables
+return to the window and select **Check OMD connection**; **OMD ready** enables
 **Capture URL or file**. The plugin does not run the install command.
 
 For a new installation, prepare Homebrew using its [official instructions](https://brew.sh/), then run in Terminal:

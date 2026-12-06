@@ -4,6 +4,21 @@
 
 先完成第 1–7 节的基础路线，再做第 8–11 节回归；AI、音频和 Calendar 按实际安装情况选测。英文名称与插件界面对应。全程使用独立测试 vault；不需要 Git、Node.js、npm、SSH 或手机配对。
 
+## 本轮首次使用 UX 补充检查
+
+这些是本轮待执行的原生检查；代码／mock 测试通过不代表此表已通过。实际执行记录见 [UX 整改日志](ux-remediation-2026-12-06.md)。
+
+**候选来源：** 2026-12-06 这轮 UX 修改目前只有本地 `omd-home-0.2.3-ux-20261206-local.zip`，尚未推送 GitHub；请按该包内 `TESTING.md` 安装及校验，不要用旧 PR #10／main 产物验收新功能。下面第 2 节的 GitHub 下载流程，要等这轮修改推送并产生成功构建后再使用。
+
+| 场景 | 操作与通过标准 |
+| --- | --- |
+| 旧欢迎笔记 | 保留自己的编辑，运行 **OMD Home: Open setup guide**，或在 OMD 设置顶部点击 **Open setup guide**。弹窗显示当前安装步骤，原笔记不被改写、不自动重开。旧笔记中的旧标题不会自动删除。 |
+| 新欢迎笔记 | 全新 vault 启用插件，阅读视图中只有一个欢迎标题；按四步完成 Capture，AI 保持关闭。 |
+| 空模型目录 | 点击 Inbox **Review** 后尝试生成：错误说明具体受影响功能和实际选中模型，提供完整命令或可执行的设置路径。安装后 **Check setup**，再次主动运行原操作；原草稿保留。不要只运行 `ollama pull`。 |
+| 安装弹窗 | **Copy install command** 和 **Copy version command** 均复制完整命令，只显示一处局部反馈。按钮上方没有孤立分隔线；**Check tools again** 检查工具，**Check OMD connection** 检查引擎。连接成功后才出现 **Capture URL or file**。 |
+| 时间 | Home、设置反馈和采集笔记的 Source 引用块在阅读视图中显示设备本地时间；悬停可查看精确 UTC。原始 Markdown、Properties、源码和 Live Preview 中的时间未改写。 |
+| 视觉和键盘 | 默认浅色／深色主题和窄窗口分别检查；命令不撑出弹窗，Tab 可到达按钮与折叠项，复制失败可选中命令手动复制，检查失败可重试。 |
+
 ## 1. 记录环境，创建全新 vault
 
 1. 在 **苹果菜单 → 关于本机 / About This Mac** 记录芯片、macOS 版本；在 Obsidian 的 **Settings → General** 记录 Obsidian 版本。桌面版最低为 **1.11.4**。未安装时，从 [Obsidian 官网](https://obsidian.md/download)下载 Mac 版，按下载文件中的说明放入 Applications，再打开。

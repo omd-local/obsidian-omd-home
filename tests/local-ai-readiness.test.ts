@@ -312,6 +312,17 @@ test("aggregateLocalAiState surfaces partial readiness without blocking on daemo
   assert.equal(partialState.workflows.enrichment.code, "selected_model_incompatible");
 });
 
+test("an empty model catalog with a ready daemon gives an actionable settings path for each workflow", () => {
+  const settings = { ...DEFAULT_SETTINGS, capturePolish: true };
+  const summary = buildConnectionSummary({ host, daemonCode: "ready", daemonDetail: "Ready", checkedAt: 1, models: [], modelChecks: {} });
+  const state = aggregateLocalAiState(settings, summary, [], "");
+  for (const workflow of ["qa", "enrichment", "capture"] as const) {
+    assert.equal(state.workflows[workflow].code, "no_models_installed");
+    assert.match(state.workflows[workflow].detail, /Settings.*OMD Home.*Check setup/u);
+    assert.doesNotMatch(state.workflows[workflow].detail, /ollama pull/u);
+  }
+});
+
 test("aggregateLocalAiState marks hosted QA separately without hiding local workflows", () => {
   const state = aggregateLocalAiState({
     ...DEFAULT_SETTINGS,

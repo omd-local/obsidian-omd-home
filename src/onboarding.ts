@@ -10,7 +10,7 @@ Set up the local OMD converter, then save your first webpage as a Markdown note 
 1. **Check OMD.** [Open OMD settings](obsidian://omd-home-settings) → **Capture and processing** → **Detect OMD** (or **Check again**). Already installed? Use this check too. When it shows **OMD ready**, skip to step 3.
 
 2. **Install OMD if missing.** On macOS, close Settings and run **OMD Home: Open home** (**⌘P**), then choose **Needs attention → Download OMD engine**.
-   - Follow [Mac backend setup](${MAC_SETUP_GUIDE}#install-backend) for Homebrew or tool repairs. Select **Copy install command**, run it in Terminal, then return to the window → **Check again**. Continue at **OMD ready**.
+   - Follow [Mac backend setup](${MAC_SETUP_GUIDE}#install-backend) for Homebrew or tool repairs. Select **Copy install command**, run it in Terminal, then return to the window → **Check OMD connection**. Continue at **OMD ready**.
    - On **Windows/Linux**, follow the [manual CLI installation](https://github.com/omd-local/markdown-everything#manual-install), then return to [OMD settings](obsidian://omd-home-settings) → **Check again**.
    - Already installed on Mac? Use the [connection checks](${MAC_SETUP_GUIDE}#4b-connect-from-obsidian), including \`omd --version\`.
 
@@ -25,6 +25,8 @@ Set up the local OMD converter, then save your first webpage as a Markdown note 
 - **Calendar:** Markdown events work now. To sync Apple Calendar on macOS 14+, follow [Calendar helper setup](${MAC_SETUP_GUIDE}#11-optional-apple-calendar), then return to **Settings → OMD Home → Calendar**.
 
 Image text recognition defaults to English; audio transcription detects the spoken language automatically. [Open language settings](obsidian://omd-home-language-settings) to change these defaults.
+
+To read the latest instructions later, run **OMD Home: Open setup guide** from the command palette. Your edited welcome note stays unchanged.
 `;
 
 export function shouldShowFirstUseGuide(stored: unknown): boolean {

@@ -25,6 +25,7 @@ class Element {
   }
 }
 class Button {
+  constructor(container?: Element) { container?.buttons.push(this); }
   text = "";
   disabled = false;
   action: () => unknown = () => {};
@@ -50,8 +51,8 @@ function harness(platform: string, brew: () => Promise<string | null>) {
     checkEnrichmentCapability: async (force: boolean) => { assert.equal(force, true); return checks.shift() ?? false; },
     openCaptureModal: () => { captured = true; },
   };
-  const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL",
-    compiled + "\nreturn new OmdSetupModal(arguments[8]);")(
+  const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL", "ButtonComponent",
+    compiled + "\nreturn new OmdSetupModal(arguments[9]);")(
     class {
       contentEl = new Element();
       setTitle() {}
@@ -68,7 +69,7 @@ function harness(platform: string, brew: () => Promise<string | null>) {
     },
     brew, () => { throw new Error("Unexpected process launch"); }, { platform },
     { clipboard: { writeText: async (value: string) => { copied.push(value); } } },
-    "https://github.com/omd-local/markdown-everything#quick-start", plugin,
+    "https://github.com/omd-local/markdown-everything#quick-start", Button, plugin,
   );
   return { modal, content: modal.contentEl as Element, copied, checks, captured: () => captured };
 }
@@ -131,9 +132,9 @@ test("copying never installs OMD and only a successful capability check enables 
   await h.content.button("Copy install command").action();
   assert.deepEqual(h.copied, ["brew install omd-local/omd/omd"]);
   h.checks.push(false, true);
-  await h.content.button("Check again").action();
+  await h.content.button("Check OMD connection").action();
   assert.ok(h.content.all().some((element) => element.text === "OMD installation is incomplete."));
-  await h.content.button("Check again").action();
+  await h.content.button("Check OMD connection").action();
   await h.content.button("Capture URL or file").action();
   assert.equal(h.captured(), true);
 });
@@ -152,4 +153,16 @@ test("other desktop systems use the CLI route without probing Homebrew", () => {
   const h = harness("linux", async () => { assert.fail("Unexpected Homebrew detection"); });
   h.modal.onOpen();
   assert.ok(h.content.all().some((element) => element.href.endsWith("markdown-everything#quick-start")));
+});
+
+
+test("the verification command is copyable without changing the installation state", async () => {
+  const h = harness("darwin", async () => "/opt/homebrew/bin/brew");
+  h.modal.onOpen();
+  await settle();
+  await h.content.button("Copy version command").action();
+  assert.deepEqual(h.copied, ["omd --version"]);
+  assert.ok(h.content.button("Copy version command"), "the button keeps its purpose after copying");
+  assert.ok(h.content.button("Check OMD connection"));
+  assert.equal(h.captured(), false);
 });

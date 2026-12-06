@@ -331,12 +331,31 @@ export function deriveLocalAiModelCode(model: LocalAiModelInfo): LocalAiReadines
   return "ready";
 }
 
-export function describeDaemonReadiness(code: LocalAiReadinessCode): string {
+export function describeDaemonReadiness(code: LocalAiReadinessCode, setup?: {
+  model: string;
+  host: string;
+  workflow: LocalAiWorkflowId | "embedding";
+  windows?: boolean;
+  cli?: OllamaCliState;
+}): string {
   switch (code) {
     case "ready":
       return "The local daemon and selected models are ready.";
     case "no_models_installed":
-      return "Ollama is reachable, but no local models are installed. Run `ollama pull` for a text model.";
+    case "selected_model_missing": {
+      const status = code === "no_models_installed"
+        ? "Ollama is reachable, but no local models are installed."
+        : "The selected local model is not installed.";
+      const settings = "Open Settings → OMD Home → AI answers";
+      if (!setup) return `${status} ${settings}, choose the model for the feature you want to use, and select Check setup.`;
+      const feature = setup.workflow === "embedding" ? "Semantic search" : WORKFLOW_LABELS[setup.workflow];
+      const kind = setup.workflow === "embedding" ? "embedding" : "text";
+      const command = localModelPullCommand(setup.model, setup.host, setup.windows ?? false,
+        setup.cli && setup.cli.state !== "ready" ? null : setup.cli?.executable);
+      return command
+        ? `${status} ${feature} needs the selected local ${kind} model. Run this complete command in Terminal:\n${command}\nThen ${settings} → Check setup and retry the original action.`
+        : `${status} ${feature} needs a local ${kind} model. ${settings}, check Ollama and the selected model, then select Check setup. Use Copy install command when it becomes available, and retry the original action.`;
+    }
     case "cloud_features_enabled":
       return "Ollama reports that Cloud features are available. Local workflows can still run when the selected models stay local and pass inspection.";
     case "cloud_features_unknown":
@@ -487,7 +506,7 @@ export function buildWorkflowDisplayState(
       model,
       enabled,
       code: "no_models_installed",
-      detail: "Install at least one local text model with `ollama pull`.",
+      detail: describeDaemonReadiness("no_models_installed"),
       checkedAt: summary.checkedAt,
     };
   }

@@ -153,7 +153,7 @@ test("the guide relies on Obsidian's inline title and leads to a first capture b
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Detect OMD\*\*.*\*\*Check again\*\*/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /omd --version/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Needs attention → Download OMD engine\*\*/u);
-  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Copy install command\*\*.*Terminal.*\*\*Check again\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Copy install command\*\*.*Terminal.*\*\*Check OMD connection\*\*/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /Windows\/Linux.*#manual-install/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /https:\/\/example\.com\//u);
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Polish Markdown\*\*.*\*\*Review links and tags\*\*/u);

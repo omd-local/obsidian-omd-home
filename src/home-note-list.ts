@@ -1,4 +1,5 @@
 import { isOmdInboxNote, omdHomeStatus, type OmdHomeStatus } from "./inbox.ts";
+import { formatDisplayTime, formatDisplayTimeDetails, type DisplayTimeOptions } from "./display-time.ts";
 
 export interface HomeNoteFileLike {
   path: string;
@@ -143,30 +144,12 @@ export function visibleHomeNoteTags(tags: readonly string[], limit = 2): Visible
   return { visible, remaining: Math.max(0, tags.length - visible.length) };
 }
 
-export function formatRelativeHomeNoteTime(timestamp: number, now = Date.now()): string {
-  const elapsed = Math.max(0, now - timestamp);
-  const minute = 60_000;
-  if (elapsed < minute) return "now";
-  if (elapsed < 60 * minute) return `${Math.floor(elapsed / minute)}m ago`;
-  const hour = 60 * minute;
-  if (elapsed < 24 * hour) return `${Math.floor(elapsed / hour)}h ago`;
-  const day = 24 * hour;
-  if (elapsed < 7 * day) return `${Math.floor(elapsed / day)}d ago`;
-  if (elapsed < 35 * day) return `${Math.floor(elapsed / (7 * day))}w ago`;
-  if (elapsed < 365 * day) return `${Math.floor(elapsed / (30 * day))}mo ago`;
-  return `${Math.floor(elapsed / (365 * day))}y ago`;
+export function formatRelativeHomeNoteTime(timestamp: number, now = Date.now(), options: DisplayTimeOptions = {}): string {
+  return formatDisplayTime(timestamp, { ...options, now });
 }
 
-export function formatFullHomeNoteTime(timestamp: number): string {
-  return new Intl.DateTimeFormat(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZoneName: "short",
-  }).format(new Date(timestamp));
+export function formatFullHomeNoteTime(timestamp: number, options: DisplayTimeOptions = {}): string {
+  return formatDisplayTimeDetails(timestamp, options);
 }
 
 function reliableCapturedAt(value: unknown, now: number): number | null {

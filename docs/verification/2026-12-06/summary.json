@@ -1,0 +1,90 @@
+{
+  "recorded_date": "2026-12-06",
+  "plugin_version": "0.2.3",
+  "source_identity": {
+    "native_tested_source_fingerprint_sha256": "7251c9867f38580f80d535938b53b27f45990ee43fa92b1c1715497425493dbf",
+    "source_input_count": 149,
+    "native_time_state": "local-uncommitted-changes",
+    "publication_tree_matches_all_native_source_inputs": true,
+    "commit_identity": "Use source_commit/tested_commit in this PR or main successful CI artifact; do not infer it from plugin version."
+  },
+  "engine": {
+    "version": "0.3.0b6",
+    "build_revision": "36a489057aff4c99dcc919178014aaa7879f29f3",
+    "wheel_sha256": "58f75b599142f5ed3f7151fed33e241727ccd9dd3f37d45d2d938742a8073a14",
+    "installed_package_files_matching_wheel": 71,
+    "explicit_qa_selection": true,
+    "system_default_omd_changed": false
+  },
+  "automated": {
+    "command": "npm run check",
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "production_build": "PASS",
+    "tests_passed": 1105,
+    "tests_failed": 0,
+    "tests_skipped": 1,
+    "skip": "Existing separate Python bridge environment test",
+    "clean_checkout_npm_ci": "PASS",
+    "full_npm_audit_vulnerabilities": 0,
+    "clean_build_matches_latest_native_assets": true
+  },
+  "native": {
+    "obsidian_ui": "1.15.1",
+    "older_baseline_and_electron_shell": "1.12.7",
+    "dedicated_qa_vault_and_profile": true,
+    "b6_before_calendar_glyph_removal": {
+      "status": "PASS",
+      "scenario_groups": 16,
+      "includes": [
+        "Actual b6 first web capture and Inbox entry",
+        "Legacy Home upgrade, two disable/enable cycles and full process restart",
+        "Edited welcome, existing notes and settings preserved",
+        "Real empty-model Ollama, full narrow command and exact keyboard copy",
+        "Local timestamp presentation and current setup-guide entry points",
+        "Installation dialog narrow layout and cleanup"
+      ]
+    },
+    "after_calendar_glyph_removal": {
+      "status": "PASS",
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "viewport_widths": [
+        1024,
+        420
+      ],
+      "includes": [
+        "Focused input has no calendar glyph control or empty grid column",
+        "No horizontal overflow or source-button overlap",
+        "Real typed search preview",
+        "Tab then Enter opens Capture; no submission"
+      ],
+      "note": "Targeted follow-up only; the previous sixteen scenarios were not rerun on the final glyph-removal bundle."
+    },
+    "original_user_instance_preserved": true,
+    "dedicated_processes_closed": true
+  },
+  "independent_reviews": {
+    "first_use_tasks": "PASS",
+    "home_reload": "APPROVE",
+    "narrow_review_command": "APPROVE",
+    "architecture": "CLEAR",
+    "b6_native_evidence": "PASS",
+    "calendar_glyph_removal": "PASS",
+    "final_local_package_integrity": "PASS"
+  },
+  "latest_native_tested_assets_sha256": {
+    "main.js": "f0490a6ad9ce5123f5637f37544d36371a52d3703c8ba688f7cac6e9f7b9c303",
+    "styles.css": "7b00f7614148207cbb4f6e5ed0d3f40619d3aed6e99d6464e6d98535091c9aba",
+    "manifest.json": "f61de1b2622aebc7d4b16cb64419f72dcda5c44db8f0418c99f7965e0e77cfb8"
+  },
+  "limitations": [
+    "No actual model download or AI generation in these native runs.",
+    "No new DeepSeek real-account or cloud-account test; prior owner acceptance remains separately recorded.",
+    "No physical second laptop, Intel Mac or minimum supported OS/Obsidian acceptance.",
+    "No OS-wide URI dispatch or external-download navigation acceptance.",
+    "No marketplace release, directory approval or main merge implied by publishing this branch."
+  ]
+}

@@ -24,6 +24,7 @@ import { DEFAULT_LAYOUT, GRID_COLUMNS, movePlacement } from "./layout";
 import { Omnibox } from "./omnibox";
 import { summarizeProcessingEvents, type ProcessingRow } from "./processing-state";
 import { groupTagCounts } from "./tags";
+import { formatDisplayTime, isoDisplayTime } from "./display-time.ts";
 
 export const HOME_VIEW_TYPE = "omd-home-view";
 const ROW_HEIGHT = 48;
@@ -202,7 +203,6 @@ export class OmdHomeView extends ItemView {
           this.app,
           this.plugin,
           (visible) => this.setOmniboxExpanded(visible),
-          () => this.openEventSourceKeyModal(),
         );
         this.omnibox.mount(body);
         continue;
@@ -554,7 +554,7 @@ export class OmdHomeView extends ItemView {
       cls: "omd-note-time",
       text: `${label} ${formatRelativeHomeNoteTime(display.timestamp)}`,
       attr: {
-        datetime: new Date(display.timestamp).toISOString(),
+        datetime: isoDisplayTime(display.timestamp) ?? "",
         title: full,
         "aria-label": `${label} ${full}`,
         "data-omd-time-kind": display.kind,
@@ -1464,13 +1464,7 @@ function issueTitle(context: OmdHomePlugin["lastErrorContext"]): string {
 }
 
 function formatIssueTime(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return "Time unavailable";
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
+  return formatDisplayTime(value);
 }
 
 function safeSourceLabel(value: string): string {

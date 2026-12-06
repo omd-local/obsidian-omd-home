@@ -1,4 +1,4 @@
-import { ItemView, Notice, WorkspaceLeaf } from "obsidian";
+import { ButtonComponent, ItemView, Notice, WorkspaceLeaf } from "obsidian";
 import {
   addManualEnrichmentTag,
   canApplyEnrichment,
@@ -156,7 +156,7 @@ export class EnrichmentReviewView extends ItemView {
       cls: "omd-enrichment-status-label",
       text: generating ? "Generating suggestions… Please wait." : phaseTitle,
     });
-    status.createSpan({ cls: "omd-enrichment-status-copy", text: this.state.statusText || phase.detail });
+    this.renderStatusCopy(status, this.state.statusText || phase.detail);
     if (this.state.phase === "reviewed") {
       status.createSpan({ cls: "omd-enrichment-workflow-status", text: "Status · reviewed" });
     } else {
@@ -208,6 +208,47 @@ export class EnrichmentReviewView extends ItemView {
     const instruction = empty.createEl("p", { text: "Choose " });
     instruction.createEl("strong", { text: "Review" });
     instruction.append(" on an OMD Inbox note to read it beside this pane.");
+  }
+
+  private renderStatusCopy(parent: HTMLElement, text: string): void {
+    const recovery = this.state?.phase === "error" ? modelInstallRecovery(text) : null;
+    if (!recovery) {
+      parent.createSpan({ cls: "omd-enrichment-status-copy", text });
+      return;
+    }
+
+    // Copy feedback has its own live region; do not re-announce the whole error.
+    parent.removeAttribute("aria-live");
+    parent.removeAttribute("aria-atomic");
+    parent.setAttribute("role", "group");
+    parent.setAttribute("aria-label", "Local model setup");
+    const body = parent.createDiv({ cls: "omd-enrichment-recovery" });
+    body.createEl("p", {
+      cls: "omd-enrichment-status-copy",
+      text: `${recovery.intro} Copy this command and run it in Terminal.`,
+    });
+    body.createEl("pre", { cls: "omd-enrichment-recovery-command" }).createEl("code", { text: recovery.command });
+    const copy = new ButtonComponent(body).setButtonText("Copy install command");
+    copy.buttonEl.addClass("omd-enrichment-recovery-copy");
+    copy.buttonEl.dataset.omdFocusKey = "recovery:copy-install";
+    const feedback = body.createEl("p", {
+      cls: "omd-enrichment-recovery-feedback",
+      attr: { role: "status", "aria-live": "polite", "aria-atomic": "true" },
+    });
+    copy.onClick(async () => {
+      if (copy.buttonEl.disabled || !body.isConnected) return;
+      copy.setDisabled(true);
+      feedback.setText("");
+      try {
+        await navigator.clipboard.writeText(recovery.command);
+        if (body.isConnected) feedback.setText("Command copied. Paste it into Terminal and press Return.");
+      } catch {
+        if (body.isConnected) feedback.setText("Copy failed. Select and copy the command above.");
+      } finally {
+        if (body.isConnected) copy.setDisabled(false);
+      }
+    });
+    body.createEl("p", { cls: "omd-enrichment-status-copy", text: recovery.next });
   }
 
   private renderProposal(shell: HTMLElement): void {
@@ -846,6 +887,22 @@ function warningDescription(warning: string): string {
     default:
       return warning;
   }
+}
+
+function modelInstallRecovery(text: string): { intro: string; command: string; next: string } | null {
+  if (!text.startsWith("Ollama is reachable, but no local models are installed.")
+    && !text.startsWith("The selected local model is not installed.")) return null;
+  const marker = " Run this complete command in Terminal:\n";
+  const markerIndex = text.indexOf(marker);
+  if (markerIndex < 0) return null;
+  const commandStart = markerIndex + marker.length;
+  const commandEnd = text.indexOf("\n", commandStart);
+  if (commandEnd < 0) return null;
+  const command = text.slice(commandStart, commandEnd);
+  const next = text.slice(commandEnd + 1);
+  if (!command.trim() || /[\r\0]/u.test(command)
+    || !next.startsWith("Then Open Settings → OMD Home → AI answers → Check setup")) return null;
+  return { intro: text.slice(0, markerIndex), command, next };
 }
 
 function focusableElements(container: HTMLElement): HTMLElement[] {

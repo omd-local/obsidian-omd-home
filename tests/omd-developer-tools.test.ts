@@ -30,6 +30,7 @@ class Element {
   }
 }
 class Button {
+  constructor(container?: Element) { container?.buttons.push(this); }
   text = "";
   disabled = false;
   action: () => unknown = () => {};
@@ -72,8 +73,8 @@ function harness(initial: Scenario = "ready") {
   const compiled = ts.transpileModule(declaration.getText(source).replace("export class", "class"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
-  const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL",
-    compiled + "\nreturn new OmdSetupModal(arguments[8]);")(
+  const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL", "ButtonComponent",
+    compiled + "\nreturn new OmdSetupModal(arguments[9]);")(
     class { contentEl = new Element(); setTitle() {} }, class {},
     class {
       private readonly container: Element;
@@ -83,7 +84,7 @@ function harness(initial: Scenario = "ready") {
         const button = new Button(); this.container.buttons.push(button); callback(button); return this;
       }
     },
-    async () => brew, run, { platform: "darwin" }, { clipboard: { writeText: async (value: string) => { copied.push(value); } } }, "",
+    async () => brew, run, { platform: "darwin" }, { clipboard: { writeText: async (value: string) => { copied.push(value); } } }, "", Button,
     { app: {}, enrichmentCapability: { message: "Engine is missing." }, checkEnrichmentCapability: async () => false },
   );
   return { modal, calls, copied, content: modal.contentEl as Element, scenario: (value: Scenario) => { scenario = value; } };

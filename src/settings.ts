@@ -1,4 +1,5 @@
 import { App, ButtonComponent, Notice, Platform, PluginSettingTab, Setting, TextComponent } from "obsidian";
+import { formatDisplayTime } from "./display-time.ts";
 import {
   AI_PROVIDER_VALUES,
   DEFAULT_AI_MODELS,
@@ -114,13 +115,13 @@ export const DEFAULT_SETTINGS: OmdHomeSettings = {
   aiModel: "qwen3:4b-instruct",
   aiModels: { ...DEFAULT_AI_MODELS },
   allowedCloudAnswerProviders: [],
-  hybridRetrievalEnabled: true,
+  hybridRetrievalEnabled: false,
   embeddingModel: "bge-m3",
   semanticRerankEnabled: false,
   localWritingModel: "qwen3:4b-instruct",
   ollamaHost: "http://localhost:11434",
   capturePolish: false,
-  captureSuggestLinksAndTags: true,
+  captureSuggestLinksAndTags: false,
   captureOcrLanguage: "eng",
   captureAsrLanguage: "auto-detect",
   douyinCookiesPath: "",
@@ -149,6 +150,12 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.addClass("omd-settings");
+
+    new Setting(containerEl)
+      .setName("Setup guide")
+      .setDesc("Read the current first-capture instructions without changing your welcome note.")
+      .addButton((button) => button.setButtonText("Open setup guide")
+        .onClick(() => this.plugin.openSetupGuide()));
 
     new Setting(containerEl)
       .setName("Capture and processing")
@@ -210,7 +217,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     if (this.plugin.calendarFeedback) {
       calendarRefreshFeedback = container.createDiv({ cls: `omd-settings-feedback is-${this.plugin.calendarFeedback.tone}` });
       calendarRefreshFeedback.createEl("strong", { text: this.plugin.calendarFeedback.message });
-      calendarRefreshFeedback.createSpan({ text: new Date(this.plugin.calendarFeedback.at).toLocaleTimeString() });
+      calendarRefreshFeedback.createSpan({ text: formatDisplayTime(this.plugin.calendarFeedback.at) });
     }
 
     const calendars = this.plugin.externalCalendars;
@@ -428,7 +435,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       if (!action) return;
       feedback.addClass("omd-settings-feedback", `is-${action.tone}`);
       feedback.createEl("strong", { text: action.message });
-      feedback.createSpan({ text: new Date(action.at).toLocaleTimeString() });
+      feedback.createSpan({ text: formatDisplayTime(action.at) });
     };
     section.querySelector(":scope > .omd-settings-advanced")?.remove();
     const advanced = this.settingsDisclosure(

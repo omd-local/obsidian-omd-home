@@ -1,7 +1,7 @@
 # First-install beta: Home 0.2.3 / OMD CLI 0.3.0b6
 
-Download the plugin candidate from PR #10's matching successful CI artifact
-(main after merge) and use a separate test vault. Home 0.2.3 Release assets are not published; versioned Release and
+Download the plugin candidate from the intended open PR's matching successful CI artifact
+(main after merge) and use a separate test vault. Do not use closed PR #10's older artifact for subsequent UX fixes; see the [December 6 update and download procedure](ux-verification-summary-2026-12-06.md). Home 0.2.3 Release assets are not published; versioned Release and
 BRAT links apply after publication. The public plugin remains Home 0.2.2.
 Use the same OMD **0.3.0b6** backend for basic Capture and optional DeepSeek;
 there is no separate DeepSeek engine environment.
@@ -57,7 +57,7 @@ Use the same [English installation guide](https://github.com/omd-local/obsidian-
 or [简体中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#manual-install)
 on the test Mac. Follow sections **1 → 3 → 4–6** for basic Capture.
 
-**Before PR #10 merges:** use its latest successful **Checks** run and **omd-home-pr-candidate** from [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10), with `source_commit` matching the PR head and `tested_commit` retained as the merge identity. For main candidate testing after merge, use the following steps.
+**When testing an open update PR:** use that PR's matching successful **Checks** run and **omd-home-pr-candidate**, with `source_commit` matching its current head and `tested_commit` retained as the tested merge identity. [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10) is already merged and its older artifact does not include subsequent UX fixes. For main candidate testing after the intended update merges, use the following steps.
 
 1. Sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
    Select the latest successful **push** run for the main commit you intend to

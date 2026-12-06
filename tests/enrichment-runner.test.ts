@@ -248,7 +248,7 @@ test("apply failure presentation never claims writes did not occur when an excep
   assert.doesNotMatch(unexpected.detailText, /no vault changes were written/iu);
 });
 
-test("runner gives a safe, copyable Ollama pull command for a missing configured model", async () => {
+test("runner sends a missing configured model to endpoint-aware installation and recheck controls", async () => {
   const request = sampleRequest();
   request.model = "qwen3:4b-instruct";
   const runner = new OmdEnrichmentRunner(async (_command, _args, options) => {
@@ -265,7 +265,10 @@ test("runner gives a safe, copyable Ollama pull command for a missing configured
   await assert.rejects(
     runner.run({ executable: "/usr/local/bin/omd", request }),
     (error: unknown) => error instanceof Error
-      && error.message === "The selected Ollama model is not installed. Run: ollama pull qwen3:4b-instruct",
+      && error.message.includes("qwen3:4b-instruct")
+      && error.message.includes("Copy install command")
+      && error.message.includes("Check setup")
+      && !error.message.includes("ollama pull"),
   );
 });
 
