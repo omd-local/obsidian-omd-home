@@ -2597,6 +2597,7 @@
   }
   .omd-settings .setting-item:not(:has(.checkbox-container)) { flex-direction: column; align-items: stretch; }
   .omd-settings .setting-item:not(:has(.checkbox-container)) .setting-item-control { justify-content: flex-start; flex-basis: auto; }
+  .omd-settings .setting-item.omd-settings-cookie-path:has(input[type="text"]) .setting-item-control { flex: 0 1 auto; }
   .omd-settings .setting-item:not(:has(.checkbox-container)) select { flex: 1 1 180px; width: 100%; }
   .omd-settings .omd-settings-endpoint .setting-item-control {
     display: grid;

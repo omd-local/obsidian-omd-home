@@ -11,6 +11,7 @@ import {
 } from "./capture-request.ts";
 import type { OmdSearchHit } from "./model";
 import { redditPageTextInputError } from "./reddit-capture.ts";
+import { renderSocialCaptureGuideLinks } from "./social-capture-guide.ts";
 import {
   captureSourceFromDataTransfer,
   captureSourceInputError,
@@ -237,8 +238,9 @@ export class CaptureModal extends Modal {
     sourceAccess.createEl("summary", { text: "Site access" });
     sourceAccess.createEl("p", {
       cls: "omd-capture-help",
-      text: "Local Netscape cookies.txt paths for public posts that require your existing session. Only the path is saved; cookie contents stay inside the local OMD process.",
+      text: "If this public post needs your session, export your own Netscape cookies.txt and add it to the matching field below. Only the path is saved; cookie contents stay inside the local OMD process.",
     });
+    renderSocialCaptureGuideLinks(sourceAccess, "omd-capture-help");
     this.sourceAccessStatus = sourceAccess.createDiv({
       cls: "omd-capture-access-status",
       attr: { id: CAPTURE_ACCESS_STATUS_ID, role: "status", "aria-live": "polite" },

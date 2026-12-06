@@ -46,6 +46,7 @@ import {
   type CaptureAsrSetting,
 } from "./capture-request.ts";
 import { localFilePathFromDataTransfer, normalizeLocalAccessPath } from "./omnibox-utils.ts";
+import { renderSocialCaptureGuideLinks } from "./social-capture-guide.ts";
 
 const CUSTOM_OCR_DEFAULT_DESCRIPTION = "Advanced: enter up to eight installed Tesseract language pack ids joined with +. Script packs such as script/HanS are supported.";
 const INVALID_CUSTOM_OCR_NOTICE = "Custom OCR must use up to eight safe Tesseract language pack ids joined with +.";
@@ -1128,8 +1129,9 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     sourceAccess.open = Boolean(this.plugin.settings.douyinCookiesPath || this.plugin.settings.xhsCookiesPath);
     sourceAccess.createEl("summary", { text: "Social capture access" });
     sourceAccess.createEl("p", {
-      text: "Optional local Netscape cookies.txt paths for public Douyin or Xiaohongshu/Rednote captures. Only the path is saved; cookie contents stay inside the local OMD process.",
+      text: "For public Douyin or Xiaohongshu/Rednote posts that need your session, export your own Netscape cookies.txt and add it to the matching field below. Only the path is saved; cookie contents stay inside the local OMD process.",
     });
+    renderSocialCaptureGuideLinks(sourceAccess);
     this.renderCookiePathSetting(
       sourceAccess,
       "douyin",

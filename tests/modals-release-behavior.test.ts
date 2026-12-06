@@ -7,6 +7,7 @@ import * as capture from "../src/capture-request.ts";
 import { omdCaptureArgs } from "../src/omd-events.ts";
 import * as omniboxUtils from "../src/omnibox-utils.ts";
 import * as redditCapture from "../src/reddit-capture.ts";
+import { renderSocialCaptureGuideLinks } from "../src/social-capture-guide.ts";
 
 type Harness = Record<string, any>;
 
@@ -101,7 +102,7 @@ function loadModals() {
   }).outputText;
   const dependencies = {
     Modal, Setting, Notice: class { constructor(value: string) { notices.push(value); } },
-    ...capture, ...omniboxUtils, ...redditCapture,
+    ...capture, ...omniboxUtils, ...redditCapture, renderSocialCaptureGuideLinks,
     window: {
       setTimeout(callback: () => void) { const id = timers.size + 1; timers.set(id, callback); return id; },
       clearTimeout(id: number) { timers.delete(id); },
@@ -296,6 +297,28 @@ test("textarea Enter stays multiline while Cmd/Ctrl+Enter submits outside IME co
   await Promise.resolve();
   assert.equal(prevented, true);
   assert.equal(calls, 1);
+});
+
+test("Site access exposes English and Chinese setup guides before capture without submitting", () => {
+  let captures = 0;
+  const harness = captureModal("https://www.douyin.com/video/1234567890", async () => { captures += 1; });
+  assert.equal(harness.modal.sourceAccessDetails.open, true);
+  const links = harness.modal.sourceAccessDetails.descendants().filter((node: ElementMock) => node.tag === "a");
+  assert.equal(links.length, 2);
+  assert.match(links[0]!.textContent, /Cookie setup guide.*English/u);
+  assert.match(links[1]!.textContent, /中文/u);
+  const destinations = links.map((link: ElementMock) => {
+    assert.equal(link.attributes.target, "_blank");
+    assert.equal(link.attributes.rel, "noopener noreferrer");
+    const destination = new URL(link.attributes.href!);
+    assert.equal(destination.origin, "https://github.com");
+    assert.match(destination.pathname, /^\/omd-local\/obsidian-omd-home\/blob\/[a-f0-9]{40}\/docs\//u);
+    return destination;
+  });
+  assert.ok(destinations[0]!.pathname.endsWith("/docs/social-capture-cookies.md"));
+  assert.equal(destinations[1]!.pathname, destinations[0]!.pathname.replace(/\.md$/u, ".zh-CN.md"));
+  assert.equal(captures, 0);
+  assert.equal(harness.modal.isOpen, true);
 });
 
 test("pasting a supported social share message into a blank modal reveals Site access", () => {
