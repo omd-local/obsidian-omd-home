@@ -805,6 +805,8 @@ fixture update with `--accept`.
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
 | [Manual test plan](docs/manual-test-plan.md) | Exact desktop QA, local AI benchmarks, background work, reload, and unload cases |
+| [Native Obsidian acceptance on another Mac](docs/native-obsidian-acceptance.md) | Download a GitHub candidate, complete first Capture, and record native UI results |
+| [Update and verification log](docs/update-log.md) | Dated changes, checks, release provenance, and remaining acceptance work |
 | [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
 | [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
