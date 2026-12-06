@@ -108,8 +108,7 @@ test("omnibox Enter submits explicitly while Space remains ordinary input", () =
   assert.match(omniboxSource, /cls: "omd-omnibox-source-key",[\s\S]{0,180}attr: \{[\s\S]{0,80}type: "button"/u);
 });
 
-test("Current task and Needs attention do not render the same terminal capture error", () => {
-  assert.doesNotMatch(homeSource, /renderProcessingSection\(body,[\s\S]{0,120}activity\.recent/);
+test("Needs attention exposes the current capture issue and recovery actions", () => {
   assert.match(homeSource, /lastErrorAt/);
   assert.match(homeSource, /formatIssueTime/);
   assert.match(homeSource, /enrichmentCapability\.status === "unavailable"/);
@@ -127,8 +126,9 @@ test("Home introduces the workflow once and reserves the primary treatment for C
   assert.match(shell, /Capture links and files, review notes, and keep events in sync\./u);
   assert.match(shell, /text: "Customize"/u);
   assert.match(shell, /"aria-label": "Customize OMD Home widgets"/u);
-  assert.doesNotMatch(shell, /text: "Capture URL or file"|text: "Create event"/u);
-  assert.match(omniboxSource, /"Capture URL or file", \(\) => this\.plugin\.openCaptureModal\(\), true/u);
+  assert.match(shell, /cls: "omd-action-button mod-cta"/u);
+  assert.match(shell, /text: "Capture"/u);
+  assert.match(omniboxSource, /"Capture URL or file", \(\) => this\.plugin\.openCaptureModal\(\)\)/u);
   assert.match(omniboxSource, /cls: `omd-quick-action\$\{primary \? " mod-cta" : ""\}`/u);
 });
 

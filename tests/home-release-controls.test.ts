@@ -120,6 +120,7 @@ interface HomeStub {
   applyPreviewLayout(): void;
   createWidget(placement: WidgetPlacement): ElementStub;
   renderWidgetBody(id: string, body: ElementStub): void;
+  buildShell(): void;
   noteSnapshot: homeNoteList.HomeNoteRow[];
   renderInbox(body: ElementStub, files: unknown[]): void;
   renderFileList(body: ElementStub, files: unknown[], empty: string, showWorkflowStatus?: boolean): void;
@@ -483,6 +484,51 @@ test("Current task describes review and apply phases without a false startup mes
   assert.ok(!messages.includes("Starting OMD"));
 });
 
+test("Capture remains reachable from the Home header with every widget hidden", () => {
+  let captures = 0;
+  const home = new Home({}, { deviceLayout: [], openCaptureModal: () => { captures += 1; } });
+  home.buildShell();
+  const capture = home.contentEl.descendants().find((element) => element.textContent === "Capture");
+  assert.ok(capture);
+  assert.equal(capture.attributes["aria-label"], "Capture URL or file");
+  capture.listeners.get("click")?.({});
+  assert.equal(captures, 1);
+});
+
+test("Processing retains completed outcomes while errors keep their recovery in Needs attention", () => {
+  const home = new Home({}, {
+    captureActive: false, enrichmentPhase: "idle",
+    processingEvents: [
+      { v: 1, event: "error", label: "Could not capture page", ts: 1 },
+      { v: 1, event: "done", label: "Saved to OMD Inbox", output: "Sources/Page.md", ts: 2 },
+    ],
+  });
+  const body = new ElementStub();
+  home.renderWidgetBody("processing", body);
+  const text = body.descendants().map((element) => element.textContent);
+  assert.ok(text.includes("Recent activity"));
+  assert.ok(text.includes("Saved to OMD Inbox"));
+  assert.ok(!text.includes("Could not capture page"));
+  assert.ok(!text.includes("No task running"));
+});
+
+test("Inbox Review opens the exact note without generating an AI proposal", () => {
+  const file = { basename: "Page", path: "Sources/Page.md", parent: { path: "Sources" }, stat: { ctime: 1, mtime: 1 } };
+  let reviewed: unknown;
+  const home = new Home({ app: { workspace: { openLinkText() {} } } }, {
+    isNotePinned: () => false,
+    reviewNote: (next: unknown) => { reviewed = next; },
+  });
+  home.noteSnapshot = homeNoteList.buildHomeNoteSnapshot([file], () => ({ frontmatter: { omd_home_status: "inbox" } }));
+  const body = new ElementStub();
+  home.renderWidgetBody("inbox", body);
+  const review = body.descendants().find((element) => element.textContent === "Review");
+  assert.ok(review);
+  assert.equal(review.attributes["aria-label"], "Review Page");
+  review.listeners.get("click")?.({});
+  assert.equal(reviewed, file);
+});
+
 test("long English, CJK and RTL note rows retain full paths and independent text direction", () => {
   const { home } = makeHome();
   for (const basename of ["Very long English filename ".repeat(12), "超长中文笔记标题".repeat(20), "ملاحظات البحث والمراجعة ".repeat(16)]) {
@@ -585,11 +631,27 @@ test("workflow status remains a Recent-only hint", () => {
 
 test("an empty Inbox points to reviewed notes in Recent notes", () => {
   const { home } = makeHome();
+  const file = { basename: "Reviewed", path: "Sources/Reviewed.md", parent: { path: "Sources" }, stat: { ctime: 1, mtime: 1 } };
+  home.noteSnapshot = homeNoteList.buildHomeNoteSnapshot([file], () => ({ frontmatter: { omd_home_status: "reviewed" } }));
   const body = new ElementStub();
 
   home.renderInbox(body, []);
 
   assert.ok(body.descendants().some((element) => element.textContent === "Reviewed notes remain available in Recent notes."));
+});
+
+test("a first-use Inbox offers Capture even when the vault already has ordinary notes", () => {
+  let captures = 0;
+  const home = new Home({}, { isNotePinned: () => false, openCaptureModal: () => { captures += 1; } });
+  const file = { basename: "Existing", path: "Notes/Existing.md", parent: { path: "Notes" }, stat: { ctime: 1, mtime: 1 } };
+  home.noteSnapshot = homeNoteList.buildHomeNoteSnapshot([file], () => ({}));
+  const body = new ElementStub();
+  home.renderWidgetBody("inbox", body);
+  assert.ok(body.descendants().some((element) => element.textContent === "Your captures appear here for review"));
+  const capture = body.descendants().find((element) => element.textContent === "Capture URL or file");
+  assert.ok(capture);
+  capture.listeners.get("click")?.({});
+  assert.equal(captures, 1);
 });
 
 test("historical issue dismissal captures the exact issue ID in an accessible button", () => {

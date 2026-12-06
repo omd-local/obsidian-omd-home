@@ -115,6 +115,13 @@ export class OmdHomeView extends ItemView {
     });
     this.dateEl = title.createEl("p", { cls: "omd-home-date", text: longDate() });
     const controls = header.createDiv({ cls: "omd-home-controls" });
+    const capture = controls.createEl("button", {
+      cls: "omd-action-button mod-cta",
+      type: "button",
+      text: "Capture",
+      attr: { "aria-label": "Capture URL or file", title: "Capture a webpage or local file as Markdown" },
+    });
+    capture.addEventListener("click", () => this.plugin.openCaptureModal());
     this.manageWidgetsButton = controls.createEl("button", {
       cls: "omd-action-button omd-widget-manager",
       type: "button",
@@ -300,7 +307,9 @@ export class OmdHomeView extends ItemView {
         return this.renderProcessingSection(body, "Active now", [{ label, value: "working", tone: "active" }]);
       }
       const activity = summarizeProcessingEvents(this.plugin.processingEvents, this.captureActive);
-      if (!activity.active) return emptyState(body, "No task running", "Captures continue when this tab is in the background.");
+      // Failures keep their recovery actions in Needs attention.
+      const recent = activity.recent.filter((item) => item.tone !== "error");
+      if (!activity.active && !recent.length) return emptyState(body, "No task running", "Captures continue when this tab is in the background.");
       if (activity.active) {
         const canCancel = this.plugin.captureCancelable || this.plugin.enrichmentCancelable;
         if (canCancel) {
@@ -310,6 +319,7 @@ export class OmdHomeView extends ItemView {
         }
         this.renderProcessingSection(body, "Active now", [activity.active]);
       }
+      if (recent.length) this.renderProcessingSection(body, "Recent activity", recent);
       return;
     }
     if (id === "attention") {
@@ -330,13 +340,12 @@ export class OmdHomeView extends ItemView {
         return emptyState(body, "Nothing needs attention", "Sync and processing are healthy.");
       }
       if (this.plugin.lastError && !localAiOwnsLastError) this.renderLastIssue(body, this.plugin.currentIssueId());
-      if (localAiNeedsAttention) this.renderLocalAiAttention(body);
-      if (hostedAnswerNeedsAttention) this.renderHostedAiAttention(body);
       if (captureFailure && hasIndependentCaptureFailure) {
         this.renderIndependentCaptureFailure(body, captureFailure);
       }
       if (capabilityIssue) {
-        const item = body.createDiv({ cls: "omd-attention-item" });
+        const item = body.createDiv({ cls: this.plugin.enrichmentCapability.code === "missing_executable"
+          ? "omd-attention-item omd-attention-setup" : "omd-attention-item" });
         const header = item.createDiv({ cls: "omd-attention-header" });
         header.createEl("strong", { text: "OMD setup needs attention" });
         if (this.plugin.enrichmentCapability.checkedAt) {
@@ -378,6 +387,8 @@ export class OmdHomeView extends ItemView {
           }));
         }
       }
+      if (localAiNeedsAttention) this.renderLocalAiAttention(body);
+      if (hostedAnswerNeedsAttention) this.renderHostedAiAttention(body);
       for (const event of attention.slice(0, 5)) {
         const row = body.createEl("button", { cls: "omd-attention-item", type: "button" });
         row.setText(`${attentionLabel(event.syncState)}: ${event.title}`);
@@ -471,6 +482,9 @@ export class OmdHomeView extends ItemView {
           this.refreshNoteWidgets();
         });
       }
+      if (context === "inbox" && !this.noteSnapshot.some((note) => note.status === "reviewed")) {
+        return emptyAction(body, "Your captures appear here for review", "Capture URL or file", () => this.plugin.openCaptureModal());
+      }
       const detail = context === "inbox"
         ? "Reviewed notes remain available in Recent notes."
         : "This panel fills itself as you work.";
@@ -519,6 +533,15 @@ export class OmdHomeView extends ItemView {
     open.addEventListener("click", () => void this.app.workspace.openLinkText(note.path, "", false));
 
     const actions = row.createDiv({ cls: "omd-note-tools" });
+    if (context === "inbox") {
+      const review = actions.createEl("button", {
+        cls: "omd-note-tool",
+        type: "button",
+        text: "Review",
+        attr: { "aria-label": `Review ${note.title}` },
+      });
+      review.addEventListener("click", () => void this.plugin.reviewNote(note.file));
+    }
     this.createAiToolsButton(actions, note.file);
     this.createPinButton(actions, note.file);
   }
@@ -1039,7 +1062,9 @@ export class OmdHomeView extends ItemView {
     }
     const pending = state.connectionCode === "unchecked";
     const missing = missingModels.length > 0;
-    const item = body.createDiv({ cls: pending || missing ? "omd-attention-item omd-attention-setup" : "omd-attention-item" });
+    const setupOnly = pending || missing
+      || (state.connectionCode === "daemon_unreachable" && this.plugin.lastErrorContext !== "ai");
+    const item = body.createDiv({ cls: setupOnly ? "omd-attention-item omd-attention-setup" : "omd-attention-item" });
     const header = item.createDiv({ cls: "omd-attention-header" });
     header.createEl("strong", { text: pending
       ? state.activeAction ? "Checking local AI" : "Check local AI setup"
@@ -1051,7 +1076,7 @@ export class OmdHomeView extends ItemView {
     item.createDiv({ cls: "omd-attention-detail", text: pending
       ? "AI is optional for basic capture."
       : missing ? "Install the selected model or choose another. AI is optional for basic capture."
-        : state.daemonDetail, attr: pending ? { role: "status" } : undefined });
+        : `${state.daemonDetail} AI is optional for basic capture.`, attr: pending ? { role: "status" } : undefined });
     for (const guidance of missingModels) {
       item.createDiv({
         cls: "omd-attention-detail omd-attention-model",

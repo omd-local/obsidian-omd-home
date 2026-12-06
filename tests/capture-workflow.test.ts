@@ -17,7 +17,7 @@ test("capture only reports terminal success after the generated note enters Inbo
   assert.match(captureBody, /catch \(error\)\s*\{\s*completionWarningShown = true;\s*this\.recordIssue\("inbox", error, inspection\.normalizedPath\);/su);
   assert.match(captureBody, /event: "error",[\s\S]*kind: "inbox_failed"/u);
   assert.match(captureBody, /new Notice\(`Capture completed, but OMD Home could not mark the note as Inbox: \$\{this\.lastError\}`\);/su);
-  assert.match(captureBody, /if \(inboxReady\) \{[\s\S]*captureWorkflowDoneEvent\(vaultRelative\)[\s\S]*if \(!completionWarningShown\) new Notice\("OMD capture complete"\);/u);
+  assert.match(captureBody, /if \(inboxReady\) \{[\s\S]*captureWorkflowDoneEvent\(vaultRelative\)[\s\S]*if \(!completionWarningShown\) new Notice\(`Capture saved to OMD Inbox: \$\{vaultRelative\}`\);/u);
   assert.match(captureBody, /OMD reported completion, but the generated vault note could not be verified/u);
   assert.match(captureBody, /OMD reported completion, but its generated Markdown file was missing or failed the vault safety check/u);
 });

@@ -184,7 +184,7 @@ export class CaptureModal extends Modal {
     this.titleEl.setText("Capture URL or file");
     this.contentEl.createEl("p", {
       cls: "omd-modal-intro",
-      text: `Save a web page, a ${SOCIAL_SHARE_PLATFORMS} share message, or a local file as Markdown.`,
+      text: `Save a web page, a ${SOCIAL_SHARE_PLATFORMS} share message, or a local file as Markdown. Follow progress in Current task on OMD Home, then find the saved note in Inbox.`,
     });
     const sourceSetting = new Setting(this.contentEl)
       .setName("URL, share text, or file path")
@@ -362,6 +362,7 @@ export class CaptureModal extends Modal {
       this.sourceInput?.focus();
       return;
     }
+    this.clearSourceError();
     const tags = this.tags.split(",").map((tag) => tag.trim()).filter(Boolean);
     let request: CaptureRequest;
     try {
@@ -414,7 +415,8 @@ export class CaptureModal extends Modal {
         if (provider) {
           this.showSourceAccessStatus(error instanceof Error ? error.message : "Could not check site access. Try again.");
         } else {
-          new Notice(error instanceof Error ? error.message : "Could not check this source. Try again.");
+          this.sourceError?.setText(error instanceof Error ? error.message : "Could not check this source. Try again.");
+          if (this.sourceError) this.sourceError.hidden = false;
         }
       }
       if (this.preflightController === preflightController) this.preflightController = null;
