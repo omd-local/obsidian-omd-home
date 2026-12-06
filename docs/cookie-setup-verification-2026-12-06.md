@@ -11,7 +11,7 @@
 
 ## 文档身份与检查
 
-界面链接固定到已公开的文档提交 [`e1de91eac796ad50b484de1ce3ee3ee7428ec68f`](https://github.com/omd-local/obsidian-omd-home/commit/e1de91eac796ad50b484de1ce3ee3ee7428ec68f)，候选包在合并前也能打开指南，分支删除后仍有效。
+界面链接固定到已公开的文档提交 [`4bfb720fc358c1847828ef70e5520fdf3d19892e`](https://github.com/omd-local/obsidian-omd-home/commit/4bfb720fc358c1847828ef70e5520fdf3d19892e)，候选包在合并前也能打开指南，分支删除后仍有效。
 
 | 检查 | 结果 |
 |---|---|
@@ -35,7 +35,7 @@
 
 | 文件 | SHA-256 |
 |---|---|
-| `main.js` | `02bf3a6e4e428f1ff4acd0a2ee44e8ccc401d7a3ab5b2220b661836b198b71bf` |
+| `main.js` | `cd1760cb02ba252382bf3e4657cae481c93385399b098de9049fa27c89dfd7db` |
 | `styles.css` | `e8bf8e58c4b1e1f5f2a671d5bfe9a150092d4c6851c8a9854c967c07237edeb1` |
 | `manifest.json` | `f61de1b2622aebc7d4b16cb64419f72dcda5c44db8f0418c99f7965e0e77cfb8` |
 
