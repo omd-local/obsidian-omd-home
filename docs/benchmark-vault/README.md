@@ -4,7 +4,7 @@ These fixtures are synthetic and original. They exist only to test retrieval,
 section selection, bilingual recall, abstention, and source hygiene in OMD Home.
 
 From the repository root, copy them into the disposable test vault before
-running the benchmark section in `docs/manual-test-plan.md`:
+following the [testing guide](../testing.md):
 
 ```bash
 cp -R "docs/benchmark-vault/Calendar" \

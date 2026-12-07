@@ -324,7 +324,7 @@ command -v mlx_whisper
 2. 打开 **AI answers**，选择 **DeepSeek API**，开启 **Allow DeepSeek API answers**，通过 **Developer key → Save & check** 保存并检查 key。选择实际返回的模型，再运行 **Check setup**；不保证每个账号可用 `deepseek-flash` 或 `deepseek-v4-pro`。
 3. 对一条测试笔记提问。在 **Send selected excerpts?** 核对 provider、model、`api.deepseek.com`、片段与 **Data handling**。先点 **Cancel**，确认未发送；重新提问并在新 preview 点 **Send and answer**，结果应保留引用。未批准、告知过期或 key/model 检查失败时不发送 Vault evidence。
 
-告知说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存／存储地点和 cache opt-out 的公开说明仍有限；不承诺零留存。发布负责人已于 [2026-12-03 确认真实账号 DeepSeek 验收通过](deepseek-acceptance.md)。该确认与离线回归分别记录，不表示发布准备代理重新调用 API；11 月历史记录保留原日期和开发版版本号。
+告知说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存／存储地点和 cache opt-out 的公开说明仍有限；不承诺零留存。
 
 ## 10. 选装：抖音或小红书来源
 
@@ -436,4 +436,4 @@ npm run build
 )
 ```
 
-结果仍是三个插件文件，不安装后端或模型。成功的 main CI 包是测试产物，不代表 Release 已发布；复现候选时应保留精确源码 commit。桌面验收见 [manual test plan](manual-test-plan.md)。
+结果仍是三个插件文件，不安装后端或模型。成功的 main CI 包是测试产物，不代表 Release 已发布；复现候选时应保留精确源码 commit。在可丢弃仓库中使用合成样例检查功能，见[测试指南](testing.md)。

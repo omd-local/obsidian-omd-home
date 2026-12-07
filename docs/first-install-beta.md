@@ -1,7 +1,7 @@
 # First-install beta: Home 0.2.3 / OMD CLI 0.3.0b6
 
 Download the plugin candidate from the intended open PR's matching successful CI artifact
-(main after merge) and use a separate test vault. Do not use closed PR #10's older artifact for subsequent UX fixes; see the [December 6 update and download procedure](ux-verification-summary-2026-12-06.md). Home 0.2.3 Release assets are not published; versioned Release and
+(main after merge) and use a separate test vault. Home 0.2.3 Release assets are not published; versioned Release and
 BRAT links apply after publication. The public plugin remains Home 0.2.2.
 Use the same OMD **0.3.0b6** backend for basic Capture and optional DeepSeek;
 there is no separate DeepSeek engine environment.
@@ -15,21 +15,13 @@ including the development build chain. CI and release builds gate on the full
 audit and zero lint warnings. Re-run these gates for the final commit.
 
 All model setup is external: the plugin displays/copies commands and never
-calls Ollama's model-download endpoint. The English/Chinese guides and manual
-test plan use **Copy install command → Terminal → Check setup**; embeddings also
+calls Ollama's model-download endpoint. The English/Chinese guides use **Copy install command → Terminal → Check setup**; embeddings also
 require **Test semantic search**.
 
-[Engine PR #16](https://github.com/omd-local/markdown-everything/pull/16) was squash-merged
-into engine `main` on November 30 as [`8f9a722`](https://github.com/omd-local/markdown-everything/commit/8f9a722f97cdcc9fabfc4961af3761ccf01f51c7),
-including the **0.3.0b6** candidate and previously validated DeepSeek disclosure fix.
-Its final reviewed PR head was `6c115890ff7836c63a1705c8457ae001882e4a65`.
-All required checks passed at that merge. This is historical source-review
-provenance; the former PR wheel and pinned merge archive are no longer the normal
-installation route. Use [OMD **0.3.0b6**](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) through Homebrew or the
-[Release wheel alternative](getting-started-mac.en.md#python-wheel).
-Homebrew may require current Command Line Tools; setup guidance does not claim
-those external prerequisites are removed. Home **0.2.3** remains an unpublished
-plugin candidate.
+Install [OMD **0.3.0b6**](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
+through Homebrew or the [Release wheel alternative](getting-started-mac.en.md#python-wheel).
+Homebrew may require current Command Line Tools; those external prerequisites
+remain separate from the plugin. Home **0.2.3** is an unpublished plugin candidate.
 
 <a id="engine-release-provenance"></a>
 
@@ -48,8 +40,7 @@ were checked against the tested build and `SHA256SUMS`.
 
 Retain the Release's `build-info.json`. A version string alone does not distinguish
 older b6 development builds; compare capabilities `build_revision` using the
-exact executable Home resolves. This package verification is separate from the
-[December 3 real-account DeepSeek confirmation](deepseek-acceptance.md).
+exact executable Home resolves.
 
 ## Download the plugin and follow the Mac guide
 
@@ -116,7 +107,7 @@ iPhone capture, SSH/URI pairing and experimental answer-verification/evidence
 benchmark prototypes are outside this Home candidate. Phone pairing and Remote
 Login are not needed.
 
-## Acceptance
+## Checks in a disposable vault
 
 1. Back up an existing vault; preferably create a test vault. Install the three
    plugin files from one matching run. Confirm Home opens without OMD and shows
@@ -141,22 +132,11 @@ Login are not needed.
    Plugin-only testing can continue while this external prerequisite is unresolved.
 4. Once OMD reports ready, capture a small HTML/PDF and a simple public URL with
    AI options off. Open each generated note and check its content/source.
-   Test the reported Reddit URL with both AI options off:
-   `https://www.reddit.com/r/LocalLLM/comments/1y7ycyj/what_can_i_run_on_a_gtx_1660_super_6gb_vram_and/`.
-   If JSON/old HTML fails, Capture should automatically show **Reading Reddit's
-   public embed** and save the original post with title, author, full returned
-   body, source URL and tags under `Sources/Reddit/` and **OMD Inbox**. No manual
-   body copying or engine upgrade is needed. Confirm **Top comments** appears
-   when Reddit exposes comment bodies to the converter or its public discussion
-   fallback. When the embed is the only accessible source, confirm the note
-   identifies it and says comments were unavailable. Scores are optional.
-   If all automatic sources are denied, **Needs attention** must show a
-   specific access/content message (and HTTP status when available), not just
-   **Capture failed**. Choose **Open Reddit**, copy the readable title/body,
-   return to **Paste page text**, and choose **Save to inbox**. Check the opened
-   note under `Sources/Reddit/`, its original URL/tags, `capture_method: pasted_text`
-   and Inbox status. Empty input and failed saves must retain the draft; repeated
-   Save clicks must not create duplicates. Reusing a title must preserve the old note.
+   For Reddit, use a readable public post of your choice. If direct conversion
+   fails, check the automatic public embed fallback. If all public sources are
+   denied, **Needs attention → Open Reddit** should lead to **Paste page text**
+   and **Save to inbox**. Check the saved original URL and Inbox status. Empty
+   input and failed saves retain the draft; repeated Save clicks create no duplicates.
 5. On first opening Home, confirm **Checking local AI** appears while checking.
    With the selected text model missing, confirm **Choose a local AI model**
    names the affected features and offers **Copy install command**, **Use another
@@ -188,7 +168,7 @@ Login are not needed.
 6. Recheck an existing custom executable path, paths containing spaces, cancellation
    and reload. Missing optional tools should identify the affected feature.
 
-### Optional DeepSeek acceptance
+### Optional DeepSeek checks
 
 1. Install or upgrade the shared OMD **0.3.0b6** backend using guide section 4.
    For the Release wheel, verify its hash against `SHA256SUMS`, record the Release
@@ -206,13 +186,6 @@ Login are not needed.
    excerpts and **Data handling**. Choose **Cancel** first, request a new preview,
    then **Send and answer** and check the answer's citations. Keep keys out of reports.
 
-**2026-12-03:** the release owner [confirmed that real-account DeepSeek acceptance
-had already passed](deepseek-acceptance.md). The human gate is closed; this is not
-a new API run by the release-preparation agent. The November 18/21 records retain
-their historical versions and dates, and offline tests remain separate evidence.
-The steps above are the reproducible setup/check procedure, not an outstanding
-request to repeat the accepted test.
-
 ## Remaining plugin release gates
 
 - Complete desktop acceptance for minimum Obsidian 1.11.4, supported environments,
@@ -225,10 +198,10 @@ request to repeat the accepted test.
 - Keep installation guides truthful about the CLI prerequisites and optional
   capabilities. A successful CI run does not establish real-machine acceptance
   or Obsidian directory approval.
-- Engine PR #16 is merged and real-account DeepSeek acceptance is owner-confirmed.
-  Keep the shared b6 installation and provenance instructions current when
+- Keep the shared b6 installation and provenance instructions current when
   advertising DeepSeek. Publishing an engine does not publish Home 0.2.3 or
-  complete its remaining native UI and Community directory gates.
+  complete its native UI and Community directory gates.
 
-Record exact versions, chip/macOS/Obsidian versions, steps and errors. Never include
-API keys, cookies, vault content or personal paths in reports.
+Keep detailed test results, device information and screenshots in private release
+records. Share only a sanitized issue summary when reporting a problem; exclude
+API keys, cookies, vault content and personal paths.

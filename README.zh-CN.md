@@ -224,7 +224,7 @@ Capture 将 OCR 和语音识别分别设置。首次使用时，图片文字默�
 
 ### 本地 AI 与云端回答
 
-OMD Home 可以明确配置本机 Ollama、通过本地 Ollama 应用连接的 Ollama Cloud、OpenAI API 和 Anthropic API。DeepSeek API 与 Capture 使用同一个 **OMD 0.3.0b6** 安装，其中包含此前已验证的披露修复。请参阅[可选 DeepSeek 检查](docs/getting-started-mac.md#deepseek-candidate)。发布负责人已[确认于 2026-12-03 完成真实账号验收](docs/deepseek-acceptance.md)。缺失、未验证或过期的披露仍会阻止请求；披露就绪并不表示 API key 有效，也不保证模型可用。
+OMD Home 可以明确配置本机 Ollama、通过本地 Ollama 应用连接的 Ollama Cloud、OpenAI API 和 Anthropic API。DeepSeek API 与 Capture 使用同一个 **OMD 0.3.0b6** 安装，其中包含此前已验证的披露修复。请参阅[可选 DeepSeek 检查](docs/getting-started-mac.md#deepseek-candidate)。缺失、未验证或过期的披露仍会阻止请求；披露就绪并不表示 API key 有效，也不保证模型可用。
 
 设置中提供：
 
@@ -496,9 +496,8 @@ node scripts/sync-omd-contract-fixtures.mjs /path/to/omd
 | 文档 | 适用场景 |
 |---|---|
 | [Mac 指南：简体中文](docs/getting-started-mac.md) / [English](docs/getting-started-mac.en.md) | 下载、后端、首次采集、可选功能、升级与恢复 |
-| [手动测试计划](docs/manual-test-plan.md) | 具体桌面 QA、本地 AI 基准、后台任务、重载与卸载场景 |
-| [在另一台 Mac 原生验收 Obsidian](docs/native-obsidian-acceptance.md) | 从 GitHub 下载候选版本，完成首次 Capture 并记录原生界面结果 |
-| [更新与验证日志](docs/update-log.md) | 按日期记录修改、检查、发布来源和待完成验收 |
+| [测试指南](docs/testing.md) | 使用可丢弃仓库和合成样例复现检查 |
+| [产品变更](docs/update-log.md) | 当前候选版本面向用户的修改 |
 | [发布清单](docs/release-checklist.md) | Community Plugins 打包、隐私、兼容性与发布条件 |
 | [社区目录提交](docs/community-directory-submission.md) | 已准备的目录文案、官方预检、Release 文件和账号操作交接 |
 | [安全政策](SECURITY.md) | 支持版本与私密漏洞报告 |

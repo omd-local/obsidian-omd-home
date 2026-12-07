@@ -1,6 +1,6 @@
 # OMD Home manual-test fixtures
 
-These files are deterministic, disposable inputs for `docs/manual-test-plan.md`. They contain no
+These files are deterministic, disposable inputs for the [testing guide](../testing.md). They contain no
 personal data and can be copied, edited, captured, pinned, or deleted during testing.
 
 ## HOME-01 notes
@@ -13,8 +13,8 @@ The original five HOME-01 files in `vault-notes/` cover:
 - nested tags for the Vault tags widget;
 - one synthetic note with `omd_home_status: inbox` for the Inbox Pin/Unpin path.
 
-For the prepared 2026-09-06 test vault, these notes are installed in `Manual Test Notes/` before
-the first launch. They are controlled fixtures, not restored user data.
+The test-vault installer places these controlled fixtures in `Manual Test Notes/` before
+the first launch. They contain no restored user data.
 
 ## CAP-01 inputs
 

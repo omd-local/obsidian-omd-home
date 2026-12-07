@@ -1,31 +1,18 @@
 # Community directory submission preparation
 
-Prepared **2026-12-03** for Home **0.2.3**. This document prepares the listing and
-the handoff; it is not evidence of directory approval or a published Release.
-The 2026-12-03 directory check reached **Sign in**; no signed-in entry or official
-preview-scan result has been recorded here. This historical observation does not
-assert the owner's current account state. The account actions below remain open
-until their actual results are recorded. DeepSeek's [owner-confirmed acceptance](deepseek-acceptance.md) is
-separate from directory approval and the engine's distribution checks.
+This guide prepares the Home **0.2.3** listing, official preview scan and release
+handoff. It does not establish directory approval or a published plugin Release.
 
-**2026-12-05 distribution update:** the shared OMD **0.3.0b6** backend is
-available through the public [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
-and [merged Homebrew update](https://github.com/omd-local/homebrew-omd/pull/4).
-Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
-are recorded separately. Home **0.2.3** remains a plugin candidate; the public
-plugin is still **0.2.2**. Engine publication does not complete the official
-preview scan or the native Obsidian acceptance gates.
+The shared OMD **0.3.0b6** backend is available through the public
+[beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
+and Homebrew. Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
+are public build provenance. Home **0.2.3** remains a plugin candidate; the public
+plugin is **0.2.2**. Engine publication does not complete plugin review.
 
-**2026-12-07 readiness update:** the owner confirmed the outstanding second-laptop
-guide/fresh-vault, Finder/Cookie controls, layout/keyboard/restart and help-link
-cases; complete cancellation was already confirmed. Missing-engine/CLT repair
-remains **NOT RUN** in that already-working environment. The [update log](update-log.md)
-records the exact package/environment and remaining coverage limits. Both fresh
-npm audits reported **0 vulnerabilities**. PR #11 is still open and Home 0.2.3
-has no public plugin Release at this check. Start **Review branch → Run preview scan**
-against the final candidate when the account is ready; then complete merge,
-release-asset verification, the listing/screenshots and official review. These
-steps distinguish submission preparation from an installable directory listing.
+Run **Review branch → Run preview scan** against the final candidate, verify the
+matching release assets and listing, then complete the official review below.
+Keep raw acceptance screenshots, device details and account records in private
+release records. Public listing screenshots should use synthetic demonstration data.
 
 ## Listing copy ready to paste
 
