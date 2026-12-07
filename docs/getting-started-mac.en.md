@@ -341,7 +341,7 @@ Use the same **OMD 0.3.0b6** backend from section 4; no second engine installati
 2. Open **AI answers**, choose **DeepSeek API**, enable **Allow DeepSeek API answers**, and use **Developer key → Save & check**. Select a model actually returned for your account and run **Check setup**. Access to `deepseek-flash` or `deepseek-v4-pro` is not guaranteed for every account.
 3. Ask about one test note. In **Send selected excerpts?**, check the provider, model, `api.deepseek.com`, excerpts and **Data handling**. Choose **Cancel** to check that nothing is sent. Submit again and choose **Send and answer** in the fresh preview; the answer should retain citations. No Vault evidence is sent before approval or when disclosure/key/model checks fail.
 
-The disclosure describes default disk context caching, usual hours-to-days cleanup of unused cache, and the limits of published complete API retention/storage-location and cache opt-out information. It does not promise zero retention. The release owner [confirmed real-account DeepSeek acceptance on 2026-12-03](deepseek-acceptance.md). That confirmation is separate from offline regressions; it does not represent a new API run by the release-preparation agent. Historical November records retain their dates and development versions.
+The disclosure describes default disk context caching, usual hours-to-days cleanup of unused cache, and the limits of published complete API retention/storage-location and cache opt-out information. It does not promise zero retention. Use the steps above to check the current account, model, and approval for each request.
 
 ## 10. Optional: Douyin or Xiaohongshu sources
 
@@ -451,4 +451,4 @@ npm run build
 )
 ```
 
-The output is still the three plugin files, without backend or models. A successful main CI package is a test artifact, not a published Release. Retain the exact source commit when reproducing a candidate. See the [manual test plan](manual-test-plan.md) for desktop acceptance.
+The output is still the three plugin files, without backend or models. A successful main CI package is a test artifact, not a published Release. Retain the exact source commit when reproducing a candidate. See the [synthetic testing guide](testing.md) for desktop acceptance.

@@ -343,7 +343,6 @@ Ollama Cloud through the local Ollama app, OpenAI API, and Anthropic API.
 DeepSeek API uses the same OMD **0.3.0b6** installation as Capture, including
 the previously validated disclosure fix. Follow the
 [optional DeepSeek checks](docs/getting-started-mac.en.md#deepseek-candidate).
-The release owner [confirmed real-account acceptance on 2026-12-03](docs/deepseek-acceptance.md).
 Missing, unverified or expired disclosures still block requests; a ready
 disclosure does not validate an API key or guarantee model availability.
 
@@ -804,9 +803,8 @@ fixture update with `--accept`.
 | Read this | When you need it |
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
-| [Manual test plan](docs/manual-test-plan.md) | Exact desktop QA, local AI benchmarks, background work, reload, and unload cases |
-| [Native Obsidian acceptance on another Mac](docs/native-obsidian-acceptance.md) | Download a GitHub candidate, complete first Capture, and record native UI results |
-| [Update and verification log](docs/update-log.md) | Dated changes, checks, release provenance, and remaining acceptance work |
+| [Testing with synthetic fixtures](docs/testing.md) | Reproduce setup, Capture, review, and optional AI checks in a disposable vault |
+| [Product changes](docs/update-log.md) | User-facing changes and candidate scope |
 | [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
 | [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |

@@ -13,3 +13,16 @@ preview/*.png
 .omx/
 .DS_Store
 ._*
+
+# Raw manual acceptance evidence belongs in private storage.
+.private-qa/
+docs/verification/
+docs/assets/ui-backlog/
+docs/native-obsidian-acceptance.md
+docs/deepseek-acceptance.md
+docs/enrichment-evidence-acceptance.md
+docs/manual-test-plan.md
+docs/ui-backlog.md
+docs/release-ux-report.md
+docs/cookie-setup-verification*.md
+docs/ux-*.md

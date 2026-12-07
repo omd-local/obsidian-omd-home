@@ -12,15 +12,11 @@ plugin candidate. The complete beginner installation route is available in
 
 > **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
 
-Historical manual records remain historical; they do not assert that every
-native UI gate below was repeated for this candidate. Leave a manual gate unchecked
-until the final candidate is tested, recording commit/run, chip, macOS and Obsidian
-versions, result and evidence. PR artifacts expire after 14 days and are not release assets.
-OMD b6 includes the previously validated DeepSeek disclosure fix
-while retaining review/expiry, credential, provider opt-in and per-question consent
-checks. The release owner [confirmed real-account DeepSeek acceptance on
-2026-12-03](deepseek-acceptance.md), closing the previously open human gate. This
-confirmation is separate from offline regressions and engine distribution checks.
+Use the final candidate for hands-on checks and keep detailed results, device
+information and raw screenshots in private storage. PR artifacts expire after
+14 days and are not release assets. OMD b6 includes the DeepSeek disclosure fix
+while retaining review/expiry, credential, provider opt-in and per-question
+consent checks.
 iPhone direct capture and experimental answer-verification
 prototypes are outside this release.
 
@@ -70,7 +66,7 @@ prototypes are outside this release.
 - [ ] Credential hydration settles without an automatic request/render loop, including missing-key and failed-check states; provider switches and aborted older work cannot overwrite a newer provider's state or task.
 - [ ] Hosted consent shows the exact selected bounded evidence excerpts and binds approval to that question/provider/model/evidence; Cancel, Escape, provider changes, and unload while awaiting approval send nothing and cannot reuse stale consent.
 - [ ] Hosted developer credentials never appear in plugin settings, notes, copied release assets, logs, or error details.
-- [x] Real-account DeepSeek acceptance: [release-owner confirmed on 2026-12-03](deepseek-acceptance.md). Keep the shared b6 installation route and its provenance instructions current. For later changes affecting this path, use guide section 9A to recheck provider opt-in, key/model setup, **Check setup**, Cancel, a fresh approved preview and a cited answer. Missing, unverified or expired disclosures must still fail closed.
+- Keep the shared b6 DeepSeek installation route and provenance instructions current. For changes affecting this path, use guide section 9A to check provider opt-in, key/model setup, **Check setup**, Cancel, a fresh approved preview and a cited answer. Missing, unverified or expired disclosures must still fail closed.
 - [ ] AI setup actions are serialized across local and hosted providers; a late, cancelled, or provider-stale setup result cannot overwrite the current provider state.
 - [ ] Omnibox results obey latest-submission-wins across local answers, hosted consent, ordinary OMD search, capture, quick-note, and command submissions; obsolete work cannot restore a hidden result panel or leave a stale Needs attention error.
 - [ ] macOS Calendar lists only explicitly selected calendars; Google and Outlook are accessed only through accounts already added to Apple Calendar.
@@ -109,7 +105,7 @@ prototypes are outside this release.
 
 ## Release artifact
 
-- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. Engine PR #16 is already merged and DeepSeek's human acceptance is owner-confirmed; advertising it still requires the documented b6 installation containing the disclosure fix. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
+- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. DeepSeek requires the documented b6 installation containing the disclosure fix. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
 - [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.

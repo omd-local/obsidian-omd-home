@@ -2,10 +2,9 @@
 
 Prepared **2026-12-03** for Home **0.2.3**. This document prepares the listing and
 the handoff; it is not evidence of directory approval or a published Release.
-The directory currently shows **Sign in**, so no signed-in entry or official
-preview-scan result was available in this session. The account actions below
-remain open. DeepSeek's [owner-confirmed acceptance](deepseek-acceptance.md) is
-separate from directory approval and the engine's distribution checks.
+Complete the account actions and official preview scan below before claiming
+directory approval. Hosted-provider setup and engine distribution checks remain
+separate from the directory review.
 
 **2026-12-05 distribution update:** the shared OMD **0.3.0b6** backend is
 available through the public [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
@@ -134,7 +133,7 @@ the actual feedback before claiming directory availability. The directory's
 The source manifest and matching tag/assets must agree. See the
 [official submission walkthrough](https://docs.obsidian.md/Plugins/Releasing/Submit%20your%20plugin).
 
-## Account-bound handoff and evidence
+## Submission records
 
 Still required from a signed-in owner: connect GitHub, choose/claim the owner,
 accept the policies and maintenance commitment, submit/manage the entry, run the
@@ -143,7 +142,9 @@ verified GitHub Release and directory listing. No official scan result or public
 availability is claimed here. Subsequent releases update the existing entry;
 do not create a fresh submission for each version.
 
-Record these values in the release review before publishing:
+Keep detailed acceptance records and raw screenshots in private storage. Public
+listing images must use synthetic content and receive an explicit review before
+upload. Record these values in the private release review before publishing:
 
 | Evidence | Status to record |
 | --- | --- |

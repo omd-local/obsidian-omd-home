@@ -121,16 +121,13 @@ test("Mac installation guides match the plugin and paired backend release", () =
 test("candidate setup shares the b6 Release backend for Capture and optional DeepSeek", () => {
   for (const file of [
     "README.md", "docs/first-install-beta.md", "docs/getting-started-mac.md",
-    "docs/getting-started-mac.en.md", "docs/release-checklist.md", "docs/manual-test-plan.md", "docs/ui-backlog.md",
+    "docs/getting-started-mac.en.md", "docs/release-checklist.md", "docs/testing.md",
   ]) {
     const text = readText(file);
     assert.match(text, /0\.3\.0b6/u, `${file} must identify the shared b6 CLI`);
     assert.doesNotMatch(text, /omd-engine-unsigned|Build independent macOS engine|actions\/workflows\/macos-engine\.yml|docs\/macos-signing\.md|build_bundle\.py --strict-release/u, `${file} must not require a removed engine distribution`);
-    if (file !== "docs/ui-backlog.md") {
-      assert.match(text, /0\.3\.0b6/u, `${file} must identify the shared DeepSeek backend`);
-      assert.doesNotMatch(text, /installation\/connection documentation only|仅更新安装连接文档/u, `${file} must describe the functional engine candidate`);
-      assert.doesNotMatch(text, /markdown-everything\/blob\/agent\/public-beta-first-install/u, `${file} must use the merged engine guide`);
-    }
+    assert.doesNotMatch(text, /installation\/connection documentation only|仅更新安装连接文档/u, `${file} must describe the functional engine candidate`);
+    assert.doesNotMatch(text, /markdown-everything\/blob\/agent\/public-beta-first-install/u, `${file} must use the merged engine guide`);
   }
   for (const guide of ["docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
     const text = readText(guide);
@@ -161,7 +158,6 @@ test("candidate setup shares the b6 Release backend for Capture and optional Dee
 test("release docs keep social single-source and local-batch boundaries explicit", () => {
   const readme = readText("README.md");
   const captureFlow = readText("docs/assets/omd-home-capture-flow.svg");
-  const backlog = readText("docs/ui-backlog.md");
   const releaseChecklist = readText("docs/release-checklist.md");
 
   assert.match(
@@ -181,38 +177,11 @@ test("release docs keep social single-source and local-batch boundaries explicit
   assert.match(captureFlow, /URL \/ SHARE TEXT/iu);
   assert.match(captureFlow, /LOCAL FILE/iu);
 
-  for (const issue of ["CAPTURE-01", "CAPTURE-02"]) {
-    const start = backlog.indexOf(`### ${issue}`);
-    assert.notEqual(start, -1, `${issue} must remain in the backlog`);
-    const end = backlog.indexOf("\n### ", start + 4);
-    const section = backlog.slice(start, end === -1 ? undefined : end);
-    assert.match(section, /\*\*状态：[^\n]*(?:待复测|待完成)[^\n]*\*\*/u);
-    assert.match(section, /\*\*验收标准：\*\*/u);
-  }
-
-  const batchStart = backlog.indexOf("### CAPTURE-03");
-  assert.notEqual(batchStart, -1, "CAPTURE-03 must remain in the backlog");
-  const batchSection = backlog.slice(batchStart, backlog.indexOf("\n## ", batchStart + 4));
-  assert.match(batchSection, /\*\*状态：Deferred。优先级：P2/u);
-  assert.match(batchSection, /Local batches/iu);
-
   assert.match(
     releaseChecklist,
     /Douyin\/XHS share text is accepted only with one HTTP\(S\) URL and the exact advertised provider cookie flag/iu,
   );
   assert.match(releaseChecklist, /Folder\/list batches remain explicitly unsupported/iu);
-});
-
-test("deferred Obsidian graph enhancements remain in the P2 backlog", () => {
-  const backlog = readText("docs/ui-backlog.md");
-  for (const issue of ["UI-07", "UI-08", "UI-09", "UI-10", "UI-11"]) {
-    const start = backlog.indexOf(`### ${issue}`);
-    assert.notEqual(start, -1, `${issue} must remain in the backlog`);
-    const end = backlog.indexOf("\n### ", start + 4);
-    const section = backlog.slice(start, end === -1 ? undefined : end);
-    assert.match(section, /\*\*状态：Deferred。优先级：P2/u);
-    assert.match(section, /\*\*验收标准：\*\*/u);
-  }
 });
 
 test("Markdown metadata changes refresh Home workflow status", () => {
