@@ -444,7 +444,7 @@ test("social cookie settings expose English and Chinese setup guides without cha
     assert.equal(link.attributes.get("rel"), "noopener noreferrer");
     const destination = new URL(link.attributes.get("href")!);
     assert.equal(destination.origin, "https://github.com");
-    assert.match(destination.pathname, /^\/omd-local\/obsidian-omd-home\/blob\/[a-f0-9]{40}\/docs\//u);
+    assert.match(destination.pathname, /^\/omd-local\/obsidian-omd-home\/blob\/main\/docs\//u);
     return destination;
   });
   assert.ok(destinations[0]!.pathname.endsWith("/docs/social-capture-cookies.md"));

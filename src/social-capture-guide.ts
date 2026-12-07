@@ -1,5 +1,5 @@
-// Pin the guide to published documentation so beta builds do not depend on an unmerged main branch.
-const SOCIAL_CAPTURE_GUIDE_ROOT = "https://github.com/omd-local/obsidian-omd-home/blob/4bfb720fc358c1847828ef70e5520fdf3d19892e/docs/";
+// Ship both guides with this change; keep help independent of historical commit IDs.
+const SOCIAL_CAPTURE_GUIDE_ROOT = "https://github.com/omd-local/obsidian-omd-home/blob/main/docs/";
 
 export function renderSocialCaptureGuideLinks(container: HTMLElement, cls = ""): void {
   const help = container.createEl("p", { cls });

@@ -8,5 +8,7 @@
 - Copy the complete local-model installation command from the formatting recovery dialog.
 - Improve file and Cookie-path drag and drop, narrow layouts, keyboard use and Home reload.
 - Align English and Chinese setup links and disclose transcript audio caching.
+- Keep both Cookie setup guides on main so help links survive historical commit cleanup.
+- Offer manually requested main candidates with matching checksums, build identity and signed provenance.
 
 This candidate is not a Marketplace release. See the [release checklist](release-checklist.md), [installation guide](getting-started-mac.en.md), and [testing guide](testing.md).

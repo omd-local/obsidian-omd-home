@@ -312,7 +312,7 @@ test("Site access exposes English and Chinese setup guides before capture withou
     assert.equal(link.attributes.rel, "noopener noreferrer");
     const destination = new URL(link.attributes.href!);
     assert.equal(destination.origin, "https://github.com");
-    assert.match(destination.pathname, /^\/omd-local\/obsidian-omd-home\/blob\/[a-f0-9]{40}\/docs\//u);
+    assert.match(destination.pathname, /^\/omd-local\/obsidian-omd-home\/blob\/main\/docs\//u);
     return destination;
   });
   assert.ok(destinations[0]!.pathname.endsWith("/docs/social-capture-cookies.md"));

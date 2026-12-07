@@ -30,4 +30,4 @@ npm ci
 npm run check
 ```
 
-CI runs the same source checks and audits dependencies. Release packages explicitly include the three standard plugin files; candidate packages add a public testing guide, build identity and checksums. Raw screenshots and individual acceptance records must not be committed, attached to public PRs or copied into these packages.
+CI runs the same source checks and audits dependencies. Release packages explicitly include the three standard plugin files; candidate packages add a public testing guide, build identity and checksums. A manually requested main candidate also provides a [signed checksum manifest](first-install-beta.md#verify-a-signed-main-candidate) in the separate provenance artifact from the same run. Raw screenshots and individual acceptance records must not be committed, attached to public PRs or copied into these packages.

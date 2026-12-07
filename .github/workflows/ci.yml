@@ -6,6 +6,7 @@ on:
       - main
       - master
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -70,5 +71,48 @@ jobs:
         with:
           name: ${{ github.event_name == 'pull_request' && 'omd-home-pr-candidate' || 'omd-home-main-candidate' }}
           path: dist/pr-candidate/
+          if-no-files-found: error
+          retention-days: 14
+
+  attest-candidate:
+    name: Attest requested main candidate
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Download verified candidate from this run
+        uses: actions/download-artifact@v4
+        with:
+          name: omd-home-main-candidate
+          path: dist/pr-candidate
+
+      - name: Check package integrity
+        working-directory: dist/pr-candidate
+        run: sha256sum -c SHA256SUMS
+
+      - name: Attest candidate checksums
+        id: provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/pr-candidate/SHA256SUMS
+
+      - name: Preserve signed provenance bundle
+        env:
+          BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          mkdir -p dist/provenance
+          install -m 644 "$BUNDLE_PATH" dist/provenance/PROVENANCE.sigstore.json
+
+      - name: Upload candidate provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: omd-home-main-provenance
+          path: dist/provenance/
           if-no-files-found: error
           retention-days: 14
