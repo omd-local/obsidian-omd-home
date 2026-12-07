@@ -1,18 +1,18 @@
 # Community directory submission preparation
 
-Prepared **2026-12-03** for Home **0.2.3**. This document prepares the listing and
-the handoff; it is not evidence of directory approval or a published Release.
-Complete the account actions and official preview scan below before claiming
-directory approval. Hosted-provider setup and engine distribution checks remain
-separate from the directory review.
+This guide prepares the Home **0.2.3** listing, official preview scan and release
+handoff. It does not establish directory approval or a published plugin Release.
 
-**2026-12-05 distribution update:** the shared OMD **0.3.0b6** backend is
-available through the public [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
-and [merged Homebrew update](https://github.com/omd-local/homebrew-omd/pull/4).
-Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
-are recorded separately. Home **0.2.3** remains a plugin candidate; the public
-plugin is still **0.2.2**. Engine publication does not complete the official
-preview scan or the native Obsidian acceptance gates.
+The shared OMD **0.3.0b6** backend is available through the public
+[beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
+and Homebrew. Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
+are public build provenance. Home **0.2.3** remains a plugin candidate; the public
+plugin is **0.2.2**. Engine publication does not complete plugin review.
+
+Run **Review branch → Run preview scan** against the final candidate, verify the
+matching release assets and listing, then complete the official review below.
+Keep raw acceptance screenshots, device details and account records in private
+release records. Public listing screenshots should use synthetic demonstration data.
 
 ## Listing copy ready to paste
 

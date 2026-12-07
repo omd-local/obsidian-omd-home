@@ -1,7 +1,6 @@
 import { Notice, setIcon, type App, type TFile } from "obsidian";
 import type OmdHomePlugin from "./main";
 import { captureRequestFromSettings } from "./capture-request.ts";
-import { EVENT_SOURCE_ORDER, eventSourceKeyAccessibleLabel, eventSourcePresentation } from "./calendar-ui.ts";
 import {
   captureSourceFromDataTransfer,
   isPluginRecordingWrapperCommand,
@@ -41,7 +40,6 @@ export class Omnibox {
   private readonly app: App;
   private readonly plugin: OmdHomePlugin;
   private readonly onResultVisibilityChange?: (visible: boolean) => void;
-  private readonly openEventSourceKey: () => void;
   private root?: HTMLElement;
   private input!: HTMLInputElement;
   private resultPanel!: HTMLElement;
@@ -58,12 +56,10 @@ export class Omnibox {
     app: App,
     plugin: OmdHomePlugin,
     onResultVisibilityChange: ((visible: boolean) => void) | undefined,
-    openEventSourceKey: () => void,
   ) {
     this.app = app;
     this.plugin = plugin;
     this.onResultVisibilityChange = onResultVisibilityChange;
-    this.openEventSourceKey = openEventSourceKey;
   }
 
   mount(container: HTMLElement): void {
@@ -91,23 +87,6 @@ export class Omnibox {
         spellcheck: "false",
       },
     });
-    const sourceKey = form.createEl("button", {
-      cls: "omd-omnibox-source-key",
-      attr: {
-        type: "button",
-        "aria-label": eventSourceKeyAccessibleLabel(),
-        "aria-haspopup": "dialog",
-        title: "Event source key",
-      },
-    });
-    for (const source of EVENT_SOURCE_ORDER) {
-      sourceKey.createSpan({
-        cls: `omd-omnibox-source-glyph is-${source}`,
-        text: eventSourcePresentation(source).glyph,
-        attr: { "aria-hidden": "true" },
-      });
-    }
-    sourceKey.addEventListener("click", () => this.openEventSourceKey());
     this.actionBar = this.root.createDiv({ cls: "omd-omnibox-actions" });
     this.renderQuickActions();
     this.resultPanel = this.root.createDiv({ cls: "omd-omnibox-result-panel" });

@@ -1,4 +1,4 @@
-import { Modal, Notice, Setting, type ButtonComponent } from "obsidian";
+import { ButtonComponent, Modal, Setting } from "obsidian";
 import type OmdHomePlugin from "./main";
 import { spawnProcess, type SpawnResult } from "./omd-bridge";
 import { findHomebrew, OMD_INSTALL_GUIDE_URL } from "./omd-discovery";
@@ -45,8 +45,8 @@ export class OmdSetupModal extends Modal {
     const status = content.createEl("p", { cls: "omd-setup-status", attr: { role: "status", "aria-live": "polite" } });
     const footer = content.createDiv({ cls: "omd-setup-footer" });
     let omdReady = false;
-    new Setting(footer).setName("Return to Obsidian").addButton((button) => button
-      .setButtonText("Check again")
+    new Setting(footer).setName("After installation").addButton((button) => button
+      .setButtonText("Check OMD connection")
       .onClick(async () => {
         if (omdReady) {
           this.close();
@@ -66,7 +66,7 @@ export class OmdSetupModal extends Modal {
         } catch {
           if (!this.closed) status.setText("Could not check OMD. Open OMD Home settings to retry the connection check.");
         } finally {
-          button.setDisabled(false).setButtonText(omdReady ? "Capture URL or file" : "Check again");
+          if (!this.closed) button.setDisabled(false).setButtonText(omdReady ? "Capture URL or file" : "Check OMD connection");
         }
       }));
   }
@@ -107,31 +107,10 @@ export class OmdSetupModal extends Modal {
     const install = container.createDiv({ cls: "omd-setup-step" });
     install.createEl("h3", { text: executable ? "1. Install OMD" : "2. Install OMD" });
     install.createEl("p", { text: "After the tool check passes, copy this command, paste it into Terminal and press Return. Wait until it finishes." });
-    const command = "brew install omd-local/omd/omd";
-    const commandRow = install.createDiv({ cls: "omd-setup-command" });
-    commandRow.createEl("pre").createEl("code", { text: command });
-    const copyStatus = install.createEl("p", { cls: "omd-setup-copy-status", attr: { role: "status", "aria-live": "polite" } });
-    new Setting(commandRow).addButton((button) => {
-      this.installButton = button;
-      button.setButtonText("Copy install command")
-      .setDisabled(true)
-      .onClick(async () => {
-        try {
-          await navigator.clipboard.writeText(command);
-          if (this.closed) return;
-          button.setButtonText("Copied");
-          copyStatus.setText("Command copied. Paste it into Terminal and press Return.");
-          new Notice("Command copied. Run it in Terminal, then return here to check the connection.");
-        } catch {
-          if (this.closed) return;
-          copyStatus.setText("Copy failed. Select and copy the command above.");
-          new Notice("Copy failed. Select and copy the command above.");
-        }
-      });
-    });
+    this.installButton = this.addCopyCommand(install, "brew install omd-local/omd/omd", "Copy install command", true)
+      .setDisabled(true);
     install.createEl("p", { text: "Run this command in Terminal to confirm installation:" });
-    const versionCommand = "omd --version";
-    install.createEl("pre").createEl("code", { text: versionCommand });
+    this.addCopyCommand(install, "omd --version", "Copy version command");
     const help = container.createEl("details", { cls: "omd-setup-help" });
     help.createEl("summary", { text: "Installation help" });
     help.createEl("p", {
@@ -228,14 +207,13 @@ export class OmdSetupModal extends Modal {
       ready: "Command Line Tools ready", missing: "Install Command Line Tools", incomplete: "Repair Command Line Tools",
       outdated: "Update Command Line Tools", selection: "Select Command Line Tools", failed: "Developer tools need attention", unknown: "Tool check needs another look",
     };
-    const report = container.createDiv({ cls: blocked ? "omd-setup-tool-result is-warning" : "omd-setup-tool-result" });
+    const report = container.createDiv({ cls: `omd-setup-tool-result${blocked ? " is-warning" : check.state === "ready" ? " is-ready" : ""}` });
     report.createEl("h3", { text: titles[check.state] });
     report.createEl("p", { text: check.message, attr: { role: "status", "aria-live": "polite" } });
     if (blocked) this.showToolsRepair(report, check.state);
-    new Setting(report).addButton((button) => {
-      button.setButtonText("Check tools again").onClick(() => this.showDeveloperTools(container, brew));
-      if (blocked && check.state !== "missing" && check.state !== "selection") button.setCta();
-    });
+    const toolsButton = new ButtonComponent(report.createDiv({ cls: "omd-setup-tool-actions" }))
+      .setButtonText("Check tools again").onClick(() => this.showDeveloperTools(container, brew));
+    if (blocked && check.state !== "missing" && check.state !== "selection") toolsButton.setCta();
     const details = report.createEl("details", { cls: "omd-setup-help omd-setup-diagnostics" });
     details.createEl("summary", { text: "Technical details" });
     this.addCopyCommand(details, check.diagnostics, "Copy diagnostics");
@@ -262,23 +240,26 @@ export class OmdSetupModal extends Modal {
     steps.createEl("li", { text: "Return here after installation finishes. Check tools again verifies the repair; once ready, install OMD below." });
   }
 
-  private addCopyCommand(container: HTMLElement, command: string, label: string, primary = false): void {
+  private addCopyCommand(container: HTMLElement, command: string, label: string, primary = false): ButtonComponent {
     const row = container.createDiv({ cls: "omd-setup-command" });
     row.createEl("pre").createEl("code", { text: command });
     const status = container.createEl("p", { cls: "omd-setup-copy-status", attr: { role: "status", "aria-live": "polite" } });
-    new Setting(row).addButton((button) => {
-      button.setButtonText(label);
-      if (primary) button.setCta();
-      button.onClick(async () => {
-        try {
-          await navigator.clipboard.writeText(command);
-          if (this.closed) return;
-          button.setButtonText("Copied");
-          status.setText(label === "Copy diagnostics" ? "Diagnostics copied. Review them before sharing." : "Command copied. Paste it into Terminal and press Return.");
-        } catch {
-          if (!this.closed) status.setText("Copy failed. Select and copy the text above.");
-        }
-      });
+    const button = new ButtonComponent(row).setButtonText(label);
+    if (primary) button.setCta();
+    button.onClick(async () => {
+      status.setText("");
+      try {
+        await navigator.clipboard.writeText(command);
+        if (this.closed) return;
+        status.setText(label === "Copy diagnostics"
+          ? "Diagnostics copied. Review them before sharing."
+          : "Command copied. Paste it into Terminal and press Return.");
+      } catch {
+        if (!this.closed) status.setText(label === "Copy diagnostics"
+          ? "Copy failed. Select and copy the text above."
+          : "Copy failed. Select and copy the command above.");
+      }
     });
+    return button;
   }
 }

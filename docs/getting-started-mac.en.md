@@ -2,7 +2,7 @@
 
 [Back to OMD Home](../README.md) · [简体中文](getting-started-mac.md) · **English**
 
-> **Test the candidate from GitHub:** sign in and download the matching Home 0.2.3 PR #10 CI artifact in [section 3](#manual-install); use main after merge. Install or upgrade the separate OMD **0.3.0b6** CLI in [section 4](#install-backend); the same backend supports basic Capture and optional DeepSeek. Home 0.2.3 Release assets are not published; the public plugin remains Home 0.2.2. See [candidate status and acceptance](first-install-beta.md).
+> **Test the candidate from GitHub:** sign in and download the matching Home 0.2.3 PR #11 CI artifact in [section 3](#manual-install); use main after merge. Install or upgrade the separate OMD **0.3.0b6** CLI in [section 4](#install-backend); the same backend supports basic Capture and optional DeepSeek. Home 0.2.3 Release assets are not published; the public plugin remains Home 0.2.2. See [candidate status and acceptance](first-install-beta.md).
 >
 > **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
 
@@ -62,7 +62,7 @@ Selecting **0.2.3** pins that version; OMD Home will not update automatically. B
 
 ### 3A. Download the matching test package
 
-**Testing the current PR #10 changes before merge?** Open [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10), select its latest successful CI run under **Checks**, then download **omd-home-pr-candidate** under **Artifacts**. Use steps 3–4 below, but confirm `source_commit` equals that PR head and retain the distinct `tested_commit` merge identity. After merge, use the main route below.
+**Testing the current PR #11 changes before merge?** Open [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11), select its latest successful CI run under **Checks**, then download **omd-home-pr-candidate** under **Artifacts**. Use steps 3–4 below, but confirm `source_commit` equals that PR head and retain the distinct `tested_commit` merge identity. After merge, use the main route below.
 
 1. Sign in to GitHub in this Mac's browser and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain). Select the latest successful **push** run for the main commit you intend to test.
 2. On its **Summary**, under **Artifacts**, select **omd-home-main-candidate**. This is a workflow artifact, separate from Release assets; [GitHub requires you to be signed in to download it](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
@@ -151,8 +151,9 @@ An installation receipt or an `install requested` message alone does not confirm
 If Homebrew is missing, select **Open Homebrew website**, complete its official installation
 and Next steps, then return and select **Check Homebrew**. After the tool check passes,
 select **Copy install command** and run it in Terminal. After it succeeds,
-return to the window and select **Check again**; **OMD ready** enables
+return to **After installation** at the bottom of **Download OMD engine** and select **Check OMD connection**; **OMD ready** enables
 **Capture URL or file**. The plugin does not run the install command.
+The separate connection control in Settings → **Capture and processing** is still named **Detect OMD** or **Check again**.
 
 For a new installation, prepare Homebrew using its [official instructions](https://brew.sh/), then run in Terminal:
 
@@ -341,11 +342,13 @@ Use the same **OMD 0.3.0b6** backend from section 4; no second engine installati
 2. Open **AI answers**, choose **DeepSeek API**, enable **Allow DeepSeek API answers**, and use **Developer key → Save & check**. Select a model actually returned for your account and run **Check setup**. Access to `deepseek-flash` or `deepseek-v4-pro` is not guaranteed for every account.
 3. Ask about one test note. In **Send selected excerpts?**, check the provider, model, `api.deepseek.com`, excerpts and **Data handling**. Choose **Cancel** to check that nothing is sent. Submit again and choose **Send and answer** in the fresh preview; the answer should retain citations. No Vault evidence is sent before approval or when disclosure/key/model checks fail.
 
-The disclosure describes default disk context caching, usual hours-to-days cleanup of unused cache, and the limits of published complete API retention/storage-location and cache opt-out information. It does not promise zero retention. Use the steps above to check the current account, model, and approval for each request.
+The disclosure describes default disk context caching, usual hours-to-days cleanup of unused cache, and the limits of published complete API retention/storage-location and cache opt-out information. It does not promise zero retention.
 
 ## 10. Optional: Douyin or Xiaohongshu sources
 
 OMD accepts a Douyin or Xiaohongshu / Rednote share message with **exactly one HTTP(S) URL**. Paste only the URL for ordinary webpages. Platforms may require login or restrict conversion; not every post is guaranteed to work. Video transcription still needs section 7's program and model.
+
+For the complete export, drag-and-drop, access-check and retry walkthrough, open the **[Cookie setup guide](social-capture-cookies.md)**. It covers Chrome extensions, Firefox and the limits of a no-extension Terminal export.
 
 If a session is needed, export your own account's Netscape-format `cookies.txt`. Find the actual file in Finder, right-click it, hold **Option**, and select **Copy … as Pathname**. Paste that absolute path into settings without quotes. See [Apple's pathname instructions](https://support.apple.com/en-mn/guide/terminal/apd3cf6fe02-3ec8-48f1-951f-866e52955fc8/mac).
 
@@ -451,4 +454,4 @@ npm run build
 )
 ```
 
-The output is still the three plugin files, without backend or models. A successful main CI package is a test artifact, not a published Release. Retain the exact source commit when reproducing a candidate. See the [synthetic testing guide](testing.md) for desktop acceptance.
+The output is still the three plugin files, without backend or models. A successful main CI package is a test artifact, not a published Release. Retain the exact source commit when reproducing a candidate. Use the [testing guide](testing.md) to check behavior in a disposable vault with synthetic inputs.

@@ -33,7 +33,9 @@ import {
 import { executeWithLocalAiGate } from "../src/local-ai-execution.ts";
 import { OllamaLocalClient } from "../src/ollama-local-client.ts";
 import { LocalAiError, type LocalAiModelInfo } from "../src/ollama-local-types.ts";
-import { socialCaptureProvider } from "../src/omnibox-utils.ts";
+import { captureSourceInputError, socialCaptureProvider } from "../src/omnibox-utils.ts";
+import { createCaptureFailureRecord, createCaptureRequest } from "../src/capture-request.ts";
+import { summarizeProcessingEvents } from "../src/processing-state.ts";
 import {
   CALENDAR_DETACH_CONFIRMATION,
   CALENDAR_EVENT_DELETE_CONFIRMATION,
@@ -5202,6 +5204,78 @@ test("cancelled capture stops waiting without cancelling shared automatic discov
 
   sharedDiscovery.resolve(true);
   assert.equal(await sharedDiscovery.promise, true, "caller cancellation must not cancel shared discovery");
+});
+
+test("Capture feedback distinguishes cancellation from a retryable failure", async (t) => {
+  for (const scenario of [
+    { error: new DOMException("signal is aborted without reason", "AbortError"), cancelled: true },
+    { error: new DOMException("This operation was aborted", "AbortError"), cancelled: true },
+    { error: new Error("OMD capture was cancelled."), cancelled: true },
+    { error: new Error("The source file could not be read."), cancelled: false },
+  ]) {
+    await t.test(scenario.error.message, async () => {
+      const notices: string[] = [];
+      const issues: unknown[] = [];
+      const plugin = loadMethods("src/main.ts", ["captureWithOmd", "cancelActiveOmd"], {
+        createCaptureRequest,
+        createCaptureFailureRecord,
+        captureSourceInputError,
+        LocalAiError,
+        Notice: class { constructor(value: string) { notices.push(value); } },
+      });
+      Object.assign(plugin, {
+        captureActive: false,
+        captureCancelable: false,
+        enrichmentActive: false,
+        enrichmentCancelable: false,
+        captureController: null,
+        processingEvents: [],
+        lastCaptureFailure: null,
+        captureFailureSequence: 0,
+        lastError: "",
+        lastErrorAt: 0,
+        clearIssue() {},
+        refreshHomeViews() {},
+        recordIssue(_context: string, error: Error) {
+          issues.push(error);
+          this.lastError = error.message;
+          this.lastErrorAt = Date.now();
+          return 1;
+        },
+        requireCaptureOmdExecutable: async (_request: unknown, signal: AbortSignal) => {
+          if (!scenario.cancelled) throw scenario.error;
+          return await new Promise<never>((_resolve, reject) => {
+            signal.addEventListener("abort", () => reject(scenario.error), { once: true });
+          });
+        },
+      });
+
+      const capture = plugin.captureWithOmd({ source: "https://example.com/" });
+      assert.equal(plugin.captureActive, true);
+      if (scenario.cancelled) plugin.cancelActiveOmd();
+      await capture;
+
+      const detail = scenario.cancelled ? "Capture cancelled" : scenario.error.message;
+      assert.deepEqual(notices, [detail]);
+      assert.equal(plugin.captureActive, false);
+      assert.equal(plugin.captureCancelable, false);
+      assert.equal(plugin.captureController, null);
+      const summary = summarizeProcessingEvents(plugin.processingEvents, plugin.captureActive);
+      assert.equal(summary.active, null);
+      assert.deepEqual(summary.recent, [{
+        label: detail,
+        value: scenario.cancelled ? "cancelled" : "error",
+        tone: scenario.cancelled ? "done" : "error",
+      }]);
+      if (scenario.cancelled) {
+        assert.deepEqual(issues, []);
+        assert.equal(plugin.lastCaptureFailure, null);
+      } else {
+        assert.deepEqual(issues, [scenario.error]);
+        assert.equal(plugin.lastCaptureFailure.detail, scenario.error.message);
+      }
+    });
+  }
 });
 
 test("AI setup actions refuse to overlap across local and hosted controls", () => {

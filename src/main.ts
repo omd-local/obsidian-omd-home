@@ -8,6 +8,7 @@ import {
   Platform,
   Plugin,
   TFile,
+  View,
   normalizePath,
   type App,
   type Modal,
@@ -32,6 +33,8 @@ import {
 } from "./ai-answer";
 import { HOME_VIEW_TYPE, OmdHomeView } from "./home-view";
 import { OmdSetupModal } from "./omd-setup-modal";
+import { SetupGuideModal } from "./setup-guide-modal.ts";
+import { renderCapturedSourceTimes } from "./captured-time-display.ts";
 import { CALENDAR_VIEW_TYPE, OmdCalendarView, setCalendarModalActionGuard } from "./calendar-view";
 import { DEFAULT_LAYOUT, migrateLegacyLayout, normalizeLayout } from "./layout";
 import type { CalendarEventRecord, ExternalCalendarDescriptor, OmdProgressEvent, WidgetPlacement } from "./model";
@@ -165,6 +168,7 @@ import {
   normalizeLocalOllamaHost,
   providerMode,
   resolveEmbeddingModelRevision,
+  textModelInstallGuidance,
 } from "./local-ai-readiness";
 import { OllamaLocalClient } from "./ollama-local-client";
 import { canOpenOllamaDesktopApp, openOllamaDesktopApp } from "./ollama-app";
@@ -312,6 +316,8 @@ export default class OmdHomePlugin extends Plugin {
   private settingTab: OmdHomeSettingTab | null = null;
   private markdownViewActionTimer: number | null = null;
   private markdownViewActionGeneration = 0;
+  private homeViewRecovery: Promise<void> | null = null;
+  private homeViewOpening: Promise<WorkspaceLeaf> | null = null;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -327,9 +333,11 @@ export default class OmdHomePlugin extends Plugin {
     this.registerView(HOME_VIEW_TYPE, (leaf) => new OmdHomeView(leaf, this));
     this.registerView(CALENDAR_VIEW_TYPE, (leaf) => new OmdCalendarView(leaf, this));
     this.registerView(ENRICHMENT_REVIEW_VIEW_TYPE, (leaf) => new EnrichmentReviewView(leaf));
+    this.registerMarkdownPostProcessor((element, context) => renderCapturedSourceTimes(element, context));
     this.addRibbonIcon("layout-dashboard", "Open OMD Home", () => void this.openHome());
     this.addRibbonIcon("calendar-days", "Open OMD calendar", () => void this.openCalendar());
     this.addCommand({ id: "open-home", name: "Open home", callback: () => void this.openHome() });
+    this.addCommand({ id: "open-setup-guide", name: "Open setup guide", callback: () => this.openSetupGuide() });
     this.addCommand({
       id: "open-language-settings",
       name: "Open language settings",
@@ -464,7 +472,13 @@ export default class OmdHomePlugin extends Plugin {
         void this.ensureHostedCredentialState(this.settings.aiProvider);
       }
       if (Platform.isMacOS && this.hasEventKitHelper()) void this.refreshExternalCalendars(false);
-      void this.openInitialWorkspace();
+      void this.restoreHomeViews()
+        .catch(() => {
+          if (!this.unloaded) new Notice("OMD Home could not restore its tab. Use the ribbon button to try again.");
+        })
+        .then(() => {
+          if (!this.unloaded) void this.openInitialWorkspace();
+        });
       this.scheduleMarkdownViewActions();
     });
   }
@@ -1164,6 +1178,10 @@ export default class OmdHomePlugin extends Plugin {
     }
   }
 
+  openSetupGuide(): void {
+    new SetupGuideModal(this.app).open();
+  }
+
   private async openFirstUseGuide(): Promise<void> {
     if (this.unloaded || this.settings.welcomeGuideShown || this.firstUseGuideOpening) return;
     this.firstUseGuideOpening = true;
@@ -1202,14 +1220,89 @@ export default class OmdHomePlugin extends Plugin {
     }
   }
 
-  async openHome(focus = true): Promise<WorkspaceLeaf> {
-    let leaf = this.app.workspace.getLeavesOfType(HOME_VIEW_TYPE)[0];
-    if (!leaf) {
-      leaf = this.app.workspace.getLeaf("tab");
-      await leaf.setViewState({ type: HOME_VIEW_TYPE, active: focus });
+  private async restoreHomeViews(): Promise<void> {
+    if (this.homeViewRecovery) return this.homeViewRecovery;
+    const recovery = (async () => {
+      const workspace = this.app.workspace;
+      const legacy = new Set<WorkspaceLeaf>();
+      for (const leaf of workspace.getLeavesOfType(HOME_VIEW_TYPE)) {
+        if (this.unloaded) return;
+        if (leaf.getViewState().type !== HOME_VIEW_TYPE) continue;
+        if (!(leaf.view instanceof OmdHomeView)) {
+          const icon = leaf.view.getIcon();
+          // Deferred views expose the saved title/icon. Remember a saved ghost
+          // before the host loads it as a live Home and loses that provenance.
+          if (!leaf.isDeferred || ((icon === "ghost" || icon === "lucide-ghost")
+            && leaf.view.getDisplayText() === HOME_VIEW_TYPE)) legacy.add(leaf);
+        }
+        await leaf.loadIfDeferred();
+        if (this.unloaded) return;
+      }
+      const homes = workspace.getLeavesOfType(HOME_VIEW_TYPE)
+        .filter((leaf) => leaf.getViewState().type === HOME_VIEW_TYPE);
+      const live = homes.filter((leaf) => leaf.view instanceof OmdHomeView && !legacy.has(leaf));
+      const unsupported = homes.filter((leaf) => legacy.has(leaf)
+        || (!(leaf.view instanceof OmdHomeView) && !leaf.isDeferred));
+      const activeLeaf = workspace.getActiveViewOfType(View)?.leaf;
+      const preferred = (leaves: WorkspaceLeaf[]) => leaves.find((leaf) => leaf === activeLeaf)
+        ?? leaves.find((leaf) => leaf.getViewState().pinned) ?? leaves[0];
+      const target = preferred(live) ?? preferred(unsupported);
+      if (!target) return;
+      if (!(target.view instanceof OmdHomeView)) {
+        const state = target.getViewState();
+        const ephemeralState: unknown = target.getEphemeralState();
+        // Unknown views retain the original type, so setting that same type
+        // does not recreate them. Replace only this view, preserving its leaf.
+        await target.open(new OmdHomeView(target, this));
+        if (this.unloaded) return;
+        if (!workspace.getLeavesOfType(HOME_VIEW_TYPE).includes(target)
+          || target.getViewState().type !== HOME_VIEW_TYPE) return;
+        await target.setViewState({ ...state, active: false }, ephemeralState);
+        if (this.unloaded) return;
+      }
+      const activeBeforeCleanup = workspace.getActiveViewOfType(View)?.leaf;
+      let activePlaceholderClosed = false;
+      for (const leaf of unsupported) {
+        const current = workspace.getLeavesOfType(HOME_VIEW_TYPE);
+        if (this.unloaded || !current.includes(target)
+          || !(target.view instanceof OmdHomeView) || target.getViewState().type !== HOME_VIEW_TYPE) return;
+        if (leaf === target || !current.includes(leaf) || leaf.getViewState().type !== HOME_VIEW_TYPE) continue;
+        if (leaf.view instanceof OmdHomeView && !legacy.has(leaf)) continue;
+        leaf.detach();
+        if (leaf === activeBeforeCleanup) activePlaceholderClosed = true;
+      }
+      if (activePlaceholderClosed) workspace.setActiveLeaf(target, { focus: false });
+    })();
+    this.homeViewRecovery = recovery;
+    try {
+      await recovery;
+    } finally {
+      if (this.homeViewRecovery === recovery) this.homeViewRecovery = null;
     }
-    if (focus) await this.app.workspace.revealLeaf(leaf);
-    return leaf;
+  }
+
+  async openHome(focus = true): Promise<WorkspaceLeaf> {
+    if (this.unloaded) throw new Error("OMD Home is unloaded.");
+    if (!this.homeViewOpening) {
+      this.homeViewOpening = (async () => {
+        await this.restoreHomeViews();
+        if (this.unloaded) throw new Error("OMD Home is unloaded.");
+        let leaf = this.app.workspace.getLeavesOfType(HOME_VIEW_TYPE)[0];
+        if (!leaf) {
+          leaf = this.app.workspace.getLeaf("tab");
+          await leaf.setViewState({ type: HOME_VIEW_TYPE });
+        }
+        return leaf;
+      })();
+    }
+    const opening = this.homeViewOpening;
+    try {
+      const leaf = await opening;
+      if (focus && !this.unloaded) await this.app.workspace.revealLeaf(leaf);
+      return leaf;
+    } finally {
+      if (this.homeViewOpening === opening) this.homeViewOpening = null;
+    }
   }
 
   async openCalendar(): Promise<WorkspaceLeaf> {
@@ -1508,8 +1601,9 @@ export default class OmdHomePlugin extends Plugin {
         if (!completionWarningShown) new Notice(`Capture saved to OMD Inbox: ${vaultRelative}`);
       }
     } catch (error) {
-      const detail = message(error);
-      const cancelled = isAbortError(error) || /\bcancelled\b/u.test(detail.toLowerCase());
+      const errorDetail = message(error);
+      const cancelled = isAbortError(error) || /\bcancelled\b/u.test(errorDetail.toLowerCase());
+      const detail = cancelled ? "Capture cancelled" : errorDetail;
       let issueId = 0;
       let issueContext: "capture" | "ai" = "capture";
       if (!cancelled && error instanceof LocalAiError) {
@@ -2114,6 +2208,7 @@ export default class OmdHomePlugin extends Plugin {
     let decision: Promise<boolean> | null = null;
     let preview = "";
     let previewReady = false;
+    let formattingSnapshot: LocalAiSnapshot | undefined;
 
     try {
       this.markdownFormattingModals.add(modal);
@@ -2124,6 +2219,7 @@ export default class OmdHomePlugin extends Plugin {
       await this.omdCapabilityService.requireLocalOllamaTransport(executable, controller.signal);
       controller.signal.throwIfAborted();
       const snapshot = createWorkflowSnapshot("capture", this.settings, true);
+      formattingSnapshot = snapshot;
       const formatted = await this.runLocalAiGated(
         snapshot,
         () => createWorkflowSnapshot("capture", this.settings, true),
@@ -2178,10 +2274,25 @@ export default class OmdHomePlugin extends Plugin {
             this.openTranscriptRepairModal(file, baseline, transcriptRepairIssue);
           });
         } else {
+          const modelSetup = formattingSnapshot && error instanceof LocalAiError
+            && (error.code === "no_models_installed" || error.code === "selected_model_missing")
+            ? textModelInstallGuidance({
+              model: formattingSnapshot.model,
+              host: formattingSnapshot.host,
+              windows: process.platform === "win32",
+              cli: this.ollamaCli,
+              models: [],
+              catalogChecked: true,
+              connectionCode: error.code,
+              code: error.code,
+            }) ?? undefined
+            : undefined;
           modal.showFailure(
             detail,
             detail === FORMATTING_TRANSCRIPT_QUALITY_MESSAGE ? undefined : generateAgain,
             detail === MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE,
+            "generate",
+            modelSetup,
           );
         }
         if (detail !== FORMATTING_TRANSCRIPT_QUALITY_MESSAGE) {
@@ -2603,7 +2714,9 @@ export default class OmdHomePlugin extends Plugin {
           });
         const models = await this.ollamaLocalClient.tags(host, signal);
         const daemonCode = deriveLocalAiDaemonCode(status, models);
-        if (daemonCode !== "ready") throw new LocalAiError(daemonCode, describeDaemonReadiness(daemonCode));
+        if (daemonCode !== "ready") throw new LocalAiError(daemonCode, describeDaemonReadiness(daemonCode, {
+          model, host, workflow: "embedding", windows: process.platform === "win32", cli: this.ollamaCli,
+        }));
         const selected = await this.safeShowModel(host, model, signal);
         signal.throwIfAborted();
         const mergedModels = new Map(models.map((entry) => [entry.name, entry]));
@@ -4571,7 +4684,9 @@ export default class OmdHomePlugin extends Plugin {
       const status = await this.ollamaLocalClient.status(host, signal);
       const models = await this.ollamaLocalClient.tags(host, signal);
       const daemonCode = deriveLocalAiDaemonCode(status, models);
-      if (daemonCode === "no_models_installed") throw new LocalAiError(daemonCode, describeDaemonReadiness(daemonCode));
+      if (daemonCode === "no_models_installed") throw new LocalAiError(daemonCode, describeDaemonReadiness(daemonCode, {
+        model: requested.embeddingModel, host, workflow: "embedding", windows: process.platform === "win32", cli: this.ollamaCli,
+      }));
       const embeddingModel = requested.embeddingModel.trim();
       if (!embeddingModel) throw new LocalAiError("selected_model_missing", "Choose a local embedding model.");
       const catalogEntry = models.find((model) => localModelNamesMatch(model.name, embeddingModel));
@@ -4880,7 +4995,10 @@ export default class OmdHomePlugin extends Plugin {
         }));
         this.localAiFailure = null;
         this.syncLocalAiState(this.localAiState.activeAction);
-        throw new LocalAiError(daemonCode, describeDaemonReadiness(daemonCode));
+        throw new LocalAiError(daemonCode, describeDaemonReadiness(daemonCode, {
+          model: snapshot.model, host: snapshot.host, workflow: snapshot.workflow,
+          windows: process.platform === "win32", cli: this.ollamaCli,
+        }));
       }
       let selectedModelShow: LocalAiModelInfo;
       try {
@@ -4896,6 +5014,10 @@ export default class OmdHomePlugin extends Plugin {
             detail: error.message,
             supportsCompletion: false,
           });
+          throw new LocalAiError(error.code, describeDaemonReadiness(error.code, {
+            model: snapshot.model, host: snapshot.host, workflow: snapshot.workflow,
+            windows: process.platform === "win32", cli: this.ollamaCli,
+          }));
         }
         throw error;
       }

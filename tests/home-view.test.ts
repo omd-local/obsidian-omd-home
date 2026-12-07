@@ -105,7 +105,6 @@ test("closing Home disposes only its Omnibox-owned requests", () => {
 test("omnibox Enter submits explicitly while Space remains ordinary input", () => {
   assert.match(omniboxSource, /if \(event\.key === "Enter" && !event\.isComposing\) \{[\s\S]*event\.preventDefault\(\);[\s\S]*void this\.execute\(\);/u);
   assert.doesNotMatch(omniboxSource, /event\.key === "(?: |Space|Spacebar)"/u);
-  assert.match(omniboxSource, /cls: "omd-omnibox-source-key",[\s\S]{0,180}attr: \{[\s\S]{0,80}type: "button"/u);
 });
 
 test("Needs attention exposes the current capture issue and recovery actions", () => {
@@ -242,13 +241,11 @@ test("event source meaning opens from a normal calendar widget menu action witho
   assert.match(stylesSource, /\.omd-source-key-glyph\s*\{[^}]*color:\s*var\(--omd-ink\)/su);
 });
 
-test("the omnibox replaces unused syntax hints with one accessible event source key", () => {
+test("the omnibox keeps its search row free of calendar source glyphs", () => {
   assert.doesNotMatch(omniboxSource, />  \+  @/u);
-  assert.match(omniboxSource, /cls: "omd-omnibox-source-key"[\s\S]*"aria-label": eventSourceKeyAccessibleLabel\(\)[\s\S]*"aria-haspopup": "dialog"/u);
-  assert.match(omniboxSource, /EVENT_SOURCE_ORDER[\s\S]*eventSourcePresentation\(source\)\.glyph/u);
-  assert.match(omniboxSource, /this\.openEventSourceKey\(\)/u);
-  assert.match(homeSource, /new Omnibox\([\s\S]*\(\) => this\.openEventSourceKeyModal\(\)/u);
-  assert.match(stylesSource, /\.omd-omnibox-source-key\s*\{[^}]*display:\s*inline-flex/su);
+  assert.doesNotMatch(omniboxSource, /omd-omnibox-source-key|omd-omnibox-source-glyph|openEventSourceKey/u);
+  assert.doesNotMatch(stylesSource, /\.omd-omnibox-source-(?:key|glyph)/u);
+  assert.match(stylesSource, /\.omd-omnibox\s*\{[^}]*grid-template-columns:\s*28px minmax\(0, 1fr\);/su);
 });
 
 test("Today & Upcoming uses one date-aware timeline and all-day ranges use the exclusive end", () => {
@@ -276,7 +273,7 @@ test("Inbox and Recent share one cached metadata snapshot and responsive note re
   assert.match(homeSource, /if \(id === "recent"\) return this\.renderRecent\(body\)/u);
   assert.match(homeSource, /private renderWorkflowNoteRow\(/u);
   assert.match(homeSource, /text: `\$\{label\} \$\{formatRelativeHomeNoteTime\(display\.timestamp\)\}`/u);
-  assert.match(homeSource, /datetime: new Date\(display\.timestamp\)\.toISOString\(\)/u);
+  assert.match(homeSource, /datetime: isoDisplayTime\(display\.timestamp\) \?\? ""/u);
   assert.match(stylesSource, /\.omd-widget-inbox,\s*\.omd-widget-recent\s*\{ container: omd-note-widget \/ inline-size; \}/u);
   assert.match(stylesSource, /@container omd-note-widget \(max-width: 680px\)[\s\S]*\.omd-note-list-row \{ grid-template-columns: minmax\(0, 1fr\); \}/u);
   assert.doesNotMatch(homeSource, /note\.status === "reviewed" \? "Review again" : "Review"/u);

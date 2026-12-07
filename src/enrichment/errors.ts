@@ -136,9 +136,7 @@ export function mapOmdErrorKind(kind: string, model?: string, terminalMessage?: 
     case "model_not_installed":
       return new OmdEnrichmentError(
         "omd_failed",
-        safeOllamaModelName(model)
-          ? `The selected Ollama model is not installed. Run: ollama pull ${model}`
-          : "The selected Ollama model is not installed. Run ollama pull for the exact model in OMD Home settings.",
+        `The selected Ollama model is not installed${safeOllamaModelName(model) ? ` (${model})` : ""}. Open Settings → OMD Home → AI answers → Advanced AI controls → Local writing model. Use Copy install command, run it in Terminal, then select Check setup and return here to generate again.`,
       );
     case "generation_timeout":
       return new OmdEnrichmentError("generation_timeout", "The selected model ran out of time before it could finish.");

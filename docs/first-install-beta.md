@@ -7,7 +7,7 @@ optional DeepSeek. Installing the plugin does not install OMD, tools or models.
 ## Download and install
 
 1. Sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
-   Choose a successful **push** run for the commit you intend to test, then
+   Choose a successful **push** or **workflow_dispatch** run for the commit you intend to test, then
    download **Artifacts → omd-home-main-candidate**. For an open PR, use its
    matching successful run's **omd-home-pr-candidate** instead.
 2. Unpack the download and run `shasum -a 256 -c SHA256SUMS` from the extracted
@@ -28,6 +28,37 @@ If a Homebrew installation reports **Xcode alone is not sufficient on Tahoe**,
 follow the guide's Command Line Tools repair steps. Downloaded bottles and
 `install requested` do not establish a complete installation. The plugin copies
 commands for Terminal and never installs tools or accepts licenses for you.
+
+## Verify a signed main candidate
+
+For a candidate prepared for distribution, use a successful **workflow_dispatch**
+run on `main` with both **verify** and **Attest requested main candidate** complete.
+Download **omd-home-main-candidate** and **omd-home-main-provenance** from that
+same run. Keep the provenance folder outside the vault's plugin folder.
+
+With the [GitHub CLI](https://cli.github.com/) installed, run the following in the
+extracted candidate directory. It requires `build-info.json` to contain the same
+full `source_commit` and `tested_commit` as the selected run, then verifies the
+signature against that exact commit and the CI workflow before checking all five files:
+
+```sh
+omd_candidate_commit="$(plutil -extract source_commit raw -o - build-info.json)" &&
+printf '%s\n' "$omd_candidate_commit" | grep -Eq '^[0-9a-f]{40}$' &&
+test "$omd_candidate_commit" = "$(plutil -extract tested_commit raw -o - build-info.json)" &&
+gh attestation verify SHA256SUMS \
+  --repo omd-local/obsidian-omd-home \
+  --signer-workflow omd-local/obsidian-omd-home/.github/workflows/ci.yml \
+  --source-ref refs/heads/main \
+  --source-digest "$omd_candidate_commit" &&
+shasum -a 256 -c SHA256SUMS
+```
+
+Every verification must succeed. The signature covers `SHA256SUMS`, which records
+the three plugin files, `build-info.json` and `TESTING.md`. The separate
+`PROVENANCE.sigstore.json` preserves the signed bundle; to verify that local copy,
+add `--bundle /path/to/PROVENANCE.sigstore.json` to the `gh` command. Regular push
+and PR runs still provide checksums and build identity, without this signed bundle.
+These candidate artifacts expire after 14 days and do not publish a Release.
 
 ## Optional features
 

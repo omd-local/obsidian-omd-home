@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   buildHomeNoteSnapshot,
   filterHomeNoteRows,
+  formatFullHomeNoteTime,
+  formatRelativeHomeNoteTime,
   homeNoteDisplayTime,
   homeNoteTagFilterOptions,
   matchesHomeNoteTagFilters,
@@ -47,6 +49,18 @@ test("Inbox time uses reliable captured_at, then ctime, then Updated mtime", () 
   assert.deepEqual(homeNoteDisplayTime(rows[1]!, "inbox"), { timestamp: 300, kind: "captured" });
   assert.deepEqual(homeNoteDisplayTime(rows[2]!, "inbox"), { timestamp: 600, kind: "updated" });
   assert.deepEqual(homeNoteDisplayTime(rows[0]!, "recent"), { timestamp: 200, kind: "updated" });
+});
+
+test("formatting a captured timestamp preserves source precision and numeric sort order", () => {
+  const original = "2026-12-06T03:24:49.201593Z";
+  const metadata = Object.freeze({ captured_at: original, omd_home_status: "inbox" });
+  const now = Date.parse(original) + 60_000;
+  const rows = buildHomeNoteSnapshot([file("Capture.md", 1, 2)], () => ({ frontmatter: metadata }), now);
+  const timestamp = homeNoteDisplayTime(rows[0]!, "inbox").timestamp;
+  assert.equal(formatRelativeHomeNoteTime(timestamp, now, { locale: "zh-CN", timeZone: "Pacific/Auckland" }), "今天 · 16:24");
+  assert.match(formatFullHomeNoteTime(timestamp, { locale: "en-NZ", timeZone: "Pacific/Auckland" }), /2026-12-06T03:24:49\.201Z/u);
+  assert.equal(metadata.captured_at, original);
+  assert.equal(rows[0]!.capturedAt, Date.parse(original));
 });
 
 test("nested tag filters match parents and combine with AND semantics", () => {

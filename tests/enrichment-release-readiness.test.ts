@@ -101,7 +101,9 @@ test("Mac installation guides match the plugin and paired backend release", () =
   const readme = readText("README.md");
   const version = String(readJson<Record<string, unknown>>("manifest.json").version);
   assert.equal(readme.match(/PUBLIC BETA (\d+\.\d+\.\d+)/u)?.[1], version);
-  assert.ok(readme.includes(`git clone --branch ${version} --single-branch https://github.com/omd-local/obsidian-omd-home.git`));
+  assert.ok(readme.includes("git clone --branch main --single-branch https://github.com/omd-local/obsidian-omd-home.git"));
+  assert.match(readme, /check out its exact `build-info\.json` `source_commit` before building/iu);
+  assert.ok(readme.includes(`\`${version}\` tag becomes available only after that plugin Release is published`));
   for (const guide of ["docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
     assert.ok(readme.includes(`](${guide})`));
     const content = readText(guide);
@@ -168,10 +170,8 @@ test("release docs keep social single-source and local-batch boundaries explicit
     readme,
     /Share-message extraction is deliberately limited to Douyin and Xiaohongshu \/\s+Rednote\. Paste an ordinary webpage URL by itself/iu,
   );
-  assert.match(
-    readme,
-    /saves only these local paths[\s\S]{0,180}Cookie\s+contents are used by local OMD only for matching approved platform HTTPS\s+requests; they are never sent to AI providers/iu,
-  );
+  assert.match(readme, /Home saves paths only; it does not import your browser session automatically/iu);
+  assert.match(readme, /Local OMD uses matching cookies for approved platform HTTPS requests, never AI\s+providers/iu);
   assert.match(readme, /Local folder and one-item-per-line batch capture are not connected in OMD Home/iu);
   assert.match(captureFlow, /Check source\/access/iu);
   assert.match(captureFlow, /URL \/ SHARE TEXT/iu);

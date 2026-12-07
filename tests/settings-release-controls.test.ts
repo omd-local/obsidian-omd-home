@@ -7,6 +7,7 @@ import * as readinessHelpers from "../src/local-ai-readiness.ts";
 import * as captureHelpers from "../src/capture-request.ts";
 import * as discoveryHelpers from "../src/omd-discovery.ts";
 import * as omniboxHelpers from "../src/omnibox-utils.ts";
+import { renderSocialCaptureGuideLinks } from "../src/social-capture-guide.ts";
 
 // Execute production settings callbacks against a minimal Obsidian component boundary.
 // This deliberately exercises behavior, not source-text shape or desktop automation.
@@ -107,7 +108,7 @@ function createHarness(methods: string[] = []) {
   const code = ts.transpileModule(`${helpers.join("\n")}\nclass Harness { ${members.map((m) => m.getText(source)).join("\n")} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
-  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, Setting,
+  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, renderSocialCaptureGuideLinks, Setting,
     Platform: { isMacOS: true },
     window: {
       setTimeout: (callback: () => void, delay: number) => globalThis.setTimeout(callback, delay),
@@ -427,6 +428,30 @@ test("fresh defaults keep readable labels while converter detection is pending",
   assert.match(asr.description, /still being checked/iu);
   assert.equal(ocr.buttons.some((button) => button.label === "Clear preference"), false);
   assert.equal(asr.buttons.some((button) => button.label === "Clear preference"), false);
+});
+
+test("social cookie settings expose English and Chinese setup guides without changing stored access", () => {
+  const h = createHarness();
+  h.tab.renderOmdSetup(h.container);
+  const access = h.container.children.find((child) => child.children.some((node) => node.textContent === "Social capture access"));
+  assert.ok(access);
+  const links = access.children.flatMap((child) => child.children).filter((child) => child.attributes.has("href"));
+  assert.equal(links.length, 2);
+  assert.match(links[0]!.textContent, /Cookie setup guide.*English/u);
+  assert.match(links[1]!.textContent, /中文/u);
+  const destinations = links.map((link) => {
+    assert.equal(link.attributes.get("target"), "_blank");
+    assert.equal(link.attributes.get("rel"), "noopener noreferrer");
+    const destination = new URL(link.attributes.get("href")!);
+    assert.equal(destination.origin, "https://github.com");
+    assert.match(destination.pathname, /^\/omd-local\/obsidian-omd-home\/blob\/main\/docs\//u);
+    return destination;
+  });
+  assert.ok(destinations[0]!.pathname.endsWith("/docs/social-capture-cookies.md"));
+  assert.equal(destinations[1]!.pathname, destinations[0]!.pathname.replace(/\.md$/u, ".zh-CN.md"));
+  assert.equal(h.saveCalls(), 0);
+  assert.equal(h.tab.plugin.settings.douyinCookiesPath, "");
+  assert.equal(h.tab.plugin.settings.xhsCookiesPath, "");
 });
 
 test("social cookie settings reject invalid paths inline and persist only absolute paths or clear", async () => {

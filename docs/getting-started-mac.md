@@ -2,7 +2,7 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 对应的 PR #10 成功 CI 构建产物；合并后改用 main。按[第 4 节](#install-backend)安装或升级独立的 OMD **0.3.0b6** CLI。基础 Capture 和选装 DeepSeek 使用同一后端。Home 0.2.3 尚未发布 Release；公开插件仍为 Home 0.2.2。见[候选状态与验收说明](first-install-beta.md)。
+> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 对应的 PR #11 成功 CI 构建产物；合并后改用 main。按[第 4 节](#install-backend)安装或升级独立的 OMD **0.3.0b6** CLI。基础 Capture 和选装 DeepSeek 使用同一后端。Home 0.2.3 尚未发布 Release；公开插件仍为 Home 0.2.2。见[候选状态与验收说明](first-install-beta.md)。
 >
 > **引擎 beta 已发布（2026-12-05）：** OMD 0.3.0b6 Release 与匹配的 Homebrew formula 已公开；Home 0.2.3 仍为插件候选。
 
@@ -60,7 +60,7 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 ### 3A. 下载对应的测试包
 
-**合并前测试本次 PR #10 改动：** 打开 [PR #10](https://github.com/omd-local/obsidian-omd-home/pull/10)，在 **Checks** 选择最新成功 CI run，在 **Artifacts** 下载 **omd-home-pr-candidate**。继续下方第 3–4 步，但 `source_commit` 必须等于该 PR head，并单独保留 `tested_commit` 的 merge 身份。合并后使用下方 main 路线。
+**合并前测试本次 PR #11 改动：** 打开 [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11)，在 **Checks** 选择最新成功 CI run，在 **Artifacts** 下载 **omd-home-pr-candidate**。继续下方第 3–4 步，但 `source_commit` 必须等于该 PR head，并单独保留 `tested_commit` 的 merge 身份。合并后使用下方 main 路线。
 
 1. 在这台 Mac 的浏览器登录 GitHub，打开 [main 的 CI 运行列表](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain)。选择本次要测试的 main 提交对应、带绿色成功标记的最新 **push** 运行。
 2. 在 **Summary / 运行概览** 底部的 **Artifacts** 点击 **omd-home-main-candidate**。这不是 Release 资产；[GitHub 要求登录后才能下载构建产物](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)。
@@ -146,8 +146,9 @@ Homebrew 及其 Python／转换依赖可能需要 Command Line Tools；Python �
 **Check tools again**。仅有安装记录或 `install requested` 提示不算完成。
 没有 Homebrew 时点 **Open Homebrew website**，完成官方安装和 Next steps，再点 **Check Homebrew**。
 工具检查通过后，点 **Copy install command**，到 Terminal 粘贴运行。
-安装成功后回窗口点 **Check again**；显示 **OMD ready** 后，按钮会变为
+安装成功后回 **Download OMD engine** 窗口底部的 **After installation**，点 **Check OMD connection**；显示 **OMD ready** 后，按钮会变为
 **Capture URL or file**。插件不会替你执行安装命令。
+设置页 **Capture and processing** 中的连接按钮仍叫 **Detect OMD** 或 **Check again**；这是另一个入口。
 
 首次安装时，先按 [Homebrew 官方说明](https://brew.sh/)准备 Homebrew，再在 Terminal 运行：
 
@@ -323,11 +324,13 @@ command -v mlx_whisper
 2. 打开 **AI answers**，选择 **DeepSeek API**，开启 **Allow DeepSeek API answers**，通过 **Developer key → Save & check** 保存并检查 key。选择实际返回的模型，再运行 **Check setup**；不保证每个账号可用 `deepseek-flash` 或 `deepseek-v4-pro`。
 3. 对一条测试笔记提问。在 **Send selected excerpts?** 核对 provider、model、`api.deepseek.com`、片段与 **Data handling**。先点 **Cancel**，确认未发送；重新提问并在新 preview 点 **Send and answer**，结果应保留引用。未批准、告知过期或 key/model 检查失败时不发送 Vault evidence。
 
-告知说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存／存储地点和 cache opt-out 的公开说明仍有限；不承诺零留存。按上方步骤检查当前账号、模型和每次请求的授权。
+告知说明默认磁盘上下文缓存、未使用缓存通常在数小时至数天清理，以及完整 API 留存／存储地点和 cache opt-out 的公开说明仍有限；不承诺零留存。
 
 ## 10. 选装：抖音或小红书来源
 
 OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享文字。普通网页只贴 URL；平台可能要求登录或限制抓取，不保证每个帖子可用。视频转录仍需第 7 节的程序和模型。
+
+完整的导出、拖入文件、检查和重试步骤见 **[Cookie 操作指南](social-capture-cookies.zh-CN.md)**，包含 Chrome 扩展、Firefox，以及不装扩展的 Terminal 方案和限制。
 
 需要登录时，用自己账号导出的 Netscape 格式 `cookies.txt`。在 Finder 找到实际文件，右键后按住 **Option**，选 **Copy … as Pathname / 拷贝为路径名称**，就能复制绝对路径；粘贴到设置时不加引号。见 [Apple 的路径复制说明](https://support.apple.com/en-mn/guide/terminal/apd3cf6fe02-3ec8-48f1-951f-866e52955fc8/mac)。
 
@@ -433,4 +436,4 @@ npm run build
 )
 ```
 
-结果仍是三个插件文件，不安装后端或模型。成功的 main CI 包是测试产物，不代表 Release 已发布；复现候选时应保留精确源码 commit。桌面验收见 [合成数据测试指南](testing.md)。
+结果仍是三个插件文件，不安装后端或模型。成功的 main CI 包是测试产物，不代表 Release 已发布；复现候选时应保留精确源码 commit。在可丢弃仓库中使用合成样例检查功能，见[测试指南](testing.md)。

@@ -5,6 +5,7 @@ import { transformSync } from "esbuild";
 import * as calendarUi from "../src/calendar-ui.ts";
 import * as inbox from "../src/inbox.ts";
 import * as homeNoteList from "../src/home-note-list.ts";
+import * as displayTime from "../src/display-time.ts";
 import * as layout from "../src/layout.ts";
 import * as processing from "../src/processing-state.ts";
 import * as redditCapture from "../src/reddit-capture.ts";
@@ -98,6 +99,7 @@ Function("require", "module", "exports", compiled)((id: string) => {
     Notice: class {}, TFile: class {}, setIcon() {},
   };
   if (id === "./layout") return layout;
+  if (id === "./display-time.ts") return displayTime;
   if (id === "./calendar-ui") return calendarUi;
   if (id === "./inbox.ts") return inbox;
   if (id === "./home-note-list.ts") return homeNoteList;

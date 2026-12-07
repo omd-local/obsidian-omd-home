@@ -22,6 +22,23 @@ const calendars = [
   { id: "holidays", title: "Holidays", sourceTitle: "Subscriptions", allowsModifications: false },
 ];
 
+test("fresh vaults start with keyword search and Capture without optional AI while saved choices survive", () => {
+  for (const raw of [null, {}, undefined]) {
+    const fresh = helpers.normalizeOmdHomeSettings(raw);
+    assert.equal(fresh.capturePolish, false);
+    assert.equal(fresh.captureSuggestLinksAndTags, false);
+    assert.equal(fresh.hybridRetrievalEnabled, false);
+  }
+  for (const value of [true, false]) {
+    const existing = helpers.normalizeOmdHomeSettings({
+      capturePolish: value, captureSuggestLinksAndTags: value, hybridRetrievalEnabled: value,
+    });
+    assert.equal(existing.capturePolish, value);
+    assert.equal(existing.captureSuggestLinksAndTags, value);
+    assert.equal(existing.hybridRetrievalEnabled, value);
+  }
+});
+
 test("settings normalization trims strings, filters arrays, and falls back invalid providers", () => {
   const normalized = helpers.normalizeOmdHomeSettings({
     openOnLaunch: false,
@@ -144,7 +161,7 @@ test("settings normalization preserves a saved hosted provider and its model mem
   assert.equal(normalized.aiProvider, "openai");
   assert.equal(normalized.aiModel, "");
   assert.deepEqual(normalized.allowedCloudAnswerProviders, []);
-  assert.equal(normalized.hybridRetrievalEnabled, true);
+  assert.equal(normalized.hybridRetrievalEnabled, false);
   assert.equal(normalized.embeddingModel, "bge-m3");
   assert.equal(normalized.semanticRerankEnabled, false);
 });
@@ -334,7 +351,7 @@ test("a downloaded text model stays selectable when /api/tags omits capabilities
 });
 
 test("hybrid retrieval settings keep embedding choices local and expose an embedding smoke check", () => {
-  assert.match(source, /hybridRetrievalEnabled:\s*true/u);
+  assert.equal(helpers.DEFAULT_SETTINGS.hybridRetrievalEnabled, false);
   assert.match(source, /embeddingModel:\s*"bge-m3"/u);
   assert.match(source, /semanticRerankEnabled:\s*false/u);
   assert.match(source, /setName\("Keyword \+ semantic search"\)/u);

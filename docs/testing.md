@@ -1,37 +1,33 @@
-# Testing with synthetic content
+# Testing OMD Home
 
-Use a disposable vault and the documented OMD CLI 0.3.0b6 backend. Keep raw
-screenshots, device details, personal notes and execution results in private
-storage. Do not include API keys, cookies or real vault content in public reports.
+Use a disposable vault and synthetic inputs. Keep personal notes, account data, device details, screenshots and individual acceptance records in private storage. Public issues and pull requests should contain a minimal redacted reproduction and a concise result.
 
 ## Install a candidate
 
-1. Follow the [candidate download guide](first-install-beta.md) and verify every
-   entry in `SHA256SUMS`. Install only `main.js`, `manifest.json` and `styles.css`
-   in the disposable vault's `.obsidian/plugins/omd-home/` directory.
-2. Enable **OMD Home**. Follow [the Mac setup guide](getting-started-mac.en.md)
-   to connect OMD and complete a first Capture. Optional features can stay off.
-3. Capture `https://example.com/` or
-   `docs/manual-test-fixtures/capture/small-local-file.html`. Open the resulting
-   note from **OMD Inbox** and check the source and readable Markdown.
-4. Submit a missing copy of the fixture path. Check the actionable error, use
-   **Retry capture**, and correct the request. Cancel a slow fixture capture and confirm
-   it does not create a successful note.
-5. Review a [synthetic note fixture](manual-test-fixtures/README.md). Confirm
-   review and optional formatting do not change the note before explicit approval.
-6. Reopen Home and restart Obsidian. Check saved settings, notes, light/dark
-   themes, narrow panes and keyboard navigation.
+1. Follow the [candidate installation guide](first-install-beta.md) to download a matching GitHub Actions package.
+2. Check `build-info.json`, then run `shasum -a 256 -c SHA256SUMS` in the extracted folder.
+3. Copy the `omd-home` folder into the test vault's `.obsidian/plugins/` folder and enable **OMD Home**. Preserve `data.json` when updating an existing test installation.
+4. Follow the welcome note to connect the separately installed OMD 0.3.0b6 engine and capture `https://example.com/` with optional AI off. Open the saved note in **OMD Inbox**.
 
-## Optional feature checks
+## Exercise common workflows
 
-- [Local AI and hosted-provider setup](getting-started-mac.en.md#9-optional-cloud-answers):
-  use synthetic evidence and approve each hosted request only after inspecting its preview.
-- [Retrieval fixtures](benchmark-vault/README.md): use the supplied original
-  notes to check citations, distractor exclusion and abstention.
-- [Capture fixtures](manual-test-fixtures/README.md): use the generated OCR and
-  speech inputs when their optional tools are installed.
+- Edit and close the welcome note, then reload the plugin. Confirm the edit is retained and the note does not reopen automatically. Use **Open setup guide** to open the current instructions.
+- Submit empty text or two URLs. Confirm a clear validation message and a preserved draft.
+- Submit a nonexistent file path. Confirm a useful failure and **Retry capture** restoring the original input.
+- Cancel a slow capture. Confirm **Capture cancelled**, with no new successful capture or retry card.
+- Drag a synthetic file from Finder into Capture and the Omnibox. Test spaces and non-English filenames.
+- Use a synthetic Cookie file to check path selection, multiple-file rejection, saving and **Clear**. Never include real browser cookies in a report.
+- Check both themes, narrow and wide windows, keyboard navigation, copy feedback and plugin reload.
 
-For the full release conditions, use the [release checklist](release-checklist.md).
-Automated checks run with `npm run typecheck`, `npm run lint`, `npm test` and
-`npm run build`. Automated test source and explicitly synthetic fixtures are public;
-manual execution records and unreviewed screenshots stay outside this repository.
+[Fixture inputs](manual-test-fixtures/README.md) and the [synthetic benchmark vault](benchmark-vault/README.md) contain disposable examples. See the [installation guide](getting-started-mac.en.md) for missing-engine or Command Line Tools recovery. Optional model and API setup requires separate consent and installation.
+
+## Check source changes
+
+From a clean source checkout with Node.js installed:
+
+```sh
+npm ci
+npm run check
+```
+
+CI runs the same source checks and audits dependencies. Release packages explicitly include the three standard plugin files; candidate packages add a public testing guide, build identity and checksums. A manually requested main candidate also provides a [signed checksum manifest](first-install-beta.md#verify-a-signed-main-candidate) in the separate provenance artifact from the same run. Raw screenshots and individual acceptance records must not be committed, attached to public PRs or copied into these packages.

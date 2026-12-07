@@ -10,15 +10,14 @@ there is no separate DeepSeek installation. Home 0.2.3 remains an unpublished
 plugin candidate. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 
-> **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
+Use the final candidate for each applicable desktop gate. PR artifacts expire
+after 14 days and are not Release assets. Keep detailed acceptance results,
+device information, screenshots and account records in private release records;
+use synthetic data for public documentation and listing images.
 
-Use the final candidate for hands-on checks and keep detailed results, device
-information and raw screenshots in private storage. PR artifacts expire after
-14 days and are not release assets. OMD b6 includes the DeepSeek disclosure fix
-while retaining review/expiry, credential, provider opt-in and per-question
-consent checks.
-iPhone direct capture and experimental answer-verification
-prototypes are outside this release.
+OMD b6 includes the DeepSeek disclosure fix while retaining review/expiry,
+credential, provider opt-in and per-question consent checks. iPhone direct capture
+and experimental answer-verification prototypes are outside this release.
 
 ## Source and contract
 
@@ -66,7 +65,7 @@ prototypes are outside this release.
 - [ ] Credential hydration settles without an automatic request/render loop, including missing-key and failed-check states; provider switches and aborted older work cannot overwrite a newer provider's state or task.
 - [ ] Hosted consent shows the exact selected bounded evidence excerpts and binds approval to that question/provider/model/evidence; Cancel, Escape, provider changes, and unload while awaiting approval send nothing and cannot reuse stale consent.
 - [ ] Hosted developer credentials never appear in plugin settings, notes, copied release assets, logs, or error details.
-- Keep the shared b6 DeepSeek installation route and provenance instructions current. For changes affecting this path, use guide section 9A to check provider opt-in, key/model setup, **Check setup**, Cancel, a fresh approved preview and a cited answer. Missing, unverified or expired disclosures must still fail closed.
+- [ ] For a release changing DeepSeek behavior, recheck the shared b6 setup using guide section 9A: provider opt-in, key/model setup, **Check setup**, Cancel, a fresh approved preview and a cited answer. Missing, unverified or expired disclosures must still fail closed. Keep results in private release records.
 - [ ] AI setup actions are serialized across local and hosted providers; a late, cancelled, or provider-stale setup result cannot overwrite the current provider state.
 - [ ] Omnibox results obey latest-submission-wins across local answers, hosted consent, ordinary OMD search, capture, quick-note, and command submissions; obsolete work cannot restore a hidden result panel or leave a stale Needs attention error.
 - [ ] macOS Calendar lists only explicitly selected calendars; Google and Outlook are accessed only through accounts already added to Apple Calendar.
@@ -105,7 +104,7 @@ prototypes are outside this release.
 
 ## Release artifact
 
-- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and each external CLI version/path used for acceptance. DeepSeek requires the documented b6 installation containing the disclosure fix. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
+- [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and external CLI versions in private release records. Advertising DeepSeek requires the documented b6 installation containing the disclosure fix. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
 - [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.
@@ -119,6 +118,8 @@ prototypes are outside this release.
 ## External CLI installation and connection
 
 - [ ] Welcome and installation links use stable main or a matching published tag. For current main testing, download **omd-home-main-candidate** from a successful main push CI run; verify its `source_commit` and `tested_commit` equal that run's commit and check `SHA256SUMS`. Do not send users to closed PR #8's older package. Use **omd-home-pr-candidate** only for its explicitly identified PR, retaining the different tested merge identity where applicable.
+- [ ] Both Cookie guides are present on main, and Capture **Site access** and Settings **Social capture access** open their English/Chinese main links without a historical commit pin.
+- [ ] Before distributing a signed main candidate, manually run CI on the final main commit. Verify both jobs pass, download **omd-home-main-candidate** and **omd-home-main-provenance** from that same run, and verify the signed `SHA256SUMS` against the repository, CI workflow, main ref and exact source commit before checking all five files. See [candidate provenance verification](first-install-beta.md#verify-a-signed-main-candidate). Keep original desktop acceptance evidence private and scoped to its tested build.
 - [ ] Every candidate/release guide matches the available version; For main CI candidates (`source_commit` equals `tested_commit`), Calendar helper/source builds check out that exact commit; released builds use their matching published tag. Verify links independently of the engine PR's merge status; the Homebrew and source/Python alternatives remain available. Capture and optional DeepSeek use the same b6 Homebrew or versioned Release wheel route, with `SHA256SUMS` and `build-info.json`; no expiring engine PR artifact or historical source pin is required.
 - [ ] Privacy notes disclose the transcript repair audio cache under the vault's configuration directory, best-effort close cleanup, possible crash/deletion-failure leftovers, sync/backup implications and safe manual removal without deleting notes or `data.json`.
 - [ ] A real installation or upgrade of OMD **0.3.0b6** passes the feature-appropriate `omd doctor` checks and reports protocol **1** from `capabilities --json`. Run version/capability checks against the exact executable resolved by Home, including after upgrade or an override change. Record the source revision/build revision; a version string alone does not identify the package.

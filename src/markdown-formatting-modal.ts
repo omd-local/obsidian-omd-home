@@ -1,8 +1,12 @@
-import { Modal, Setting, type App, type ButtonComponent } from "obsidian";
+import { ButtonComponent, Modal, Setting, type App } from "obsidian";
 import type { MarkdownFormattingMode } from "./markdown-formatting.ts";
 
 let formattingModalSequence = 0;
 type FormattingFailurePhase = "generate" | "apply";
+interface FormattingModelSetup {
+  model: string;
+  pullCommand: string | null;
+}
 
 export class MarkdownFormattingModal extends Modal {
   private resolved = false;
@@ -12,6 +16,7 @@ export class MarkdownFormattingModal extends Modal {
   private resolveDecision!: (apply: boolean) => void;
   private introEl?: HTMLElement;
   private statusEl?: HTMLElement;
+  private modelSetupSection?: HTMLElement;
   private previewSection?: HTMLElement;
   private previewCode?: HTMLElement;
   private closeButton?: ButtonComponent;
@@ -49,6 +54,11 @@ export class MarkdownFormattingModal extends Modal {
       text: transcriptCleanup ? "Cleaning transcript…" : "Improving formatting…",
       attr: { role: "status", "aria-live": "polite", "aria-atomic": "true" },
     });
+    this.modelSetupSection = this.contentEl.createEl("section", {
+      cls: "omd-formatting-recovery",
+      attr: { "aria-label": "Local model setup" },
+    });
+    this.setElementVisible(this.modelSetupSection, false);
     this.previewSection = this.contentEl.createEl("section", {
       cls: "omd-formatting-preview",
       attr: { role: "region", "aria-labelledby": this.previewHeadingId },
@@ -105,6 +115,7 @@ export class MarkdownFormattingModal extends Modal {
 
   showPreview(markdown: string): void {
     this.finishGeneration();
+    this.clearModelSetup();
     this.titleEl.setText("Review formatting");
     this.introEl?.setText("Review the suggested structure for the selected text. Metadata, images, links, and other protected source details stay unchanged.");
     if (this.statusEl) {
@@ -127,6 +138,7 @@ export class MarkdownFormattingModal extends Modal {
   }
 
   showConflict(message: string, onGenerateAgain: () => void): void {
+    this.clearModelSetup();
     this.generateAgain = onGenerateAgain;
     this.titleEl.setText("Note changed during review");
     this.introEl?.setText("Your newer edits were kept. Generate a fresh preview before applying formatting.");
@@ -143,6 +155,7 @@ export class MarkdownFormattingModal extends Modal {
     this.applyButton?.setDisabled(true);
     this.setButtonVisible(this.applyButton, false);
     if (this.generateAgainButton) {
+      this.generateAgainButton.setCta().setButtonText("Try again");
       this.setButtonVisible(this.generateAgainButton, true);
       this.generateAgainButton.setDisabled(false);
       this.generateAgainButton.buttonEl.focus();
@@ -154,10 +167,16 @@ export class MarkdownFormattingModal extends Modal {
     onGenerateAgain?: () => void,
     offerLocalModelSettings = false,
     phase: FormattingFailurePhase = "generate",
+    modelSetup?: FormattingModelSetup,
   ): void {
     this.finishGeneration();
+    this.clearModelSetup();
+    if (phase !== "generate") modelSetup = undefined;
+    offerLocalModelSettings ||= Boolean(modelSetup);
     this.generateAgain = onGenerateAgain;
     this.generateAgainButton?.setButtonText("Try again");
+    if (modelSetup) this.generateAgainButton?.removeCta();
+    else this.generateAgainButton?.setCta();
     this.titleEl.setText(phase === "apply" ? "Formatting couldn’t be applied" : "Formatting couldn’t be generated");
     this.introEl?.setText(phase === "apply" ? "Your note is unchanged." : "OMD kept the original note safe.");
     if (this.statusEl) {
@@ -167,22 +186,28 @@ export class MarkdownFormattingModal extends Modal {
       this.statusEl.addClass("is-error");
       this.statusEl.setAttr("role", "alert");
       this.statusEl.setAttr("aria-live", "assertive");
-      this.statusEl.setText(message);
+      this.statusEl.setText(modelSetup ? `The local model ${modelSetup.model} is not installed.` : message);
+      if (modelSetup) {
+        this.statusEl.removeClass("is-error");
+        this.statusEl.addClass("is-setup");
+      }
     }
+    const copyButton = modelSetup ? this.showModelSetup(modelSetup) : undefined;
     this.setElementVisible(this.previewSection, false);
     this.applyButton?.setDisabled(true);
     this.setButtonVisible(this.applyButton, false);
+    this.localModelButton?.setButtonText(modelSetup ? "Use another model" : "Change local model");
     this.setButtonVisible(this.localModelButton, offerLocalModelSettings);
     if (this.generateAgainButton) {
       this.setButtonVisible(this.generateAgainButton, Boolean(onGenerateAgain));
       this.generateAgainButton.setDisabled(!onGenerateAgain);
     }
     this.closeButton?.setButtonText("Close");
-    (onGenerateAgain
+    (copyButton ?? (onGenerateAgain
       ? this.generateAgainButton
       : offerLocalModelSettings
         ? this.localModelButton
-        : this.closeButton)?.buttonEl.focus();
+        : this.closeButton))?.buttonEl.focus();
   }
 
   showTranscriptReviewRequired(message: string, onReviewTranscript: () => void): void {
@@ -200,6 +225,7 @@ export class MarkdownFormattingModal extends Modal {
 
   showNoChanges(message: string): void {
     this.finishGeneration();
+    this.clearModelSetup();
     this.generateAgain = undefined;
     this.titleEl.setText("No formatting changes");
     this.introEl?.setText("Your note is unchanged.");
@@ -227,12 +253,69 @@ export class MarkdownFormattingModal extends Modal {
 
   onClose(): void {
     if (this.generating) this.onCancelGeneration();
+    this.clearModelSetup();
     this.contentEl.empty();
     this.finish(false);
     if (!this.closed) {
       this.closed = true;
       this.onClosed();
     }
+  }
+
+  private showModelSetup(setup: FormattingModelSetup): ButtonComponent | undefined {
+    const section = this.modelSetupSection;
+    if (!section) return;
+    this.setElementVisible(section, true);
+    const action = this.mode === "transcript-cleanup" ? "Clean transcript" : "Improve formatting";
+    if (!setup.pullCommand) {
+      section.createEl("p", {
+        text: `Open Settings → OMD Home → AI answers → Check setup. Follow the local model installation guidance there, then retry ${action} on this note.`,
+      });
+      return;
+    }
+
+    const install = section.createDiv();
+    install.createEl("h3", { text: "1. Install the local model" });
+    install.createEl("p", { text: "Paste this command into Terminal, run it, and wait for the download to finish." });
+    const command = setup.pullCommand;
+    const row = install.createDiv({ cls: "omd-setup-command" });
+    row.createEl("pre", { attr: { tabindex: "0", "aria-label": "Model installation command" } })
+      .createEl("code", { text: command, attr: { dir: "ltr" } });
+    const feedback = install.createEl("p", {
+      cls: "omd-setup-copy-status",
+      attr: { role: "status", "aria-live": "polite", "aria-atomic": "true" },
+    });
+    let copying = false;
+    const copy = new ButtonComponent(row).setButtonText("Copy install command").setCta();
+    copy.onClick(async () => {
+      if (copying || this.closed || !feedback.isConnected) return;
+      copying = true;
+      copy.setDisabled(true);
+      feedback.setText("");
+      try {
+        await navigator.clipboard.writeText(command);
+        if (this.closed || !feedback.isConnected) return;
+        feedback.setText("Command copied. Paste it into Terminal and run it.");
+      } catch {
+        if (this.closed || !feedback.isConnected) return;
+        feedback.setText("Copy failed. Select and copy the command above.");
+      } finally {
+        copying = false;
+        if (!this.closed && feedback.isConnected) copy.setDisabled(false);
+      }
+    });
+    const check = section.createDiv();
+    check.createEl("h3", { text: "2. Check setup and retry" });
+    check.createEl("p", {
+      text: `Open Settings → OMD Home → AI answers → Check setup. When the model is ready, run ${action} on this note again, or select Try again below.`,
+    });
+    return copy;
+  }
+
+  private clearModelSetup(): void {
+    this.modelSetupSection?.empty();
+    this.setElementVisible(this.modelSetupSection, false);
+    this.statusEl?.removeClass("is-setup");
   }
 
   private setButtonVisible(button: ButtonComponent | undefined, visible: boolean): void {

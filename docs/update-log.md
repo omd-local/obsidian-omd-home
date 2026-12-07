@@ -1,14 +1,14 @@
 # Product changes
 
-## Home 0.2.3 candidate
+## 0.2.3 candidate
 
-- Guide a first-time user from enabling Home to installing the separate OMD engine and completing Capture.
-- Explain missing local models with validated commands to copy and run in Terminal.
-- Improve Capture validation, cancellation, retry, and review-first workflows.
-- Pair Capture and optional DeepSeek with the shared OMD CLI 0.3.0b6 backend.
-- Keep audio-cache, hosted-provider, licensing and installation disclosures available in the user guides.
+- Start with Capture and open the current setup guide without replacing an edited welcome note.
+- Use the separately installed OMD 0.3.0b6 engine for Capture and optional DeepSeek answers.
+- Keep Capture drafts when validation fails; show clear cancellation, retry and recovery actions.
+- Copy the complete local-model installation command from the formatting recovery dialog.
+- Improve file and Cookie-path drag and drop, narrow layouts, keyboard use and Home reload.
+- Align English and Chinese setup links and disclose transcript audio caching.
+- Keep both Cookie setup guides on main so help links survive historical commit cleanup.
+- Offer manually requested main candidates with matching checksums, build identity and signed provenance.
 
-Candidate packages are available from successful GitHub Actions runs. The published
-plugin remains 0.2.2 until the matching Release is published. See the
-[installation guide](getting-started-mac.en.md), [candidate guide](first-install-beta.md)
-and [release checklist](release-checklist.md).
+This candidate is not a Marketplace release. See the [release checklist](release-checklist.md), [installation guide](getting-started-mac.en.md), and [testing guide](testing.md).
