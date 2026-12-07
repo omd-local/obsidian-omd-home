@@ -2,9 +2,10 @@
 
 Prepared **2026-12-03** for Home **0.2.3**. This document prepares the listing and
 the handoff; it is not evidence of directory approval or a published Release.
-The directory currently shows **Sign in**, so no signed-in entry or official
-preview-scan result was available in this session. The account actions below
-remain open. DeepSeek's [owner-confirmed acceptance](deepseek-acceptance.md) is
+The 2026-12-03 directory check reached **Sign in**; no signed-in entry or official
+preview-scan result has been recorded here. This historical observation does not
+assert the owner's current account state. The account actions below remain open
+until their actual results are recorded. DeepSeek's [owner-confirmed acceptance](deepseek-acceptance.md) is
 separate from directory approval and the engine's distribution checks.
 
 **2026-12-05 distribution update:** the shared OMD **0.3.0b6** backend is
@@ -14,6 +15,17 @@ Its [source revision and asset checksums](first-install-beta.md#engine-release-p
 are recorded separately. Home **0.2.3** remains a plugin candidate; the public
 plugin is still **0.2.2**. Engine publication does not complete the official
 preview scan or the native Obsidian acceptance gates.
+
+**2026-12-07 readiness update:** the owner confirmed the outstanding second-laptop
+guide/fresh-vault, Finder/Cookie controls, layout/keyboard/restart and help-link
+cases; complete cancellation was already confirmed. Missing-engine/CLT repair
+remains **NOT RUN** in that already-working environment. The [update log](update-log.md)
+records the exact package/environment and remaining coverage limits. Both fresh
+npm audits reported **0 vulnerabilities**. PR #11 is still open and Home 0.2.3
+has no public plugin Release at this check. Start **Review branch → Run preview scan**
+against the final candidate when the account is ready; then complete merge,
+release-asset verification, the listing/screenshots and official review. These
+steps distinguish submission preparation from an installable directory listing.
 
 ## Listing copy ready to paste
 

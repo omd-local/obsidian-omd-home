@@ -2,6 +2,26 @@
 
 按日期追加已完成的更新、证据和仍待执行的验收。代码合并、引擎发布、插件发布与原生界面验收分别记录。
 
+## 2026-12-07 — 用户界面验收补齐与 Marketplace 发布状态
+
+发布负责人在本聊天中确认以下项目通过，并在补充询问中明确确认第 6、9、10 组也全部通过。沿用上一节已记录的另一台 M1 Mac、Obsidian 1.15.1、Home 0.2.3 下载包及 b6 环境身份；本轮未更改插件运行代码，不要求因文档更新重跑这些项目。
+
+| 用户验收组 | 当前结果 |
+| --- | --- |
+| 第 6 组：当前 setup guide、全新 vault 欢迎页 | **PASS — 用户原生实测**；关闭先前找不到 Check OMD connection 的待确认项 |
+| 第 7 组：Finder 文件拖入 Capture 和 Omnibox | **PASS — 用户原生实测** |
+| 第 8 组：两处 Cookie 文件拖拽、保存、双文件拒绝与 Clear | **PASS — 用户原生实测** |
+| 第 9 组：明暗主题、宽窄窗口、键盘操作与重启 | **PASS — 用户原生实测** |
+| 第 10 组：两处中英文 Cookie 帮助链接 | **PASS — 用户原生实测**；包含实际系统浏览器打开 |
+| 第 11 组：缺引擎／Command Line Tools 异常的安装引导 | **NOT RUN — 用户当前为已安装且正常的环境**；不要求卸载 OMD 或破坏开发工具，也不写成真实首次安装通过 |
+
+- 前轮完整 Cancel、欢迎笔记保留、Review、非法输入、真实失败和 Retry 的 PASS 继续有效。Cookie 控件与帮助链接通过不等于已完成真实抖音／小红书账号采集；Intel、最低支持 Obsidian 1.11.4、Windows/Linux 及未报告的可选功能仍保留原有未覆盖范围。
+- 2026-12-07 对候选 `2dee8f1e997d169f4a890c8743c2a8404d32b7be` 进行实时 registry 审计：完整 `npm audit --json` 与生产依赖 `npm audit --omit=dev --json` 均为 **0 项漏洞**，无审计请求错误；不是沿用前一天的审计结果。
+- 本轮 `npm run check` 的 typecheck、lint、production build 均通过，**1112 tests passed／0 failed／1 条既有环境 skip**；三个插件资产的 SHA-256 与用户现有 `d2a0c0c` 测试包相同。正式 Release 生成后仍需校验实际下载的三个文件并做一次干净 vault 启用／网页 Capture 冒烟，不要求重跑整套已通过界面用例。
+- GitHub 核对时 [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11) 仍为 open／未合并，候选 CI [47640282206](https://github.com/omd-local/obsidian-omd-home/actions/runs/47640282206) 已成功；main 为 `b3b6f1ceca4a51fc345519a825414aa4580e1d68`，公开插件 Release 仍为 **0.2.2**，尚无公开 **0.2.3** 插件资产。
+- 当前可进入官方 **Review branch → Run preview scan** 与发布准备；正式目录安装仍需最终提交合并、版本一致的 `0.2.3` GitHub Release、三个资产的下载／校验／干净 vault 冒烟，以及官方审核无安装阻塞错误。目录文案已准备，最终列表截图、账户绑定、政策承诺和实际扫描结果仍须按[提审步骤](community-directory-submission.md)完成。
+- 本轮仅同步验收记录与发布状态，没有合并 PR、创建标签、发布 GitHub Release 或提交／发布目录条目；不将记录中没有的官方扫描或审批写成通过。
+
 ## 2026-12-06 — 另一台 Mac 完整取消通过与安装说明校正
 
 - 发布负责人在本聊天中明确确认：**完整 Cancel 验收通过**。按所给完整用例记为 **PASS — 用户原生实测**：显示 **Capture cancelled**、终态 `cancelled`、没有本次新增的 Inbox 笔记，也没有新增的 Needs attention 失败卡／Retry。此前仅有取消截图的 **PARTIAL** 状态由这次确认关闭；其他未反馈项目不随之判通过。

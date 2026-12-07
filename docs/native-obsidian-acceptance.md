@@ -16,15 +16,17 @@
 
 **2026-12-06 后续反馈：** 用户已确认完整 Cancel 验收通过；下载包五项校验、另一台 Mac 的环境，以及 Terminal 中的 b6 版本／协议／修订也已补录到日志。下表保留操作标准，已通过项目无需因文档更新重复测试。
 
-| 补测项 | 操作与通过标准 |
-| --- | --- |
-| 包与环境身份 | 保存 `build-info.json`、五项校验结果、Mac 芯片／macOS／Obsidian 版本，以及实际引擎路径、b6 版本／修订；已安装引擎时不必卸载 |
-| 完整取消 | 慢网页仍显示 **Cancel** 时取消；通知和 Recent activity 均显示 **Capture cancelled**，终态为 `cancelled`，Inbox 无新笔记，Needs attention 无新失败卡／Retry。写入阶段不可取消时不要求显示 Cancel |
-| 最新引导与链接 | 保留旧笔记编辑，分别用命令 **OMD Home: Open setup guide** 和设置中的 **Open setup guide** 打开当前引导；原笔记不变。新 vault 欢迎标题只显示一次；实际点击设置、安装链接并能返回 Obsidian 完成一次网页 Capture |
-| 安装引导 | 未装引擎或工具检查失败时，检查修复／下载入口、完整复制命令和返回后的连接检查；已有正常引擎可记 NOT RUN，无需制造系统故障 |
-| 两类原生拖拽 | 按第 9 节测试 Finder 文件到 Capture／Omnibox，以及无凭据测试文件到两处 Cookie 字段；检查中文／空格路径、双文件拒绝、保存和 Clear |
-| 最新界面与重载 | 明／暗、宽／窄窗口中检查长命令、复制反馈、Tab 焦点、本地时间和搜索；旧 vault 升级、停用／启用及重启后无遗留占位或意外重复 Home 标签 |
-| Cookie 帮助入口 | 在 Settings 的 **Social capture access** 与 Capture 的 **Site access** 实际打开中英文指南，确认系统浏览器能正确接收链接。虚拟文件的路径测试不等于真实账号采集通过 |
+**2026-12-07 后续反馈：** 用户确认最新引导／全新欢迎、Finder 和 Cookie 拖拽、Cookie 保存／双文件拒绝／Clear、明暗／宽窄／键盘／重启及四个 Cookie 帮助外链均通过。缺引擎／工具异常安装引导在当前正常环境记 **NOT RUN**。以下为本轮已报告的状态，不代表所有平台或可选功能通过；完整记录见[更新日志](update-log.md)。
+
+| 验收项 | 最新用户结果 | 操作与通过标准 |
+| --- | --- | --- |
+| 包与环境身份 | 下载包、设备和 Terminal 身份已记录 | 保存 `build-info.json`、五项校验结果、Mac 芯片／macOS／Obsidian 版本，以及实际引擎路径、b6 版本／修订；已安装引擎时不必卸载 |
+| 完整取消 | **PASS** | 慢网页仍显示 **Cancel** 时取消；通知和 Recent activity 均显示 **Capture cancelled**，终态为 `cancelled`，Inbox 无新笔记，Needs attention 无新失败卡／Retry。写入阶段不可取消时不要求显示 Cancel |
+| 最新引导与链接 | **PASS** | 保留旧笔记编辑，分别用命令 **OMD Home: Open setup guide** 和设置中的 **Open setup guide** 打开当前引导；原笔记不变。新 vault 欢迎标题只显示一次；实际点击设置、安装链接并能返回 Obsidian 完成一次网页 Capture |
+| 安装引导 | **NOT RUN** | 未装引擎或工具检查失败时，检查修复／下载入口、完整复制命令和返回后的连接检查；已有正常引擎可记 NOT RUN，无需制造系统故障 |
+| 两类原生拖拽 | **PASS** | 按第 9 节测试 Finder 文件到 Capture／Omnibox，以及无凭据测试文件到两处 Cookie 字段；检查中文／空格路径、双文件拒绝、保存和 Clear |
+| 最新界面与重载 | **PASS** | 明／暗、宽／窄窗口中检查长命令、复制反馈、Tab 焦点、本地时间和搜索；旧 vault 升级、停用／启用及重启后无遗留占位或意外重复 Home 标签 |
+| Cookie 帮助入口 | **PASS** | 在 Settings 的 **Social capture access** 与 Capture 的 **Site access** 实际打开中英文指南，确认系统浏览器能正确接收链接。虚拟文件的路径测试不等于真实账号采集通过 |
 
 本地模型的实际安装后恢复、真实 Cookie 导出及对应平台采集、音频／Calendar 按本次发布范围选测；DeepSeek 既有真实账号验收不要求重复付费请求。没有 Intel 或最低支持版本环境时保留 NOT RUN，不以另一台较新 Mac 的结果替代。
 

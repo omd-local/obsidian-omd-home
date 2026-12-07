@@ -12,6 +12,10 @@ plugin candidate. The complete beginner installation route is available in
 
 > **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
 
+> **Acceptance update (2026-12-07):** the owner confirmed the remaining current-guide/fresh-vault, Finder/Cookie drag-and-drop, Cookie save/multiple-file rejection/Clear, theme/window/keyboard/restart and four help-link cases on the second M1 Mac. Complete cancellation had already passed. Missing-engine/CLT-repair native acceptance is **NOT RUN** in this working environment; do not uninstall working tools to manufacture it. Full and production-only npm audits were refreshed and both reported **0 vulnerabilities**. See the [scoped owner record](update-log.md) and [native status table](native-obsidian-acceptance.md).
+>
+> **Publication remains pending:** PR #11 is not merged and the public plugin Release is still 0.2.2 at this check. Official preview can begin against the candidate SHA before a Release; installation from the directory still requires the final matching public Release and resolution of official review errors. Final asset-download/clean-vault checks and listing/account actions remain open. Unchecked broad or platform-specific gates below are not retroactively satisfied by these scoped UI results.
+
 Historical manual records remain historical; they do not assert that every
 native UI gate below was repeated for this candidate. Leave a manual gate unchecked
 until the final candidate is tested, recording commit/run, chip, macOS and Obsidian
