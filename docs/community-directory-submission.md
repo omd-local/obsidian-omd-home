@@ -133,7 +133,7 @@ the actual feedback before claiming directory availability. The directory's
 The source manifest and matching tag/assets must agree. See the
 [official submission walkthrough](https://docs.obsidian.md/Plugins/Releasing/Submit%20your%20plugin).
 
-## Account-bound handoff and evidence
+## Submission records
 
 Still required from a signed-in owner: connect GitHub, choose/claim the owner,
 accept the policies and maintenance commitment, submit/manage the entry, run the
@@ -142,7 +142,9 @@ verified GitHub Release and directory listing. No official scan result or public
 availability is claimed here. Subsequent releases update the existing entry;
 do not create a fresh submission for each version.
 
-Record these values in the release review before publishing:
+Keep detailed acceptance records and raw screenshots in private storage. Public
+listing images must use synthetic content and receive an explicit review before
+upload. Record these values in the private release review before publishing:
 
 | Evidence | Status to record |
 | --- | --- |
