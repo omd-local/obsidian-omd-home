@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-07",
+  "timezone": "Pacific/Auckland",
+  "status": "PASS",
+  "source_base": "b488fb73b8a862ad0b6ddf2e5d40fb1b8764b38c",
+  "scope": "The containing commit adds this structured model-install recovery. Historical owner acceptance keeps its original artifact scope.",
+  "plugin_version": "0.2.3",
+  "obsidian_version": "1.15.1",
+  "engine_version": "0.3.0b6",
+  "engine_revision": "36a489057aff4c99dcc919178014aaa7879f29f3",
+  "protocol_version": 1,
+  "local_ollama_transport": 1,
+  "fixture": "Read-only loopback empty-model catalog, cloud disabled, no model download or inference",
+  "requests_get_only": true,
+  "scenes": [
+    {
+      "theme": "dark",
+      "width": 1100,
+      "height": 850,
+      "horizontal_overflow": 0,
+      "screenshot": "formatting-after-dark-1100.png"
+    },
+    {
+      "theme": "dark",
+      "width": 360,
+      "height": 850,
+      "horizontal_overflow": 0,
+      "screenshot": "formatting-after-dark-360.png"
+    },
+    {
+      "theme": "light",
+      "width": 1100,
+      "height": 850,
+      "horizontal_overflow": 0,
+      "screenshot": "formatting-after-light-1100.png"
+    },
+    {
+      "theme": "light",
+      "width": 360,
+      "height": 850,
+      "horizontal_overflow": 0,
+      "screenshot": "formatting-after-light-360.png"
+    }
+  ],
+  "short_viewport": {
+    "width": 360,
+    "height": 600,
+    "footer_reachable": true,
+    "horizontal_overflow": 0,
+    "footer_position": "static",
+    "footer_after_second_step_px": 16,
+    "second_step_fully_visible_after_scroll": true,
+    "overlap_fixed": true,
+    "screenshots": [
+      "formatting-after-short-top.png",
+      "formatting-after-short-bottom.png"
+    ]
+  },
+  "clipboard_exact": true,
+  "clipboard_failure": "Injected writeText rejection; exact manual selection and failure feedback passed",
+  "manual_selection_exact": true,
+  "keyboard": [
+    "Copy install command",
+    "Close",
+    "Use another model",
+    "Try again"
+  ],
+  "continuous_tab_after_copy": "Close",
+  "retry_reran_local_gate": true,
+  "local_model_settings_navigation": true,
+  "generic_error_copy_hidden": true,
+  "apply_hidden_on_failure": true,
+  "note_unchanged": true,
+  "note_sha256": "f1e325cb5c515775d4b2792222975855ab9408521447b098515464af0658a1e3",
+  "automated": {
+    "regressions": 17,
+    "before": {
+      "fail": 15,
+      "pass": 2
+    },
+    "after": {
+      "fail": 0,
+      "pass": 17
+    },
+    "full_check": {
+      "pass": 1129,
+      "fail": 0,
+      "existing_skip": 1,
+      "typecheck": "PASS",
+      "lint": "PASS",
+      "build": "PASS"
+    },
+    "independent_formatting_suite": {
+      "pass": 40,
+      "fail": 0
+    }
+  },
+  "review": {
+    "code": "No actionable findings; scoped static-footer follow-up also cleared",
+    "visual": {
+      "score": 96,
+      "threshold": 90,
+      "verdict": "pass",
+      "category_match": true,
+      "differences": [],
+      "suggestions": [],
+      "reasoning": "The footer overlap is resolved. Short-window instructions, feedback and actions remain readable; both themes and widths retain native setup guide consistency."
+    }
+  },
+  "assets_sha256": {
+    "main.js": "e6dc82ed1b9e5e57bfb223f1c21935cbdd88510161bd4f7d9c56386d5297d056",
+    "styles.css": "76ad037932ee0048deded5c5966b37319a97c13e580d1a58fd335b6a0840f6c1",
+    "manifest.json": "f61de1b2622aebc7d4b16cb64419f72dcda5c44db8f0418c99f7965e0e77cfb8"
+  },
+  "source_files_sha256": {
+    "src/main.ts": "992e0f40146354d7cb2feb6fc39454358f46fcbfd46f8df9589ac30a6f1d80a8",
+    "src/markdown-formatting-modal.ts": "5c3f362f1f4d7da4a008ba8ffab6d33c81f708d671ed9a08de70ae6c1b0d4f28",
+    "src/styles.css": "f1b831bc8ed314abee3c58f6acda0c5bfe262042dd5e376a67a86d08590734c0",
+    "src/local-ai-readiness.ts": "f4b686f18d2627873a944d27522f42a409d4445c9e2ba7a110c7e12c2c7ddd23",
+    "tests/markdown-formatting-recovery.test.ts": "c2cb14bfa68684a5b5bf4f8ae46dbe9fea19bd8baca6a0cd61dff6fea5bb0515"
+  },
+  "not_tested": [
+    "Actual model download and installed-model generation",
+    "This new runtime screen on the owner\u2019s second laptop",
+    "Windows native UI",
+    "Marketplace submission/review"
+  ]
+}

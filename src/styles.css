@@ -2112,11 +2112,11 @@
 .omd-setup-diagnostics { margin-top: 12px; }
 .omd-setup-diagnostics[open] { padding-top: 8px; }
 .omd-setup-step { padding: 16px; border: 1px solid var(--omd-line); border-radius: var(--radius-s, 6px); }
-.omd-setup-step h3 { margin: 0 0 8px; font-size: var(--omd-font-body); font-weight: 600; }
-.omd-setup-content p { margin: 0 0 12px; line-height: 1.5; }
+.omd-setup-step h3, .omd-formatting-recovery h3 { margin: 0 0 8px; font-size: var(--omd-font-body); font-weight: 600; line-height: 1.4; }
+.omd-setup-content p, .omd-formatting-recovery p { margin: 0 0 12px; line-height: 1.5; }
 .omd-setup-content .omd-setup-detected { margin: 0; color: var(--omd-muted); font-size: var(--omd-font-ui); }
-.omd-setup-content pre { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-s, 6px); background: var(--code-background); white-space: pre-wrap; overflow-wrap: anywhere; }
-.omd-setup-content code { color: var(--omd-ink); font: var(--omd-font-ui)/1.5 var(--font-monospace); }
+.omd-setup-content pre, .omd-formatting-recovery pre { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-s, 6px); background: var(--code-background); white-space: pre-wrap; overflow-wrap: anywhere; }
+.omd-setup-content code, .omd-formatting-recovery code { color: var(--omd-ink); font: var(--omd-font-ui)/1.5 var(--font-monospace); }
 .omd-setup-step > :last-child { margin-bottom: 0; }
 .omd-setup-command { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: 8px; }
 .omd-setup-command pre { min-width: 0; margin: 0; user-select: text; }
@@ -2151,6 +2151,7 @@
   container: omd-formatting-dialog / inline-size;
 }
 .omd-formatting-modal .modal-content { min-width: 0; }
+.omd-formatting-modal .omd-modal-actions { position: static; }
 .omd-formatting-status {
   margin: 0 0 14px;
   padding: 9px 10px;
@@ -2178,6 +2179,9 @@
   border-left-color: var(--text-muted);
   color: var(--omd-ink);
 }
+.omd-formatting-status.is-setup { padding: 0; border: 0; background: transparent; color: var(--omd-ink); }
+.omd-formatting-recovery { display: grid; gap: 16px; min-width: 0; margin-bottom: 16px; }
+.omd-formatting-recovery > div > :last-child { margin-bottom: 0; }
 .omd-formatting-preview { min-width: 0; }
 .omd-formatting-preview h3 {
   margin: 0 0 8px;
@@ -2552,6 +2556,8 @@
   font-size: var(--omd-repair-font-body);
 }
 @container omd-formatting-dialog (max-width: 420px) {
+  .omd-formatting-modal .omd-setup-command { display: block; }
+  .omd-formatting-modal .omd-setup-command button { width: 100%; margin-top: 8px; }
   .omd-formatting-modal .omd-modal-actions .setting-item-control {
     flex-direction: column;
     align-items: stretch;

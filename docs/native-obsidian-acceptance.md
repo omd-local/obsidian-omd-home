@@ -10,6 +10,8 @@
 
 **候选来源：** 本轮更新已推送 [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11)。合并前使用该 PR 最新成功 CI 的 **omd-home-pr-candidate**；合并后使用包含这些更新的 main 成功 push CI 的 **omd-home-main-candidate**。旧 PR #10／旧 main 包及先前本地 ZIP 不包含全部后续修复。按第 2 节记录实际包身份，不凭 `0.2.3` 判断是否最新。
 
+**2026-12-07 格式整理恢复页更新：** 这是运行代码修改，需要更新包后重新加载插件。独立 Obsidian 1.15.1／b6 的明暗、宽窄、复制、键盘与恢复检查已通过，见[截图和记录](verification/2026-12-07/formatting-recovery-review.md)；不把这次结果归到用户先前下载的包。另一台电脑可在已有的缺模型场景中打开 **Improve formatting**，确认独立命令区及 **Copy install command**，复制到文本编辑器核对完整内容，再检查 **Use another model** 和 **Try again**。已有模型时不必删除模型来制造错误。实际下载／生成仍按可用环境另记结果，其他已通过项目不要求整套重跑。
+
 ### 已有用户反馈后，另一台电脑优先补测
 
 用户已确认欢迎笔记不重开且编辑保留、重开 Home 后设置与笔记保留、Review 入口、非法输入、多链接、真实失败和 Retry 草稿恢复通过，见[更新日志](update-log.md)。保留这些结果；更新包后先做一次普通网页 Capture 冒烟，再检查下面的缺口。

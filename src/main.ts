@@ -168,6 +168,7 @@ import {
   normalizeLocalOllamaHost,
   providerMode,
   resolveEmbeddingModelRevision,
+  textModelInstallGuidance,
 } from "./local-ai-readiness";
 import { OllamaLocalClient } from "./ollama-local-client";
 import { canOpenOllamaDesktopApp, openOllamaDesktopApp } from "./ollama-app";
@@ -2207,6 +2208,7 @@ export default class OmdHomePlugin extends Plugin {
     let decision: Promise<boolean> | null = null;
     let preview = "";
     let previewReady = false;
+    let formattingSnapshot: LocalAiSnapshot | undefined;
 
     try {
       this.markdownFormattingModals.add(modal);
@@ -2217,6 +2219,7 @@ export default class OmdHomePlugin extends Plugin {
       await this.omdCapabilityService.requireLocalOllamaTransport(executable, controller.signal);
       controller.signal.throwIfAborted();
       const snapshot = createWorkflowSnapshot("capture", this.settings, true);
+      formattingSnapshot = snapshot;
       const formatted = await this.runLocalAiGated(
         snapshot,
         () => createWorkflowSnapshot("capture", this.settings, true),
@@ -2271,10 +2274,25 @@ export default class OmdHomePlugin extends Plugin {
             this.openTranscriptRepairModal(file, baseline, transcriptRepairIssue);
           });
         } else {
+          const modelSetup = formattingSnapshot && error instanceof LocalAiError
+            && (error.code === "no_models_installed" || error.code === "selected_model_missing")
+            ? textModelInstallGuidance({
+              model: formattingSnapshot.model,
+              host: formattingSnapshot.host,
+              windows: process.platform === "win32",
+              cli: this.ollamaCli,
+              models: [],
+              catalogChecked: true,
+              connectionCode: error.code,
+              code: error.code,
+            }) ?? undefined
+            : undefined;
           modal.showFailure(
             detail,
             detail === FORMATTING_TRANSCRIPT_QUALITY_MESSAGE ? undefined : generateAgain,
             detail === MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE,
+            "generate",
+            modelSetup,
           );
         }
         if (detail !== FORMATTING_TRANSCRIPT_QUALITY_MESSAGE) {
