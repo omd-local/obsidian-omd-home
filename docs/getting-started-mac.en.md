@@ -143,8 +143,11 @@ the Python core wheel does not install those dependencies or require a native ap
 
 ### 4A. Install the CLI outside Obsidian
 
-In Home, select **Needs attention → Download OMD engine**. The window checks
-Homebrew, the actual CLT compiler and SDK, and whether Homebrew can use them.
+In Home, select **Needs attention → Download OMD engine**. The window first checks
+your existing OMD engine. If it connects, select **Capture URL or file**; no
+Homebrew or developer-tool setup is needed to use that working engine.
+Otherwise, the current Homebrew source-install route checks Homebrew, the actual
+CLT compiler and SDK, and whether Homebrew can use them. The full Xcode app is not required.
 If a problem appears, follow the numbered repair steps at the top. Use **Copy repair command**
 when offered, run it in Terminal, wait for installation to finish, then select **Check tools again**.
 An installation receipt or an `install requested` message alone does not confirm completion.
@@ -153,6 +156,11 @@ and Next steps, then return and select **Check Homebrew**. After the tool check 
 select **Copy install command** and run it in Terminal. After it succeeds,
 return to the window and select **Check OMD connection**; **OMD ready** enables
 **Capture URL or file**. The plugin does not run the install command.
+
+If the tool check is uncertain or times out, **Check tools again** is the main
+action. You can also use the explicitly labelled manual installation command;
+this does not mean the tools or installation have been verified. If Terminal
+refuses to install, expand **Technical details → Copy diagnostics** for the cause.
 
 For a new installation, prepare Homebrew using its [official instructions](https://brew.sh/), then run in Terminal:
 
@@ -255,6 +263,13 @@ CLT works and the selected developer directory is unusable or Xcode reports an e
 The plugin checks tools and copies commands; it does not install tools, accept licenses or change
 system paths. If still blocked, open **Technical details → Copy diagnostics**, review the content
 before reporting it, and continue testing features that do not need OMD.
+
+An Xcode license error is not a reason to reinstall CLT or a default requirement
+to run `sudo xcodebuild -license accept`. When working CLT is available, use the
+specific tool-selection guidance if offered. That command changes the Mac's
+active developer-tool selection; copying it does not execute it. If CLT is already
+selected, retry the check or use the labelled manual route and retain any real
+installation error. Installing CLT itself has a separate agreement in Apple's installer.
 
 ## 5. Check recognition and first-capture options
 

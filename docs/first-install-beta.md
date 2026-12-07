@@ -94,11 +94,13 @@ GitHub account; see [GitHub's instructions](https://docs.github.com/en/actions/h
   Ollama command, a copy action and a fresh **Check setup** path. Copying does not
   install, select or change the provider/model.
 - Missing OMD in **Needs attention** offers **Download OMD engine**. Its window
-  checks Homebrew, the actual CLT compiler/SDK and Homebrew's focused tool checks.
+  checks the existing engine first; a working engine goes directly to Capture
+  without Homebrew or developer-tool probes. Only the current Homebrew source-install
+  route checks Homebrew, the actual CLT compiler/SDK and focused tool checks.
   Missing, incomplete or outdated tools and developer-directory errors get numbered
   repair instructions, official Apple links and **Check tools again**. Commands are
   copied for the user to run in Terminal. The window links to Homebrew when needed and
-  offers **Copy install command → Terminal → Check again**. A successful OMD
+  offers **Copy install command → Terminal → Check OMD connection**. A successful OMD
   check enables **Capture URL or file**. Automatic Homebrew commands are read-only
   checks; the plugin never runs `brew install`, `pip install`, an installer or a
   privilege prompt.
@@ -124,9 +126,10 @@ Login are not needed.
    Search and Capture appear first; **Needs attention** is below them and to the
    left of **OMD Inbox** in wider panes, stacking before Inbox in narrow panes.
    Existing attention-first defaults migrate while hidden choices and custom layouts
-   remain intact. **Download OMD engine** opens Homebrew
-   and CLT detection, the official Homebrew installer link when missing, a copyable
-   OMD install command, and **Check again**. Copying must not start installation.
+   remain intact. **Download OMD engine** checks the engine before opening Homebrew
+   and CLT detection. A working engine skips those probes. Otherwise it offers the
+   official Homebrew installer link when missing, a copyable OMD install command,
+   and **Check OMD connection**. Copying must not start installation.
 2. Install/upgrade/connect OMD **0.3.0b6** outside Obsidian. Record `omd --version`,
    `omd doctor` and `omd capabilities --json` using the exact executable resolved
    by Home. Under **Capture and processing**, choose **Check again**.
@@ -134,11 +137,19 @@ Login are not needed.
    check the matching repair steps in **Download OMD engine**, then run **Check tools again**.
    Verify that a receipt without a compiler is treated as incomplete, the working-CLT/Xcode-error
    case offers the CLT selection command, and an optional newer CLT release does not block a
-   usable installation. Unknown checks must allow a retry without claiming success. Close the
+   usable installation. Do not require full Xcode or license acceptance for a
+   working engine. A removed selected developer directory must get a targeted
+   recovery action. Unknown checks prioritize retry, offer a clearly labelled
+   manual installation alternative, and never claim success. License errors must
+   not recommend generic CLT reinstallation. Close the
    window during a check and confirm no late update appears. Record focused diagnostics from
    **Technical details**, reviewing them before sharing. Treat installation as
    incomplete; `install requested` or downloaded bottles are not a success result.
    Plugin-only testing can continue while this external prerequisite is unresolved.
+   Verify that copied diagnostics retain the relevant command, exit status or
+   timeout and redacted failure reason. In Home's **System**, **OMD engine** reports
+   connection status independently of **Task** activity; an idle task must not be
+   labelled as an OMD engine ready state.
 4. Once OMD reports ready, capture a small HTML/PDF and a simple public URL with
    AI options off. Open each generated note and check its content/source.
    Test the reported Reddit URL with both AI options off:

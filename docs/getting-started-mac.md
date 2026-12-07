@@ -140,14 +140,20 @@ Homebrew 及其 Python／转换依赖可能需要 Command Line Tools；Python �
 
 ### 4A. 在 Obsidian 外安装 CLI
 
-在 Home 点 **Needs attention → Download OMD engine**。窗口自动检查 Homebrew、CLT 的实际编译器与 SDK，
-以及 Homebrew 能否使用这些工具。有问题时，先按最上方的编号步骤修复；需要命令时点
+在 Home 点 **Needs attention → Download OMD engine**。窗口先检查已有 OMD 引擎；连接成功后直接点
+**Capture URL or file**，使用该引擎不需要额外安装 Homebrew 或开发工具。
+确实需要安装时，当前 Homebrew 源码安装路线才检查 Homebrew、CLT 的实际编译器与 SDK，
+以及 Homebrew 能否使用这些工具；无需完整 Xcode。确认有必要条件缺失时，按最上方的编号步骤修复；需要命令时点
 **Copy repair command**，在 Terminal 粘贴执行。等系统安装窗口显示完成，再回这里点
 **Check tools again**。仅有安装记录或 `install requested` 提示不算完成。
 没有 Homebrew 时点 **Open Homebrew website**，完成官方安装和 Next steps，再点 **Check Homebrew**。
 工具检查通过后，点 **Copy install command**，到 Terminal 粘贴运行。
-安装成功后回窗口点 **Check again**；显示 **OMD ready** 后，按钮会变为
+安装成功后回窗口点 **Check OMD connection**；显示 **OMD ready** 后，按钮会变为
 **Capture URL or file**。插件不会替你执行安装命令。
+
+检查超时或结果不确定时，优先点 **Check tools again**；也可以使用明确标为“未验证”的手动安装命令。
+这不表示工具已检查通过或引擎已安装成功。Terminal 仍拒绝安装时，展开
+**Technical details → Copy diagnostics**，保留真实失败原因用于排查。
 
 首次安装时，先按 [Homebrew 官方说明](https://brew.sh/)准备 Homebrew，再在 Terminal 运行：
 
@@ -237,6 +243,11 @@ pkgutil --pkg-info=com.apple.pkg.CLTools_Executables
 只有检测到 CLT 可运行而选中的 Xcode 报错时，窗口才提供切换到 CLT 的命令。
 插件只检测、解释和复制命令，不代为安装、接受许可证或修改系统工具路径。仍失败时可展开
 **Technical details → Copy diagnostics**，检查内容后用于反馈；也可先测试不依赖 OMD 的功能。
+
+Xcode 许可证错误不应统一导向重装 CLT，也不应默认要求执行 `sudo xcodebuild -license accept`。
+已有可用 CLT 时，按窗口给出的具体工具选择说明处理；该命令会改变这台 Mac 的活动开发工具选择，复制本身不会执行。
+已经选中 CLT 时，可重试检查或走明确标注的手动安装路线，并保留实际安装错误。
+CLT 自身安装器中的工具协议与完整 Xcode 的许可证修复是不同步骤。
 
 ## 5. 确认语言与首次 Capture 选项
 
