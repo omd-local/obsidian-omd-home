@@ -421,8 +421,11 @@ export class OmdHomeView extends ItemView {
     }
     if (id === "status") {
       const activity = summarizeProcessingEvents(this.plugin.processingEvents, this.captureActive);
-      statusLine(body, "OMD", this.plugin.enrichmentPhase === "review" ? "awaiting review" : activity.active ? "active" : activity.recent.length ? "idle" : "ready");
-      statusLine(body, "OMD executable", this.plugin.enrichmentCapability.status);
+      statusLine(body, "OMD engine", this.plugin.enrichmentCapability.status);
+      statusLine(body, "Task", this.plugin.enrichmentPhase === "review" ? "awaiting review"
+        : this.plugin.enrichmentPhase === "applying" ? "applying suggestions"
+          : this.plugin.enrichmentPhase === "finishing" ? "finishing review"
+            : activity.active ? "active" : "idle");
       if (activity.recent[0]) statusLine(body, "Last run", activity.recent[0].value);
       statusLine(body, "Calendar", this.plugin.externalCalendars.length ? "connected" : "vault only");
       statusLine(body, "Local AI", this.plugin.localAiState.daemonCode);

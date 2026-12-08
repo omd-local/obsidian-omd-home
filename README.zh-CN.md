@@ -36,7 +36,7 @@ Capture（采集）需要单独安装 OMD 后端。AI 和 Apple 日历集成均�
 
 ## 安装
 
-> **首次安装候选版本测试：** 从 PR #11 对应的成功 CI 构建产物下载包含这些界面改进的 Home 0.2.3（或在合并后使用 main 构建），在测试仓库中按 Mac 指南安装。另行安装 OMD **0.3.0b6**，用于基础 Capture 和可选 DeepSeek；不需要为 DeepSeek 再安装独立的引擎环境、应用或原生安装包。
+> **首次安装候选版本测试：** 从预定测试提交对应的成功 main CI 构建产物下载 Home 0.2.3；测试开放中的 PR 时使用其匹配的 PR 构建产物，在测试仓库中按 Mac 指南安装。另行安装 OMD **0.3.0b6**，用于基础 Capture 和可选 DeepSeek；不需要为 DeepSeek 再安装独立的引擎环境、应用或原生安装包。
 > **引擎测试版已发布（2026-12-05）：** OMD 0.3.0b6 Release 及对应 Homebrew 配方已经公开。Home 0.2.3 插件仍是候选版本。
 > Home 0.2.3 的 Release 文件尚未发布；下方指定版本的下载和 BRAT 步骤需在发布后使用。目前公开插件为 [Home 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2)。详见[候选版本范围与验收](docs/first-install-beta.md)。
 
@@ -95,7 +95,11 @@ omd capabilities --json
 
 已经通过 Homebrew 安装过 OMD 时，改为运行 `brew update` 和 `brew upgrade omd-local/omd/omd`。使用 Home 实际检查的那个可执行文件，确认版本为 **0.3.0b6**、协议为 **1**。
 
-Homebrew 可能要求最新 Command Line Tools，并安装自己的 Python 和转换依赖。下载了 bottle，或看到 `xcode-select: install requested`，都不表示安装已经完成。如果 Homebrew 报 Command Line Tools 过旧或 Tahoe 错误，打开 **Download OMD engine**，查看自动工具检查和对应修复步骤，再选择 **Check tools again**。手动诊断见[中文](docs/getting-started-mac.md#install-backend)或[英文](docs/getting-started-mac.en.md#install-backend)指南。此候选版本改进安装引导，但不会免除这些外部前置条件。已有源码/Python 环境的用户可继续使用[公开的源码安装路线](https://github.com/omd-local/markdown-everything#quick-start)。
+已有兼容且能运行的 OMD 引擎可直接连接和采集，无需设置 Homebrew 或开发工具。**Download OMD engine** 会先检查引擎连接；确实需要安装时，当前 Homebrew 源码安装路线才可能要求最新 Command Line Tools，并安装自己的 Python 和转换依赖。
+
+下载了 bottle，或看到 `xcode-select: install requested`，都不表示安装已经完成。如果 Homebrew 报 Command Line Tools 过旧或 Tahoe 错误，打开 **Download OMD engine**，查看自动工具检查和对应修复步骤，再选择 **Check tools again**。手动诊断见[中文](docs/getting-started-mac.md#install-backend)或[英文](docs/getting-started-mac.en.md#install-backend)指南。
+
+完整 Xcode 应用和 `sudo xcodebuild -license accept` 不是默认安装要求。工具检查未知或超时时，以 **Check tools again** 为主操作，同时提供明确标为未验证的手动安装出口；确实缺少前置条件时仍需修复。安装后用 **Check OMD connection** 确认连接成功。已有源码/Python 环境的用户可继续使用[公开的源码安装路线](https://github.com/omd-local/markdown-everything#quick-start)。
 
 在 **Settings > OMD Home** 中滚动到 **Capture and processing**，选择 **Detect OMD** 或 **Check again**。后端检查与 AI 的 **Check setup** 分开。Home 会扫描常见 CLI 位置并保留自定义路径；如果 Obsidian 与 Terminal 找到的安装不同，参阅[连接 OMD](#connect-omd)。后端显示就绪后再继续。AI、OCR、转录与日历根据需要分别配置。
 
@@ -403,7 +407,7 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 
 启动时，OMD Home 检查 Homebrew、MacPorts、用户安装和本地 Python 环境使用的安全常见可执行文件位置，探测兼容的 OMD 能力声明。遇到缺失或过旧候选后，可以继续查找更新的安装。
 
-Home 首先显示搜索和 Capture。**Needs attention** 位于下方，宽面板时在 **OMD Inbox** 左侧，窄面板时上下排列。找不到兼容安装时，**Needs attention** 提供 **Download OMD engine**，打开安装窗口：在 macOS 检查 Homebrew，按需链接官方安装器，并提供 `brew install omd-local/omd/omd` 供复制到 Terminal。安装后返回窗口底部的 **After installation**，选择 **Check OMD connection**；检查成功后启用 **Capture URL or file**。Settings 的 **Capture and processing** 仍提供 **Copy install steps** 与 **Check again**。安装在 Obsidian 外运行，插件只检查就绪状态和复制命令。
+Home 首先显示搜索和 Capture。**Needs attention** 位于下方，宽面板时在 **OMD Inbox** 左侧，窄面板时上下排列。找不到兼容安装时，**Needs attention** 提供 **Download OMD engine**，打开安装窗口：先检查已有引擎；连接成功可直接进入采集，否则在 macOS 检查当前安装路线所需的 Homebrew 和工具，按需链接官方安装器，并提供 `brew install omd-local/omd/omd` 供复制到 Terminal。安装后返回窗口底部的 **OMD connection**，选择 **Check OMD connection**；检查成功后启用 **Capture URL or file**。Settings 的 **Capture and processing** 仍提供 **Copy install steps** 与 **Check again**。安装在 Obsidian 外运行，插件只检查就绪状态和复制命令。
 
 多数用户无需打开 **Advanced OMD paths**。只有自动发现找不到正确环境、需要指定 OMD 或 Python 环境时才打开。清除 OMD override 会恢复自动发现。
 

@@ -37,6 +37,7 @@ class Button {
   setButtonText(text: string): this { this.text = text; return this; }
   setDisabled(value: boolean): this { this.disabled = value; return this; }
   setCta(): this { return this; }
+  removeCta(): this { return this; }
   onClick(action: () => unknown): this { this.action = action; return this; }
 }
 
@@ -62,7 +63,7 @@ function harness(initial: Scenario = "ready") {
       if (scenario === "brew-unrecognized") return result("CLT: N/A\nClang: N/A\n");
       return result("CLT: 26.6.0.0.1781586589\nClang: 21.0.0\nHOMEBREW_GITHUB_API_TOKEN: private-test-token\n");
     }
-    assert.deepEqual(args, ["doctor", "check_clt_minimum_version", "check_clt_up_to_date", "check_if_xcode_needs_clt_installed", "check_xcode_license_approved"]);
+    assert.deepEqual(args, ["doctor", "check_clt_minimum_version", "check_clt_up_to_date", "check_if_xcode_needs_clt_installed"]);
     if (scenario === "outdated") return result("", 1, "Your Command Line Tools are too outdated.\nYou should download the Command Line Tools for Xcode 27.0.\n");
     if (scenario === "update-available") return result("", 1, "A newer Command Line Tools release is available.\n");
     return result("Your system is ready to brew.\n");
@@ -91,7 +92,7 @@ function harness(initial: Scenario = "ready") {
 }
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 25; i += 1) await Promise.resolve();
+  for (let i = 0; i < 60; i += 1) await Promise.resolve();
 }
 
 test("receipt-only CLT installation shows a repair before allowing the OMD install command", async () => {
@@ -168,7 +169,8 @@ test("diagnostics copy only focused tool results and all automatic probes are bo
 test("closing the setup window aborts the tools check and prevents stale results", async () => {
   const h = harness();
   h.modal.onOpen();
-  await Promise.resolve();
+  for (let i = 0; i < 10 && !h.calls.length; i += 1) await Promise.resolve();
+  assert.ok(h.calls.length > 0, "the tools check started before closing");
   h.modal.onClose();
   await settle();
   assert.ok(h.calls.every((call) => call.options.signal?.aborted));
