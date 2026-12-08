@@ -4,7 +4,7 @@
 
 <img src="docs/assets/omd-home-icon.png" alt="OMD Home pixel icon: a doorway inside a Markdown note" width="64">
 
-<sub>OMD HOME // PUBLIC BETA 0.2.3 // CANDIDATE</sub>
+<sub>OMD HOME // 0.2.3</sub>
 
 # OMD Home
 
@@ -40,21 +40,17 @@ suggested links and tags before choosing **Apply**.
 
 ## Install
 
-> **First-install candidate testing:** download Home 0.2.3 from the matching
-> successful main CI artifact for the commit you intend to test, then follow the Mac guide in a test vault. For an open PR, use its matching PR artifact. Install OMD **0.3.0b6**
-> separately for basic Capture and optional DeepSeek; no separate DeepSeek
-> engine environment, app or native installer is required.
-> **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
-> Home 0.2.3 Release assets are not published; versioned download/BRAT instructions
-> apply after publication. The public plugin remains [Home 0.2.2](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.2).
-> See [candidate scope and acceptance](docs/first-install-beta.md).
+Install [OMD Home **0.2.3**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3)
+from its public Release below. No GitHub account, Git or Node.js is required.
+OMD Home is not yet listed in Obsidian Community Plugins; use manual installation
+or the optional BRAT route.
 
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
-or [简体中文指南](docs/getting-started-mac.md). The steps below pair the
-**OMD Home 0.2.3 candidate** with [OMD CLI **0.3.0b6**](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6).
-Install or upgrade the backend using Homebrew, or choose the guide's
+or [简体中文指南](docs/getting-started-mac.md). Pair the plugin with the separately
+installed [OMD CLI **0.3.0b6** beta](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
+for Capture and optional DeepSeek. Use Homebrew or the guide's
 [Python wheel alternative](docs/getting-started-mac.en.md#python-wheel).
-Install the plugin and backend separately; basic conversion does not need AI.
+Basic conversion does not need AI or a separate DeepSeek engine installation.
 
 <a id="from-a-github-release"></a>
 
@@ -62,41 +58,6 @@ Install the plugin and backend separately; basic conversion does not need AI.
 
 You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
-
-For the current unmerged UI/readiness candidate, open [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11), select its latest successful CI run under **Checks**, and download **omd-home-pr-candidate**. Confirm `build-info.json`'s `source_commit` matches that PR head; retain `tested_commit` as its tested merge identity. After merging, use the main route below.
-
-For main candidate testing, sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
-Choose the latest successful **push** run for the main commit you intend to test.
-On its run summary, download **Artifacts → omd-home-main-candidate**. Check that
-`build-info.json`'s `source_commit` and `tested_commit` both match that run's commit;
-an old PR package does not contain later main changes.
-Unpack it and install the three files inside `omd-home` using the same
-[English](docs/getting-started-mac.en.md#manual-install) or
-[简体中文](docs/getting-started-mac.md#manual-install) guide. The download includes
-checksums, build information and test instructions. Artifacts are retained for
-14 days; the guides explain expired or missing builds.
-
-<details>
-<summary><strong>After the 0.2.3 Release is published: BRAT and manual Release downloads</strong></summary>
-
-Until it is listed in Community Plugins,
-the easiest installation route is **BRAT**, a separate community plugin that
-downloads and places the release files for you:
-
-1. Open the vault where you want OMD Home. In **Settings > Community plugins > Browse**,
-   search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
-2. In **Settings > BRAT**, select **Add beta plugin** and paste
-   `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
-3. Choose **0.2.3**, leave GitHub token blank for this public repository,
-   check **Enable after installing the plugin**, and select **Add plugin**.
-4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
-
-Choosing **0.2.3** pins that plugin version. BRAT does not install the backend,
-models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
-or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click and the manual alternative.
-
-<details>
-<summary><strong>Install manually without BRAT</strong></summary>
 
 1. Download the three assets from [release 0.2.3](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3):
    [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/main.js),
@@ -115,7 +76,32 @@ the optional Calendar helper. If the folder icon cannot open a missing directory
 the [manual Mac steps](docs/getting-started-mac.en.md#manual-install) explain how to enter the existing `.obsidian`
 directory and create only the ordinary `plugins` and `omd-home` folders.
 
+<details>
+<summary><strong>Optional: install with BRAT</strong></summary>
+
+[BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate community
+plugin by **TfTHacker** that downloads and places the release files for you.
+
+1. In **Settings > Community plugins > Browse**, search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
+2. In **Settings > BRAT**, select **Add beta plugin** and paste
+   `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
+3. Choose **0.2.3**, leave GitHub token blank for this public repository,
+   check **Enable after installing the plugin**, and select **Add plugin**.
+4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
+
+Choosing **0.2.3** pins that plugin version. BRAT does not install the backend,
+models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
+or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click.
+
 </details>
+
+<details>
+<summary><strong>Optional: test an unreleased CI candidate</strong></summary>
+
+Use the [candidate testing guide](docs/first-install-beta.md#optional-test-a-ci-candidate)
+only when explicitly testing a main commit or an open PR. CI artifacts require
+GitHub sign-in, expire after 14 days and are separate from public Release assets.
+Verify their `build-info.json` and `SHA256SUMS`; do not substitute an older PR package.
 
 </details>
 
@@ -125,7 +111,7 @@ OMD performs conversion on your computer. OMD Home does not install, update,
 or bundle OMD, Python, Ollama, or the EventKit helper.
 
 On macOS, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
-Use **OMD 0.3.0b6** for the current candidate. If Homebrew is already installed
+Use **OMD 0.3.0b6** with Home 0.2.3. If Homebrew is already installed
 and its prerequisites are ready, run in Terminal:
 
 ```bash
@@ -147,8 +133,8 @@ message does not prove installation completed. If Homebrew fails with an outdate
 Command Line Tools or Tahoe error, open **Download OMD engine** for automatic tool
 checks and specific repair steps, then choose **Check tools again**. Manual diagnostics are in
 [English](docs/getting-started-mac.en.md#install-backend) or
-[简体中文](docs/getting-started-mac.md#install-backend). This candidate improves
-guidance; it does not remove those external prerequisites. Existing source/Python
+[简体中文](docs/getting-started-mac.md#install-backend). The setup guide improves
+recovery; it does not remove those external prerequisites. Existing source/Python
 environment users can retain the [public source-install route](https://github.com/omd-local/markdown-everything#quick-start).
 
 The full Xcode app and `sudo xcodebuild -license accept` are not default setup
@@ -769,8 +755,8 @@ npm run build
 ```
 
 This builds current `main`, which changes over time. For a candidate artifact,
-check out its exact `build-info.json` `source_commit` before building. The
-`0.2.3` tag becomes available only after that plugin Release is published.
+check out its exact `build-info.json` `source_commit` before building. To reproduce
+the public Release instead, check out the `0.2.3` tag.
 
 If you also want to test Apple Calendar integration from source on macOS, build
 the helper before installing into the repository test vault:
@@ -815,7 +801,7 @@ fixture update with `--accept`.
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
 | [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
-| [Product changes](docs/update-log.md) | User-facing changes in the current candidate |
+| [Product changes](docs/update-log.md) | User-facing changes in 0.2.3 |
 | [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
 | [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |

@@ -2,17 +2,24 @@
 
 [Back to OMD Home](../README.md) · [简体中文](getting-started-mac.md) · **English**
 
-> **Test the candidate from GitHub:** sign in and download the matching Home 0.2.3 PR #11 CI artifact in [section 3](#manual-install); use main after merge. Install or upgrade the separate OMD **0.3.0b6** CLI in [section 4](#install-backend); the same backend supports basic Capture and optional DeepSeek. Home 0.2.3 Release assets are not published; the public plugin remains Home 0.2.2. See [candidate status and acceptance](first-install-beta.md).
->
-> **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
+Install [OMD Home **0.2.3**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3)
+from the public Release in [section 3](#manual-install), or use BRAT in
+[section 2](#install-plugin). Neither route requires a GitHub account. OMD Home
+is not yet listed in Obsidian Community Plugins.
 
-Follow **prepare a vault → install the plugin → install the OMD backend → save your first webpage**. **For this candidate, follow sections 1 → 3 → 4–6**; section 2 applies after release. Transcription, AI, and Apple Calendar are optional additions afterward.
+Follow **prepare a vault → install the plugin → install the OMD backend → save your first webpage**.
+Use sections **1 → 3 → 4–6** for manual installation, or **1 → 2 → 4–6** with BRAT.
+Transcription, AI, and Apple Calendar are optional additions afterward.
 
-This guide covers **OMD Home 0.2.3 candidate + OMD CLI 0.3.0b6** for basic Capture and optional DeepSeek. The plugin provides the Obsidian interface; the separate backend converts sources. Installing the plugin does not install the backend or models. OMD's separate browser UI is deferred and is not needed for Home.
+This guide pairs **OMD Home 0.2.3** with the separately installed **OMD CLI 0.3.0b6 beta**
+for basic Capture and optional DeepSeek. The plugin provides the Obsidian interface;
+the backend converts sources. Installing the plugin does not install the backend
+or models. OMD's separate browser UI is deferred and is not needed for Home.
+For an explicitly requested unreleased build, use the [optional CI testing guide](first-install-beta.md#optional-test-a-ci-candidate).
 
 | What you want to do | Where to stop |
 |---|---|
-| Explore Home, note search, and Markdown calendar events | Complete section 1, then install the candidate plugin using section 3 |
+| Explore Home, note search, and Markdown calendar events | Complete section 1, then install the plugin using section 2 or 3 |
 | Save webpages or files as Markdown | Continue through sections 4–6 |
 | Transcribe audio, use AI, or sync Apple Calendar | After basic Capture succeeds, choose the relevant sections 7–11 |
 
@@ -23,15 +30,15 @@ This guide covers **OMD Home 0.2.3 candidate + OMD CLI 0.3.0b6** for basic Captu
 3. **Existing vault:** open the vault where you want to use OMD. Plugins are installed per vault; stay in this same vault throughout the instructions.
 4. **New to Obsidian:** in the vault management window, find **Create new vault → Create**, enter `OMD Demo`, use **Browse** to choose your Documents folder, then select **Create**. From an open vault, use the bottom-left vault menu → **Manage Vaults…**. See the [official vault guide](https://obsidian.md/help/manage-vaults).
 
-A vault is an ordinary folder containing your notes. Obsidian creates its hidden `.obsidian` settings directory when you open it; **you do not need to create that hidden directory yourself**. Use Obsidian's folder button to open the plugin directory for the candidate installation.
+A vault is an ordinary folder containing your notes. Obsidian creates its hidden `.obsidian` settings directory when you open it; **you do not need to create that hidden directory yourself**. Use Obsidian's folder button to open the plugin directory for manual installation.
 
 The instructions use the English labels shown by OMD. Open **Settings** using the bottom-left gear or **⌘,**. **⌘** means Command, **⇧** means Shift, and Return is the Enter key.
 
-## 2. After release: optional installation with BRAT
+<a id="2-after-release-optional-installation-with-brat"></a>
+
+## 2. Optional installation with BRAT
 
 <a id="install-plugin"></a>
-
-**For this candidate, go directly to [section 3](#manual-install).** The steps below require the 0.2.3 Release to exist. The older public version currently available through BRAT does not include these first-install fixes.
 
 [BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate third-party community plugin by **TfTHacker**. It downloads and places the OMD Home files for you. **OMD Home is not yet listed in Community plugins: search for BRAT first, then use it to install OMD Home.** If you prefer no BRAT, use the [manual method in section 3](#manual-install). Choose one method.
 
@@ -52,7 +59,9 @@ The instructions use the English labels shown by OMD. Open **Settings** using th
 
 Selecting **0.2.3** pins that version; OMD Home will not update automatically. BRAT's **Latest version** selection and update checks are a different update option, so do not select Latest accidentally during this installation. BRAT does not install the backend, models, or Calendar helper. If GitHub rate-limits a request, retry later or use the manual method; creating a token is not a required first-install step. See the [BRAT author's guide](https://tfthacker.com/brat-quick-guide).
 
-## 3. Download and install the candidate plugin from GitHub
+<a id="3-download-and-install-the-candidate-plugin-from-github"></a>
+
+## 3. Download and install the plugin from GitHub
 
 <a id="3-put-the-files-in-the-hidden-plugin-folder"></a>
 
@@ -60,19 +69,11 @@ Selecting **0.2.3** pins that version; OMD Home will not update automatically. B
 
 **Already opened Home through section 2? Skip this section.** For an existing-vault upgrade, first [back up and disable the plugin as described in section 12](#12-upgrades-backups-and-demo-checks), preserving `data.json`.
 
-### 3A. Download the matching test package
+<a id="3a-download-the-matching-test-package"></a>
 
-**Testing the current PR #11 changes before merge?** Open [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11), select its latest successful CI run under **Checks**, then download **omd-home-pr-candidate** under **Artifacts**. Use steps 3–4 below, but confirm `source_commit` equals that PR head and retain the distinct `tested_commit` merge identity. After merge, use the main route below.
+### 3A. Download the three Release files
 
-1. Sign in to GitHub in this Mac's browser and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain). Select the latest successful **push** run for the main commit you intend to test.
-2. On its **Summary**, under **Artifacts**, select **omd-home-main-candidate**. This is a workflow artifact, separate from Release assets; [GitHub requires you to be signed in to download it](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
-3. Unpack the downloaded ZIP. It contains an **omd-home** folder plus `SHA256SUMS`, `build-info.json` and `TESTING.md`. The folder directly contains `main.js`, `manifest.json` and `styles.css`; there is no second plugin ZIP to unpack.
-4. Open `build-info.json`. Its `source_commit` and `tested_commit` must both equal the commit shown by that main run. Retain them and the workflow run URL for feedback. On Mac, open Terminal, type `cd `, drag the extracted package folder into Terminal, press Return, then run `shasum -a 256 -c SHA256SUMS`; every file must report **OK**. This package contains no engine or models and needs no Git, Node.js or npm. Continue with **3B**.
-
-Artifacts are retained for **14 days**. A run must contain the packaging workflow and a downloadable artifact; older main runs may not. If a package is absent or expired, check a newer successful main run and record its commit, or report the run URL and wait for a rebuild. Do not substitute closed PR #8's old package for later main changes. When explicitly testing an open PR instead, use its matching successful run's **omd-home-pr-candidate**: `source_commit` must match `pull_request_head`, while `tested_commit` identifies the tested merge and may differ. Keep that identity separate from main.
-
-<details>
-<summary><strong>After release: download the three files from Release assets instead</strong></summary>
+No GitHub sign-in is required for these public downloads.
 
 Open the [OMD Home 0.2.3 release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3), expand **Assets** near the bottom, and select each of these files, or use the direct links below. Downloads normally appear in Finder's **Downloads** folder.
 
@@ -83,8 +84,6 @@ Open the [OMD Home 0.2.3 release](https://github.com/omd-local/obsidian-omd-home
 | `styles.css` | [Download styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/styles.css) |
 
 **Do not choose Source code (zip) or Source code (tar.gz).** These three individual files need no extraction or code editor. All must come from the same version and have exactly these names, without an extra `.txt` or `(1)` suffix. If your browser renames duplicate downloads, check and restore the names above.
-
-</details>
 
 ### 3B. Open the installation location from Obsidian
 
@@ -333,7 +332,7 @@ Complete one real OMD capture before a demo; other standalone Whisper examples m
 
 Keep the endpoint `http://localhost:11434`; no Ollama executable path is needed. Custom endpoints require loopback on this Mac and an explicit port; select **Save endpoint** when changing one. A downloaded model may not fit every workflow, so follow each check's result.
 
-Local models do not require disabling all Ollama cloud features. If desired, use the [official local-only instructions](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features); that setting also disables Ollama Cloud and is not a required installation step here.
+Local models do not require disabling all Ollama cloud features. If desired, use the [official local-only instructions](https://docs.ollama.com/faq#how-do-i-disable-ollama-cloud-features); that setting also disables Ollama Cloud and is not a required installation step here.
 
 ## 9. Optional: cloud answers
 
@@ -383,7 +382,7 @@ swift --version
 
 You need **Swift 6 or newer**; update the developer tools first if older. The helper script uses Swift directly: **no Node.js installation or npm ci is needed for it**.
 
-The block below defaults to the **0.2.3 tag after publication**. For a **main CI candidate** (`source_commit` equals `tested_commit`), replace `OMD_HOME_REF` with that exact commit from the plugin package's `build-info.json` before copying. Use the full commit, not a moving branch or an older PR's source. Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.3` exists, change the clone destination and following cd to the same new directory name.
+The block below defaults to the **0.2.3 release tag**. For a **main CI candidate** (`source_commit` equals `tested_commit`), replace `OMD_HOME_REF` with that exact commit from the plugin package's `build-info.json` before copying. Use the full commit, not a moving branch or an older PR's source. Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.3` exists, change the clone destination and following cd to the same new directory name.
 
 ```bash
 (
@@ -455,7 +454,7 @@ Report plugin and OMD versions, Mac chip, the failed step, and error text; inclu
 
 ## Developers: build the pinned plugin source
 
-Regular users need no plugin build. Developers with Git and Node.js/npm can reproduce **0.2.3 after its tag is published** using the block below. For a **main CI candidate** (`source_commit` equals `tested_commit`), first replace `OMD_HOME_REF` with that exact commit from its `build-info.json`; a moving branch or the old PR #8 source may not match the installed plugin.
+Regular users need no plugin build. Developers with Git and Node.js/npm can reproduce **0.2.3 from its release tag** using the block below. For a **main CI candidate** (`source_commit` equals `tested_commit`), first replace `OMD_HOME_REF` with that exact commit from its `build-info.json`; a moving branch or the old PR #8 source may not match the installed plugin.
 
 ```bash
 (

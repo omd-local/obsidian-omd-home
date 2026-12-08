@@ -1,15 +1,16 @@
 # Community directory submission preparation
 
-This guide prepares the Home **0.2.3** listing, official preview scan and release
-handoff. It does not establish directory approval or a published plugin Release.
+This guide prepares the Home **0.2.3** listing and official preview scan.
+The public GitHub Release does not establish approval in the Obsidian Community directory.
 
 The shared OMD **0.3.0b6** backend is available through the public
 [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
 and Homebrew. Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
-are public build provenance. Home **0.2.3** remains a plugin candidate; the public
-plugin is **0.2.2**. Engine publication does not complete plugin review.
+are public build provenance. The public plugin is
+[Home **0.2.3**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3).
+Engine publication does not complete plugin review.
 
-Run **Review branch → Run preview scan** against the final candidate, verify the
+Run **Review branch → Run preview scan** against the exact final release commit, verify the
 matching release assets and listing, then complete the official review below.
 Keep raw acceptance screenshots, device details and account records in private
 release records. Public listing screenshots should use synthetic demonstration data.
@@ -20,7 +21,7 @@ release records. Public listing screenshots should use synthetic demonstration d
 | --- | --- |
 | GitHub repository URL | `https://github.com/omd-local/obsidian-omd-home` |
 | Name / identifier | `OMD Home` / `omd-home` |
-| Candidate version | `0.2.3` |
+| Release version | `0.2.3` |
 | Minimum Obsidian | `1.11.4` |
 | Desktop only | Yes — matches `isDesktopOnly: true` |
 | Payment type | **Optional payment** — optional hosted AI services can charge usage fees; core/local features do not require paying OMD Home. |
@@ -100,7 +101,7 @@ at most **5 MB** each. This desktop-only plugin does not need mobile screenshots
    select **Submit**. If an entry already exists, claim/manage it instead of
    submitting a duplicate. These account and commitment steps belong to the owner.
 3. Open the entry under **Plugins → Your entries**. Select **Review branch**,
-   enter the exact final candidate SHA, and select **Run preview scan**. This
+   enter the exact final release SHA, and select **Run preview scan**. This
    preview can run before a Release. Save the scan URL and each result under
    **Manifest**, **Releases**, **Source code**, and **Build verification**.
 4. Fix errors and assess warnings. Errors prevent installation; warnings do not
@@ -115,16 +116,17 @@ preview, editing and screenshots follow [Manage your plugin or theme](https://do
 ## Prepare the installable Release, then finish review
 
 After the final source is reviewed and merged, align `manifest.json`,
-`package.json`, the lockfile and `versions.json`. The current candidate tag is
+`package.json`, the lockfile and `versions.json`. The Home 0.2.3 release tag is
 **`0.2.3`**, with no `v`; change all version records together if another release
 uses that version first. Root `README.md`, `LICENSE` and `manifest.json` must be
 on the default branch. An Actions artifact alone is not an installable Release.
 
 The existing tag workflow runs the full audit and checks, then creates a
 **draft GitHub Release** with `main.js`, `manifest.json`, and `styles.css`.
-Verify those exact downloads and hashes, a clean-vault install and preservation
-of existing `data.json` before the owner publishes the GitHub Release. No tag or
-Release publication is part of this preparation task.
+Before publishing a new Release, verify those exact downloads and hashes, a
+clean-vault install and preservation of existing `data.json`. For the public
+0.2.3 Release, retain the matching source SHA, asset hashes and installation result
+in the private release records.
 
 Once the matching Release is public, use **… → Check for new releases** if it is
 not detected, then **… → Request review** to refresh review when needed. Resolve
@@ -138,8 +140,8 @@ The source manifest and matching tag/assets must agree. See the
 Still required from a signed-in owner: connect GitHub, choose/claim the owner,
 accept the policies and maintenance commitment, submit/manage the entry, run the
 official preview, save the listing/screenshots, and eventually publish the
-verified GitHub Release and directory listing. No official scan result or public
-availability is claimed here. Subsequent releases update the existing entry;
+directory listing after review. No official scan result or directory availability
+is claimed here. Subsequent releases update the existing entry;
 do not create a fresh submission for each version.
 
 Keep detailed acceptance records and raw screenshots in private storage. Public

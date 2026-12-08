@@ -2,17 +2,15 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-> **从 GitHub 测试候选：** 登录 GitHub，按[第 3 节](#manual-install)下载 Home 0.2.3 对应的 PR #11 成功 CI 构建产物；合并后改用 main。按[第 4 节](#install-backend)安装或升级独立的 OMD **0.3.0b6** CLI。基础 Capture 和选装 DeepSeek 使用同一后端。Home 0.2.3 尚未发布 Release；公开插件仍为 Home 0.2.2。见[候选状态与验收说明](first-install-beta.md)。
->
-> **引擎 beta 已发布（2026-12-05）：** OMD 0.3.0b6 Release 与匹配的 Homebrew formula 已公开；Home 0.2.3 仍为插件候选。
+按[第 3 节](#manual-install)从公开的 [OMD Home **0.2.3 Release**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3) 下载插件，或按[第 2 节](#install-plugin)使用 BRAT。这两种方式都无需 GitHub 账号。OMD Home 尚未上架 Obsidian Community Plugins。
 
-按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序操作。**本轮候选测试按第 1 → 3 → 4–6 节操作**；第 2 节留待版本发布后使用。语音转录、AI 和 Apple Calendar 都是之后的选装项。
+按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序操作。手动安装按**第 1 → 3 → 4–6 节**；BRAT 安装按**第 1 → 2 → 4–6 节**。语音转录、AI 和 Apple Calendar 都是之后的选装项。
 
-本指南对应 **OMD Home 0.2.3 候选 + OMD CLI 0.3.0b6**，同时用于基础 Capture 和选装 DeepSeek。插件提供 Obsidian 界面，独立后端负责转换；安装插件不会同时安装后端或模型。OMD 的独立浏览器 UI 暂未发布，也不是使用 Home 的前提。
+本指南将 **OMD Home 0.2.3** 与独立安装的 **OMD CLI 0.3.0b6 beta** 配合使用，同时用于基础 Capture 和选装 DeepSeek。插件提供 Obsidian 界面，独立后端负责转换；安装插件不会同时安装后端或模型。OMD 的独立浏览器 UI 暂未发布，也不是使用 Home 的前提。只有明确测试尚未发布的构建时，才使用[可选 CI 测试指南](first-install-beta.md#optional-test-a-ci-candidate)。
 
 | 你想做什么 | 安装到哪里为止 |
 |---|---|
-| 先看看 Home、搜索笔记和 Markdown 日历 | 完成第 1 节，再按第 3 节安装候选插件 |
+| 先看看 Home、搜索笔记和 Markdown 日历 | 完成第 1 节，再按第 2 或 3 节安装插件 |
 | 把网页或文件保存为 Markdown | 继续完成第 4–6 节 |
 | 转录音频、使用 AI、同步 Apple Calendar | 基础 Capture 成功后，再选相应的第 7–11 节 |
 
@@ -23,15 +21,15 @@
 3. **已有 Vault：** 打开自己打算使用 OMD 的资料库。插件是按 Vault 安装的，要始终在同一个 Vault 中操作。
 4. **第一次用 Obsidian：** 在资料库管理窗口找到 **Create new vault → Create**，名称填 `OMD Demo`，点 **Browse** 选择自己的 Documents 文件夹，再点 **Create**。已在笔记界面时，可从左下角资料库菜单进入 **Manage Vaults…**。详见[官方资料库说明](https://obsidian.md/help/manage-vaults)。
 
-Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建隐藏的 `.obsidian` 设置目录；**你不需要自己创建这个隐藏目录**。候选安装可从 Obsidian 的文件夹按钮打开插件目录。
+Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建隐藏的 `.obsidian` 设置目录；**你不需要自己创建这个隐藏目录**。手动安装时可从 Obsidian 的文件夹按钮打开插件目录。
 
 本文保留英文按钮名称，方便对应 OMD 当前界面。**Settings / 设置** 可点 Obsidian 左下角齿轮或按 **⌘,** 打开；**⌘** 是 Command，**⇧** 是 Shift，Return 是回车键。
 
-## 2. 版本发布后可选：用 BRAT 安装插件
+<a id="2-版本发布后可选用-brat-安装插件"></a>
+
+## 2. 可选：用 BRAT 安装插件
 
 <a id="install-plugin"></a>
-
-**本轮 PR 候选测试直接去[第 3 节](#manual-install)。** 以下步骤要等 0.2.3 Release 发布后才能使用；BRAT 当前的公开旧版本不包含本轮首次安装修复。
 
 [BRAT](https://community.obsidian.md/plugins/obsidian42-brat) 是另一个第三方社区插件，作者是 **TfTHacker**。它替你下载并放好 OMD Home 文件。**OMD Home 目前尚未上架社区目录，因此这里先搜索 BRAT，再由 BRAT 安装 OMD Home。** 不想安装 BRAT 时，直接用[第 3 节的手动方法](#manual-install)；两种方式选一种即可。
 
@@ -52,25 +50,19 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 选择 **0.2.3** 会固定这个版本，不会自动升级 OMD Home。BRAT 的 **Latest version** 选项和更新检查属于另一种更新方式；不要在首次安装时误选。BRAT 也不会替你安装后端、模型或 Calendar helper。遇到 GitHub 请求额度限制时，可以稍后重试或改用手动方法，不必为了首次安装创建 token。参考 [BRAT 作者指南](https://tfthacker.com/brat-quick-guide)。
 
-## 3. 从 GitHub 下载并安装候选插件
+<a id="3-从-github-下载并安装候选插件"></a>
+
+## 3. 从 GitHub 下载并安装插件
 
 <a id="manual-install"></a>
 
 **已经通过第 2 节看到 Home？跳过本节。** 如果是在已有 Vault 升级，先按[第 12 节](#12-升级备份与演示前检查)备份并停用插件，保留原来的 `data.json`。
 
-### 3A. 下载对应的测试包
+<a id="3a-下载对应的测试包"></a>
 
-**合并前测试本次 PR #11 改动：** 打开 [PR #11](https://github.com/omd-local/obsidian-omd-home/pull/11)，在 **Checks** 选择最新成功 CI run，在 **Artifacts** 下载 **omd-home-pr-candidate**。继续下方第 3–4 步，但 `source_commit` 必须等于该 PR head，并单独保留 `tested_commit` 的 merge 身份。合并后使用下方 main 路线。
+### 3A. 下载三个 Release 文件
 
-1. 在这台 Mac 的浏览器登录 GitHub，打开 [main 的 CI 运行列表](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain)。选择本次要测试的 main 提交对应、带绿色成功标记的最新 **push** 运行。
-2. 在 **Summary / 运行概览** 底部的 **Artifacts** 点击 **omd-home-main-candidate**。这不是 Release 资产；[GitHub 要求登录后才能下载构建产物](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)。
-3. 解压下载的 ZIP，会得到 **omd-home** 文件夹，以及 `SHA256SUMS`、`build-info.json` 和 `TESTING.md`。打开 `omd-home`，里面直接是 `main.js`、`manifest.json`、`styles.css`，无需再解压另一个插件 ZIP。
-4. 打开 `build-info.json`，确认 `source_commit` 和 `tested_commit` 都与该 main 运行显示的提交一致，保留这些值和运行链接供反馈。在 Mac 打开 Terminal，输入 `cd `，把解压后的包目录拖入 Terminal，按 Return，再运行 `shasum -a 256 -c SHA256SUMS`；每项都须显示 **OK**。插件文件不包含引擎或模型，也不要求安装 Git、Node.js 或 npm。接着按 **3B** 安装。
-
-构建产物保留 **14 天**。运行必须包含打包流程且实际有可下载产物；较旧的 main 运行可能没有。包已过期或缺失时，检查较新的成功 main 运行并记录它的提交，或反馈运行链接等待重新构建。不要用已合并 PR #8 的旧包代替后来的 main 改动。只有明确测试某个未合并 PR 时，才用其匹配的成功运行中的 **omd-home-pr-candidate**：`source_commit` 应与 `pull_request_head` 一致；`tested_commit` 是实际受测的 merge commit，可能不同，不要与 main 构建混用。
-
-<details>
-<summary><strong>版本发布后：也可从 Release 下载三个文件</strong></summary>
+公开下载无需登录 GitHub。
 
 打开 [OMD Home 0.2.3 发布页](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3)，展开页面下方的 **Assets**，分别点击这三个文件；也可以直接用下表链接。文件通常出现在 Finder 的 **Downloads / 下载** 中。
 
@@ -81,8 +73,6 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 | `styles.css` | [下载 styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/styles.css) |
 
 **不要选 Source code (zip) 或 Source code (tar.gz)。** 无需解压这三个单独文件，也无需用代码编辑器打开。三个文件必须同版本，名称不能多出 `.txt` 或 `(1)`；Safari 或其他浏览器若给重复下载加了后缀，请先确认并改回上表名称。
-
-</details>
 
 ### 3B. 从 Obsidian 直接打开安装位置
 
@@ -311,7 +301,7 @@ command -v mlx_whisper
 
 保留 endpoint `http://localhost:11434` 即可，无需填写 Ollama 程序路径。自定义地址只接受本机 loopback 和明确端口，保存时要点 **Save endpoint**。模型下载成功不代表适合所有功能，按每项检查结果处理。
 
-本地模型不要求关闭全部 Ollama cloud 功能。若希望 Ollama 自身只用本地模型，可另看[官方 local-only 说明](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)；这个设置会同时禁用 Ollama Cloud，不是本指南的必做项。
+本地模型不要求关闭全部 Ollama cloud 功能。若希望 Ollama 自身只用本地模型，可另看[官方 local-only 说明](https://docs.ollama.com/faq#how-do-i-disable-ollama-cloud-features)；这个设置会同时禁用 Ollama Cloud，不是本指南的必做项。
 
 ## 9. 选装：云端答案
 
@@ -361,7 +351,7 @@ swift --version
 
 需要 **Swift 6 或以上**；更旧时先更新开发工具。下面的 helper 脚本直接使用 Swift，**无需为它安装 Node.js 或执行 npm ci**。
 
-下面默认使用的 **0.2.3 tag 要等发布后才存在**。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成该插件包 `build-info.json` 中的完整、精确提交，不要用会变化的分支或旧 PR 源码。将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.3` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
+下面默认使用 **0.2.3 Release 的 tag**。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成该插件包 `build-info.json` 中的完整、精确提交，不要用会变化的分支或旧 PR 源码。将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.3` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
 
 ```bash
 (
@@ -433,7 +423,7 @@ open dist
 
 ## 开发者：固定版本源码构建
 
-普通用户无需构建插件。开发者准备 Git、Node.js/npm 后，可在 **0.2.3 tag 发布后**使用下面代码复现该版本。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成插件包 `build-info.json` 中的完整、精确提交；会变化的分支或旧 PR #8 源码可能与已安装插件不同。
+普通用户无需构建插件。开发者准备 Git、Node.js/npm 后，可使用下面代码从 **0.2.3 Release 的 tag** 复现该版本。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成插件包 `build-info.json` 中的完整、精确提交；会变化的分支或旧 PR #8 源码可能与已安装插件不同。
 
 ```bash
 (

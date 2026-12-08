@@ -1,6 +1,8 @@
 # Product changes
 
-## 0.2.3 candidate
+<a id="023-candidate"></a>
+
+## 0.2.3
 
 - Start with Capture and open the current setup guide without replacing an edited welcome note.
 - Use the separately installed OMD 0.3.0b6 engine for Capture and optional DeepSeek answers.
@@ -14,4 +16,4 @@
 - Replace generic Xcode-license repairs with targeted tool-selection recovery; clarify retry and manual installation when checks are uncertain.
 - Retain redacted failure diagnostics and separate engine readiness from task activity in Home.
 
-This candidate is not a Marketplace release. See the [release checklist](release-checklist.md), [installation guide](getting-started-mac.en.md), and [testing guide](testing.md).
+This GitHub Release does not imply approval in the Obsidian Community directory. See the [release checklist](release-checklist.md), [installation guide](getting-started-mac.en.md), and [testing guide](testing.md).

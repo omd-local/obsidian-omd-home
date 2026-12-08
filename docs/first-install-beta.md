@@ -1,10 +1,28 @@
-# First-install beta: Home 0.2.3 / OMD CLI 0.3.0b6
+# First install and optional candidate testing: Home 0.2.3 / OMD CLI 0.3.0b6
 
-Use a separate test vault. Home 0.2.3 remains a plugin candidate; the published
-plugin is Home 0.2.2. Install the same OMD **0.3.0b6** backend for Capture and
+<a id="first-install-beta-home-023--omd-cli-030b6"></a>
+
+Start with a separate vault if you want to try Home safely. Install the public
+Home **0.2.3** Release and the same OMD **0.3.0b6 beta** backend for Capture and
 optional DeepSeek. Installing the plugin does not install OMD, tools or models.
+OMD Home is not yet listed in Obsidian Community Plugins.
 
 ## Download and install
+
+1. Open the public [Home 0.2.3 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3) and download `main.js`, `manifest.json` and `styles.css` from **Assets**. No GitHub account is required. Do not use **Source code (zip)** as an installable plugin.
+2. Follow section 3B of the [English Mac guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#manual-install)
+   or [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#manual-install). Put those three files directly in the vault's `.obsidian/plugins/omd-home` folder, then enable **OMD Home**. No Git or Node.js installation is required.
+3. Follow guide sections 4–6 to install or upgrade OMD **0.3.0b6** outside Obsidian, return to **Capture and processing → Check again**, and complete a first Capture. Existing working environments can use the same checks.
+
+If a Homebrew installation reports **Xcode alone is not sufficient on Tahoe**,
+follow the guide's Command Line Tools repair steps. Downloaded bottles and
+`install requested` do not establish a complete installation. The plugin copies
+commands for Terminal and never installs tools or accepts licenses for you.
+
+## Optional: test a CI candidate
+
+Use this route only for an explicitly identified unreleased main commit or open PR.
+It is separate from the public 0.2.3 Release above. Use a separate test vault.
 
 1. Sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
    Choose a successful **push** or **workflow_dispatch** run for the commit you intend to test, then
@@ -12,22 +30,11 @@ optional DeepSeek. Installing the plugin does not install OMD, tools or models.
    matching successful run's **omd-home-pr-candidate** instead.
 2. Unpack the download and run `shasum -a 256 -c SHA256SUMS` from the extracted
    package directory. Every entry must report **OK**. Keep `build-info.json`,
-   `SHA256SUMS` and this `TESTING.md` outside the plugin folder. For main runs,
+   `SHA256SUMS` and `TESTING.md` outside the plugin folder. For main runs,
    `source_commit` and `tested_commit` equal the run commit. For a PR,
    `source_commit` matches `pull_request_head`; `tested_commit` identifies the
    tested merge and can differ. Artifacts expire after **14 days**.
-3. Follow section 3B of the [English Mac guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#manual-install)
-   or [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#manual-install). Copy only `main.js`,
-   `manifest.json` and `styles.css` into the vault's plugin folder, then enable
-   **OMD Home**. No Git or Node.js installation is required for these files.
-4. Follow guide sections 4–6 to install or upgrade OMD **0.3.0b6** outside
-   Obsidian, return to **Capture and processing → Check again**, and complete
-   a first Capture. Existing working environments can use the same checks.
-
-If a Homebrew installation reports **Xcode alone is not sufficient on Tahoe**,
-follow the guide's Command Line Tools repair steps. Downloaded bottles and
-`install requested` do not establish a complete installation. The plugin copies
-commands for Terminal and never installs tools or accepts licenses for you.
+3. Install only the three files inside `omd-home`, following the same Mac guide's section 3B. Preserve `data.json` when updating. A CI package does not install an engine or models.
 
 ## Verify a signed main candidate
 
@@ -96,7 +103,7 @@ status separately from **Task** activity; an idle task does not mean OMD is read
   guide. The core wheel does not install these tools, helpers or models.
 
 iPhone capture, SSH/URI pairing and experimental answer-verification prototypes
-are outside this candidate. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
+are outside Home 0.2.3. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
 repeatable checks and the [release checklist](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/release-checklist.md) for release gates.
 Keep detailed manual results and raw screenshots in private storage.
 

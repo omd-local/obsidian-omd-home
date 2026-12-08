@@ -3,14 +3,14 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the current first-install candidate, pair Home **0.2.3** with OMD CLI
+For the 0.2.3 release, pair Home **0.2.3** with OMD CLI
 **0.3.0b6** for basic Capture and optional DeepSeek. Use the same backend for both
 features through Homebrew or the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel;
-there is no separate DeepSeek installation. Home 0.2.3 remains an unpublished
-plugin candidate. The complete beginner installation route is available in
+there is no separate DeepSeek installation. Public installation uses the three
+versioned Home Release assets or BRAT. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 
-Use the final candidate for each applicable desktop gate. PR artifacts expire
+Use the exact final release build for each applicable desktop gate. PR artifacts expire
 after 14 days and are not Release assets. Keep detailed acceptance results,
 device information, screenshots and account records in private release records;
 use synthetic data for public documentation and listing images.

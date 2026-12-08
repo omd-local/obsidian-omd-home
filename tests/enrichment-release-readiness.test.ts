@@ -100,10 +100,12 @@ test("README keeps privacy, dependency, and local and hosted AI disclosures alig
 test("Mac installation guides match the plugin and paired backend release", () => {
   const readme = readText("README.md");
   const version = String(readJson<Record<string, unknown>>("manifest.json").version);
-  assert.equal(readme.match(/PUBLIC BETA (\d+\.\d+\.\d+)/u)?.[1], version);
+  assert.equal(readme.match(/OMD HOME \/\/ (\d+\.\d+\.\d+)/u)?.[1], version);
+  assert.ok(readme.includes(`[OMD Home **${version}**](https://github.com/omd-local/obsidian-omd-home/releases/tag/${version})`));
+  assert.match(readme, /from its public Release/u);
   assert.ok(readme.includes("git clone --branch main --single-branch https://github.com/omd-local/obsidian-omd-home.git"));
   assert.match(readme, /check out its exact `build-info\.json` `source_commit` before building/iu);
-  assert.ok(readme.includes(`\`${version}\` tag becomes available only after that plugin Release is published`));
+  assert.ok(readme.includes(`check out the \`${version}\` tag`));
   for (const guide of ["docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
     assert.ok(readme.includes(`](${guide})`));
     const content = readText(guide);
@@ -145,7 +147,8 @@ test("candidate setup shares the b6 Release backend for Capture and optional Dee
     assert.match(text, /build_revision/u);
     assert.match(text, /brew upgrade omd-local\/omd\/omd/u);
     assert.doesNotMatch(text, /omd-engine-pr-wheel|15304603905|OMD_BUILD_REVISION=8f9a722/u);
-    assert.match(text, /shasum -a 256 -c SHA256SUMS/u);
+    assert.match(text, /shasum -a 256 omd-0\.3\.0b6-py3-none-any\.whl build-info\.json/u);
+    assert.match(text, /(?:compare both full hashes|两个完整哈希)[^\n]*`SHA256SUMS`[^\n]*(?:stop if either differs|任一个不同则停止)/u);
     assert.match(text, /python3 -m venv/u);
     assert.match(text, /pip install \.\/omd-0\.3\.0b6-py3-none-any\.whl/u);
     assert.match(text, /OMD executable override/u);
