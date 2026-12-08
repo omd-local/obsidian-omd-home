@@ -1440,7 +1440,7 @@ export function captureErrorMessage(value: string, source = ""): string {
     return mapCaptureEventToUserMessage(terminal, source, value);
   }
   const warning = events.findLast((event) => event?.event === "warn" || event?.event === "warning");
-  if (warning) return mapCaptureEventToUserMessage(warning, source);
+  if (warning) return mapCaptureEventToUserMessage(warning, source, value);
   return redditCaptureFailureMessage(undefined, value, source)
     ?? "OMD capture failed. Check the OMD setup and try again.";
 }
@@ -1714,6 +1714,8 @@ function mapCaptureEventToUserMessage(event: OmdProgressEvent, source = "", diag
   if (tokens.includes("converter created empty output") || tokens.includes("empty output")) {
     return "OMD could not extract readable content from this file. For an image-only PDF, capture its pages as images with OCR or use a PDF with a text layer.";
   }
+  const pageNotFound = webpageNotFoundMessage(event, source, diagnosticContext);
+  if (pageNotFound) return pageNotFound;
   if (tokens.includes("playwright") || tokens.includes("browser")) {
     return "OMD could not load the page. Check the local browser capture setup and try again.";
   }
@@ -1726,6 +1728,37 @@ function mapCaptureEventToUserMessage(event: OmdProgressEvent, source = "", diag
   }
   if (tokens.includes("timed out") || tokens.includes("timeout")) return "OMD capture timed out. Try again.";
   return "OMD capture failed. Check the OMD setup and try again.";
+}
+
+function webpageNotFoundMessage(event: OmdProgressEvent, source: string, diagnosticContext: string): string | null {
+  if (!["", "error", "fetch_failed", "webpage_fetch_failed"].includes(event.kind ?? "")) return null;
+  try {
+    if (!["http:", "https:"].includes(new URL(source).protocol)) return null;
+  } catch {
+    return null;
+  }
+  const message = typeof event.message === "string" ? event.message : "";
+  const networkFailure = /\b(?:(?:connect|read)?timeout(?:error)?|timed out|connectionerror|connection refused|connection reset|name resolution|network unreachable|sslerror|certificate)\b/iu;
+  const authenticationFailure = /\b(?:unauthori[sz]ed|forbidden|authentication|credentials?|cookies?|sign[ -]?in|login)\b/iu;
+  if (networkFailure.test(message) || authenticationFailure.test(message)) return null;
+  const statusForMessage = (detail: string): string | undefined => [...detail
+    .replace(/https?:\/\/\S+/giu, "")
+    .matchAll(/\bHTTP(?:\s+Error|Error)?(?:[ \t]*:[ \t]*|[ \t]+)([1-5]\d{2})\b/giu)]
+    .at(-1)?.[1];
+  if (!statusForMessage(message) && !/could not load (?:the|this) page|^Open the page in your browser, save it as HTML or PDF/iu.test(message)
+    && !["fetch_failed", "webpage_fetch_failed"].includes(event.kind ?? "")) return null;
+  const diagnostics = diagnosticContext.split(/\r?\n/u).map(parseOmdEvent)
+    .filter((detail) => detail && ["warn", "warning", "error", "fatal"].includes(detail.event))
+    .map((detail) => typeof detail?.message === "string" ? detail.message : "");
+  let status: string | undefined;
+  for (const detail of [...diagnostics, message]) {
+    const currentStatus = statusForMessage(detail);
+    if (currentStatus) status = currentStatus;
+    else if (networkFailure.test(detail) || authenticationFailure.test(detail)) status = undefined;
+  }
+  return status === "404"
+    ? "The page was not found (HTTP 404). Check the URL and open it in your browser, then choose Retry capture with a working link."
+    : null;
 }
 
 function socialCaptureEventMessage(kind: string | undefined, source: string): string | null {
@@ -1762,9 +1795,9 @@ function socialCaptureEventMessage(kind: string | undefined, source: string): st
     case "xhs_media_download_failed":
       return "Xiaohongshu / Rednote found the post, but could not download its video. Check the post, network connection, and available local storage, then retry.";
     case "xhs_audio_extract_failed":
-      return "The Rednote video downloaded, but OMD could not extract its audio. Run Check setup to verify ffmpeg, then retry.";
+      return "The Rednote video downloaded, but OMD could not extract its audio. Check ffmpeg with omd doctor in Terminal, using the same OMD executable shown in Settings → OMD Home → Capture and processing. For optional-tool installation, see https://github.com/omd-local/markdown-everything#optional-transcription-and-ocr. After resolving the tool issue, choose Retry capture.";
     case "xhs_transcription_failed":
-      return "The Rednote audio was prepared, but local transcription could not finish. Run Check setup to verify Whisper and retry.";
+      return "The Rednote audio was prepared, but local transcription could not finish. Check Whisper with omd doctor in Terminal, using the same OMD executable shown in Settings → OMD Home → Capture and processing. For optional-tool installation, see https://github.com/omd-local/markdown-everything#optional-transcription-and-ocr. After resolving the tool issue, choose Retry capture.";
     case "xhs_polish_failed":
       return "The Rednote transcript was created, but Markdown polish could not finish. Check the local writing model, then retry.";
     case "douyin_redirect_rejected":
