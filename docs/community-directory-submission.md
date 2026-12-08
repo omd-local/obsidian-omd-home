@@ -1,6 +1,6 @@
 # Community directory submission preparation
 
-This guide prepares the Home **0.2.3** listing and official preview scan.
+This guide records the public Home **0.2.3** baseline and prepares the next listing and official preview scan. Before using the listing copy, complete [the next-candidate release gates](#before-submitting-the-next-candidate) and replace its version with the newly published release.
 The public GitHub Release does not establish approval in the Obsidian Community directory.
 
 The shared OMD **0.3.0b6** backend is available through the public
@@ -134,6 +134,10 @@ the actual feedback before claiming directory availability. The directory's
 **Publish** action controls the listing; it does not bypass installation errors.
 The source manifest and matching tag/assets must agree. See the
 [official submission walkthrough](https://docs.obsidian.md/Plugins/Releasing/Submit%20your%20plugin).
+
+## Before submitting the next candidate
+
+The next source candidate restricts optional Whisper Capture and transcript repair to complete, independently installed local models. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist and publish a new plugin version; the public 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
 
 ## Submission records
 

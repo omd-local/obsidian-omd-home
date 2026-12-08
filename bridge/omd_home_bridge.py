@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import importlib.metadata
 import http.client
 import ipaddress
 import json
@@ -220,6 +221,7 @@ SENSITIVE_BRIDGE_ACTIONS = {
     "execute_ai",
     "prepare_transcript_repair_media",
     "retranscribe_transcript_range",
+    "check_local_whisper_compatibility",
 }
 SAFE_ERROR_CODES = frozenset({
     "cancelled",
@@ -246,7 +248,27 @@ SAFE_ERROR_CODES = frozenset({
     "stream_error",
     "timeout",
     "transport_error",
+    "local_whisper_model_missing",
+    "local_whisper_setup_required",
+    "local_whisper_transcription_failed",
 })
+
+LOCAL_WHISPER_MODEL_MISSING_MESSAGE = (
+    "The local Whisper model is not installed or its cache is incomplete. "
+    "Run OMD Home: Open setup guide, follow Audio transcription to install "
+    "the model separately in Terminal, then retry. OMD Home does not download speech models."
+)
+LOCAL_WHISPER_SETUP_REQUIRED_MESSAGE = (
+    "The selected faster-whisper backend requires tokenizers 0.15.2 or newer for offline model loading. "
+    "Update tokenizers separately in the existing OMD Python environment, then retry. "
+    "Run OMD Home: Open setup guide → Audio transcription for guidance. "
+    "OMD Home does not install or update speech dependencies."
+)
+LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE = (
+    "Local Whisper could not produce a transcript. Run OMD Home: Open setup guide → "
+    "Audio transcription to check the separately installed model and tools, "
+    "then retry. OMD Home does not download speech models."
+)
 
 
 class BridgeSafeError(RuntimeError):
@@ -282,6 +304,9 @@ def main() -> int:
     try:
         request = _request()
         action = _string(request, "action")
+        if action == "check_local_whisper_compatibility":
+            _check_local_whisper_compatibility()
+            return _send({"ok": True})
         if action == "capture_reddit_embed":
             return _send({"ok": True, "output": _capture_reddit_embed(request)})
         if action == "search":
@@ -833,7 +858,49 @@ def _standardize_playable_audio(source: Path, output: Path) -> None:
         raise RuntimeError("ffmpeg could not prepare review audio")
 
 
+def _check_local_whisper_compatibility() -> None:
+    if os.environ.get("OMD_WHISPER_BACKEND", "").strip().lower() not in {
+        "faster", "faster-whisper", "faster_whisper",
+    }:
+        return
+    try:
+        installed = importlib.metadata.version("tokenizers")
+    except importlib.metadata.PackageNotFoundError:
+        return  # The backend reports its existing missing-dependency recovery.
+    version = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:[.+-].*)?", installed)
+    if version is None or tuple(map(int, version.group(1, 2, 3))) < (0, 15, 2):
+        # Older tokenizers can fetch an absent tokenizer through Rust, bypassing
+        # HF_HUB_OFFLINE even when the model weights are cached.
+        raise BridgeSafeError(
+            LOCAL_WHISPER_SETUP_REQUIRED_MESSAGE,
+            code="local_whisper_setup_required",
+        )
+
+
+def _missing_local_whisper_model(exc: BaseException) -> bool:
+    details: list[str] = []
+    current: BaseException | None = exc
+    for _ in range(4):
+        if current is None:
+            break
+        details.append(f"{type(current).__name__}: {str(current)[:32_000]}")
+        stderr = getattr(current, "stderr", None)
+        if isinstance(stderr, str):
+            details.append(stderr[:32_000])
+        current = current.__cause__
+    detail = "\n".join(details)
+    return bool(re.search(
+        r"LocalEntryNotFoundError|OfflineModeIsEnabled|cannot find an appropriate cached snapshot|"
+        r"outgoing traffic has been disabled|not found in the cached files|"
+        r"(?:FileNotFoundError|no such file)[\s\S]{0,300}(?:config\.json|tokenizer\.json|model\.bin|"
+        r"(?:model|weights)\.(?:safetensors|npz))",
+        detail,
+        re.IGNORECASE,
+    ))
+
+
 def _retranscribe_transcript_range(request: dict[str, Any]) -> dict[str, Any]:
+    _check_local_whisper_compatibility()
     cache = _repair_cache_directory(request, create=False)
     media = Path(_string(request, "media_path")).expanduser().resolve(strict=True)
     if not media.is_file() or not media.is_relative_to(cache):
@@ -884,9 +951,24 @@ def _retranscribe_transcript_range(request: dict[str, Any]) -> dict[str, Any]:
         _clip_repair_audio(media, clip, context_start, context_end)
         try:
             transcript = transcribe(clip, cache, DEFAULT_MODEL, language)
+        except SystemExit as exc:
+            if exc.code != 1:
+                raise
+            # b6 reports an absent MLX output with fatal(...), which exits the
+            # interpreter instead of raising Exception. Keep that failure safe.
+            raise BridgeSafeError(
+                LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE,
+                code="local_whisper_transcription_failed",
+            ) from exc
         except Exception as exc:
-            raise RuntimeError(
-                "Local Whisper could not re-transcribe the selected range. Check the local speech setup, then try again."
+            if _missing_local_whisper_model(exc):
+                raise BridgeSafeError(
+                    LOCAL_WHISPER_MODEL_MISSING_MESSAGE,
+                    code="local_whisper_model_missing",
+                ) from exc
+            raise BridgeSafeError(
+                LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE,
+                code="local_whisper_transcription_failed",
             ) from exc
 
         detected_language = _optional_string(transcript.get("language")) or language
@@ -3353,6 +3435,14 @@ def _error_payload(exc: Exception, action: str = "") -> dict[str, Any]:
             "consent_mismatch": "Cloud request approval no longer matches the current request; preview again.",
             "consent_expired": "Cloud request approval expired; preview again.",
         }[payload["code"]]
+    elif action in {"check_local_whisper_compatibility", "retranscribe_transcript_range"} and payload.get("code") in {
+        "local_whisper_model_missing", "local_whisper_setup_required", "local_whisper_transcription_failed",
+    }:
+        payload["message"] = {
+            "local_whisper_model_missing": LOCAL_WHISPER_MODEL_MISSING_MESSAGE,
+            "local_whisper_setup_required": LOCAL_WHISPER_SETUP_REQUIRED_MESSAGE,
+            "local_whisper_transcription_failed": LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE,
+        }[payload["code"]]
     elif _is_provider_error(payload):
         payload["message"] = "Provider operation failed."
     elif action in SENSITIVE_BRIDGE_ACTIONS:
@@ -3364,6 +3454,8 @@ def _error_payload(exc: Exception, action: str = "") -> dict[str, Any]:
 
 def _allowlisted_action_error_message(action: str, message: str) -> str:
     allowed = {
+        LOCAL_WHISPER_MODEL_MISSING_MESSAGE,
+        LOCAL_WHISPER_SETUP_REQUIRED_MESSAGE,
         "This OMD build cannot access provider credentials yet. Update OMD and try again.",
         "This OMD build cannot validate provider models yet. Update OMD and try again.",
         "This OMD build cannot run AI answers yet. Update OMD and try again.",
