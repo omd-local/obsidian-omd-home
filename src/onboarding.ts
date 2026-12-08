@@ -10,7 +10,7 @@ Set up the local OMD converter, then save your first webpage as a Markdown note 
 1. **Check OMD.** [Open OMD settings](obsidian://omd-home-settings) → **Capture and processing** → **Detect OMD** (or **Check again**). Already installed? Use this check too. When it shows **OMD ready**, skip to step 3.
 
 2. **Install OMD if missing.** On macOS, close Settings and run **OMD Home: Open home** (**⌘P**), then choose **Needs attention → Download OMD engine**.
-   - Follow [Mac backend setup](${MAC_SETUP_GUIDE}#install-backend) for Homebrew or tool repairs. Select **Copy install command**, run it in Terminal, then return to the window → **Check OMD connection**. Continue at **OMD ready**.
+   - The window checks your existing engine first. If it is ready, select **Capture URL or file**. Otherwise follow [Mac backend setup](${MAC_SETUP_GUIDE}#install-backend), select **Copy install command**, run it in Terminal, then return → **Check OMD connection**. This Homebrew route may need Command Line Tools; the full Xcode app is not required.
    - On **Windows/Linux**, follow the [manual CLI installation](https://github.com/omd-local/markdown-everything#manual-install), then return to [OMD settings](obsidian://omd-home-settings) → **Check again**.
    - Already installed on Mac? Use the [connection checks](${MAC_SETUP_GUIDE}#4b-connect-from-obsidian), including \`omd --version\`.
 

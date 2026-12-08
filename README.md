@@ -41,7 +41,7 @@ suggested links and tags before choosing **Apply**.
 ## Install
 
 > **First-install candidate testing:** download Home 0.2.3 from the matching
-> successful PR #11 CI artifact for these UX updates (or the main artifact after merge), then follow the Mac guide in a test vault. Install OMD **0.3.0b6**
+> successful main CI artifact for the commit you intend to test, then follow the Mac guide in a test vault. For an open PR, use its matching PR artifact. Install OMD **0.3.0b6**
 > separately for basic Capture and optional DeepSeek; no separate DeepSeek
 > engine environment, app or native installer is required.
 > **Engine beta available (2026-12-05):** the OMD 0.3.0b6 Release and matching Homebrew formula are public. Home 0.2.3 remains a plugin candidate.
@@ -139,8 +139,10 @@ For an existing Homebrew installation, run `brew update` and
 `brew upgrade omd-local/omd/omd` instead. Confirm **0.3.0b6** and protocol **1**
 using the exact executable that Home checks.
 
-Homebrew may require current Command Line Tools and installs its own Python and
-conversion dependencies. A downloaded bottle or an `xcode-select: install requested`
+An existing compatible OMD engine can connect and capture without Homebrew or
+developer-tool setup. **Download OMD engine** checks that connection first.
+The current Homebrew source-install route may require current Command Line Tools
+and installs its own Python and conversion dependencies. A downloaded bottle or an `xcode-select: install requested`
 message does not prove installation completed. If Homebrew fails with an outdated
 Command Line Tools or Tahoe error, open **Download OMD engine** for automatic tool
 checks and specific repair steps, then choose **Check tools again**. Manual diagnostics are in
@@ -148,6 +150,11 @@ checks and specific repair steps, then choose **Check tools again**. Manual diag
 [简体中文](docs/getting-started-mac.md#install-backend). This candidate improves
 guidance; it does not remove those external prerequisites. Existing source/Python
 environment users can retain the [public source-install route](https://github.com/omd-local/markdown-everything#quick-start).
+
+The full Xcode app and `sudo xcodebuild -license accept` are not default setup
+requirements. An uncertain tool check offers **Check tools again** first and a
+clearly labelled manual installation option. A real missing prerequisite still
+needs repair. After installing, use **Check OMD connection** to confirm success.
 
 In **Settings > OMD Home**, scroll to **Capture and processing** and select
 **Detect OMD** or **Check again**. These backend checks are separate from AI's
@@ -672,10 +679,11 @@ past a missing or outdated candidate to find a current one.
 Search and Capture appear first in Home. **Needs attention** sits below them,
 to the left of **OMD Inbox** in wider panes; narrow panes stack these sections.
 If no compatible install is found, **Needs attention** offers **Download OMD engine**.
-It opens an installation window that checks
-Homebrew on macOS, links to its official installer when needed, and provides
+The installation window checks your existing engine first. A working engine
+goes directly to Capture. Otherwise, on macOS it checks the tools needed by
+the current Homebrew route, links to the official installer when needed, and provides
 `brew install omd-local/omd/omd` to copy into Terminal. Return to that window and
-select **Check OMD connection** under **After installation** at the bottom; a successful check enables
+select **Check OMD connection** under **OMD connection** at the bottom; a successful check enables
 **Capture URL or file**. Settings still offers **Copy install steps** and
 **Check again** under **Capture and processing**. Installation runs outside
 Obsidian; the plugin only checks readiness and copies commands.

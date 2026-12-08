@@ -10,5 +10,8 @@
 - Align English and Chinese setup links and disclose transcript audio caching.
 - Keep both Cookie setup guides on main so help links survive historical commit cleanup.
 - Offer manually requested main candidates with matching checksums, build identity and signed provenance.
+- Check a working OMD engine before Homebrew or developer-tool setup; keep CLT requirements specific to the source-install route.
+- Replace generic Xcode-license repairs with targeted tool-selection recovery; clarify retry and manual installation when checks are uncertain.
+- Retain redacted failure diagnostics and separate engine readiness from task activity in Home.
 
 This candidate is not a Marketplace release. See the [release checklist](release-checklist.md), [installation guide](getting-started-mac.en.md), and [testing guide](testing.md).

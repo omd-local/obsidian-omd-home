@@ -32,6 +32,7 @@ class Button {
   setButtonText(value: string): this { this.text = value; return this; }
   setDisabled(value: boolean): this { this.disabled = value; return this; }
   setCta(): this { return this; }
+  removeCta(): this { return this; }
   onClick(action: () => unknown): this { this.action = action; return this; }
 }
 
@@ -75,7 +76,7 @@ function harness(platform: string, brew: () => Promise<string | null>) {
 }
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 10; i += 1) await Promise.resolve();
+  for (let i = 0; i < 60; i += 1) await Promise.resolve();
 }
 
 test("missing Homebrew offers its official installer before enabling the OMD command", async () => {
@@ -97,7 +98,7 @@ test("the initial tool check keeps the install command disabled until its result
     const h = harness("darwin", async () => "/opt/homebrew/bin/brew");
     h.modal.inspectDeveloperTools = () => new Promise((resolve) => { finish = resolve; });
     h.modal.onOpen();
-    await Promise.resolve();
+    await settle();
     const button = h.content.button("Copy install command");
     assert.equal(button.disabled, true, "Do not allow install copying while the first tool check is pending");
     finish({ state, message: "Tool check completed.", diagnostics: "" });
@@ -143,15 +144,17 @@ test("closing during Homebrew detection prevents stale modal updates", async () 
   let finish!: (value: string | null) => void;
   const h = harness("darwin", () => new Promise((resolve) => { finish = resolve; }));
   h.modal.onOpen();
+  await settle();
   h.modal.onClose();
   finish(null);
-  await Promise.resolve();
+  await settle();
   assert.equal(h.content.all().some((element) => element.href === "https://brew.sh/"), false);
 });
 
-test("other desktop systems use the CLI route without probing Homebrew", () => {
+test("other desktop systems use the CLI route without probing Homebrew", async () => {
   const h = harness("linux", async () => { assert.fail("Unexpected Homebrew detection"); });
   h.modal.onOpen();
+  await settle();
   assert.ok(h.content.all().some((element) => element.href.endsWith("markdown-everything#quick-start")));
 });
 

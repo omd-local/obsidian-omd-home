@@ -60,6 +60,28 @@ add `--bundle /path/to/PROVENANCE.sigstore.json` to the `gh` command. Regular pu
 and PR runs still provide checksums and build identity, without this signed bundle.
 These candidate artifacts expire after 14 days and do not publish a Release.
 
+## OMD connection and installation recovery
+
+Open **Needs attention → Download OMD engine**. The window checks your existing
+engine first. If it connects, select **Capture URL or file**; no Homebrew or
+developer-tool setup is needed for that working engine.
+
+If OMD is missing, the current Homebrew source-install route checks the tools it
+needs. Follow the numbered repair steps, then **Check tools again**. The full
+Xcode app and `sudo xcodebuild -license accept` are not default setup requirements;
+Apple's CLT installer has its own separate agreement. A broken developer-tools
+selection gets a targeted recovery action when working CLT is available.
+
+An unknown result or timeout prioritizes **Check tools again** and keeps a
+clearly labelled, unverified manual-installation alternative. It must not claim
+that installation passed. **Technical details → Copy diagnostics** includes the
+relevant command, exit status or timeout, and a redacted failure reason.
+
+Run the copied install command in Terminal, wait for completion, then return to
+**OMD connection → Check OMD connection**. Only a successful connection enables
+**Capture URL or file**. In Home's **System**, **OMD engine** reports connection
+status separately from **Task** activity; an idle task does not mean OMD is ready.
+
 ## Optional features
 
 - Local AI: follow **Copy install command → Terminal → Check setup**. For
