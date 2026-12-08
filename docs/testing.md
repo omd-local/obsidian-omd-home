@@ -21,6 +21,12 @@ Use a disposable vault and synthetic inputs. Keep personal notes, account data, 
 
 [Fixture inputs](manual-test-fixtures/README.md) and the [synthetic benchmark vault](benchmark-vault/README.md) contain disposable examples. See the [installation guide](getting-started-mac.en.md) for missing-engine or Command Line Tools recovery. Optional model and API setup requires separate consent and installation.
 
+## Optional transcription model boundary (next candidate)
+
+Use a disposable user/profile or a temporary Hugging Face cache; do not remove your working model cache. With no model in that isolated cache, run audio Capture and a transcript-range repair. Each must stop with manual setup guidance, leave existing notes unchanged, and make no model-download request. A partial snapshot, including a missing tokenizer for faster-whisper, must also fail closed.
+
+Install the exact selected model independently in Terminal following [optional transcription setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon). Check it offline, then retry in the same environment: audio Capture should create an Inbox transcript; a range repair should remain a preview until Apply. Confirm ordinary webpage Capture, cancellation and approved cloud answers still work. Public 0.2.3 predates this guard; record the exact candidate source SHA and repeat these checks on the next published plugin assets.
+
 ## Check source changes
 
 From a clean source checkout with Node.js installed:

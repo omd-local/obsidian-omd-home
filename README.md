@@ -1,42 +1,24 @@
 **[English](README.md) | [简体中文](README.zh-CN.md)**
 
-<div align="center">
-
-<img src="docs/assets/omd-home-icon.png" alt="OMD Home pixel icon: a doorway inside a Markdown note" width="64">
-
-<sub>OMD HOME // 0.2.3</sub>
+<img src="docs/assets/omd-home-icon.png" alt="OMD Home pixel icon: a doorway inside a Markdown note" width="48" align="right">
 
 # OMD Home
 
-</div>
+Capture sources as Markdown, review your Inbox, and plan your day in Obsidian.
+
+<sub>OMD HOME // 0.2.3 · Desktop only</sub>
+
+**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
 
 ## About
 
-OMD Home is an Obsidian desktop plugin for turning files and web pages into
-Markdown notes, seeing what's on your calendar, and asking questions with
-answers grounded in your own notes. Save a source, review suggested links and
-tags, and keep the result in your own vault.
+Save webpages and files in your own vault, review suggested links and tags, and
+ask questions with answers grounded in your notes. The separately installed OMD
+engine handles Capture; local AI, cloud answers and Apple Calendar sync are optional.
 
-Capture needs the separately installed OMD backend. AI and Apple Calendar
-integration are optional.
+<a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="OMD Home in Obsidian with capture actions, upcoming events, and Markdown captures in Inbox." width="960" /></a>
 
-**[Get started →](#install)**
-
-[English installation guide](docs/getting-started-mac.en.md) · [简体中文安装指南](docs/getting-started-mac.md)
-
-[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
-
-<a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="OMD Home in Obsidian with capture actions, upcoming events, and Markdown captures in Inbox." width="100%" /></a>
-
-<sub>Edited Home preview with illustrative demo content. Personal titles have been replaced; the view is cropped to the top dashboard. Click the image to view it at full size.</sub>
-
-## From a web page to a Markdown note
-
-Paste an article URL into **Capture URL or file**. OMD saves a Markdown note
-in your vault and lists it in **Inbox**. With local AI configured, review its
-suggested links and tags before choosing **Apply**.
-
-<img src="docs/assets/omd-home-capture-flow.svg" alt="Save a URL or file as Markdown, then review optional local AI suggestions before applying links and tags." />
+<sub>Edited Home preview with illustrative demo content. Personal titles have been replaced; click to view the full image.</sub>
 
 ## Install
 
@@ -76,35 +58,6 @@ the optional Calendar helper. If the folder icon cannot open a missing directory
 the [manual Mac steps](docs/getting-started-mac.en.md#manual-install) explain how to enter the existing `.obsidian`
 directory and create only the ordinary `plugins` and `omd-home` folders.
 
-<details>
-<summary><strong>Optional: install with BRAT</strong></summary>
-
-[BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate community
-plugin by **TfTHacker** that downloads and places the release files for you.
-
-1. In **Settings > Community plugins > Browse**, search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
-2. In **Settings > BRAT**, select **Add beta plugin** and paste
-   `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
-3. Choose **0.2.3**, leave GitHub token blank for this public repository,
-   check **Enable after installing the plugin**, and select **Add plugin**.
-4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
-
-Choosing **0.2.3** pins that plugin version. BRAT does not install the backend,
-models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
-or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click.
-
-</details>
-
-<details>
-<summary><strong>Optional: test an unreleased CI candidate</strong></summary>
-
-Use the [candidate testing guide](docs/first-install-beta.md#optional-test-a-ci-candidate)
-only when explicitly testing a main commit or an open PR. CI artifacts require
-GitHub sign-in, expire after 14 days and are separate from public Release assets.
-Verify their `build-info.json` and `SHA256SUMS`; do not substitute an older PR package.
-
-</details>
-
 ### 2. Install the local OMD backend for capture
 
 OMD performs conversion on your computer. OMD Home does not install, update,
@@ -124,6 +77,12 @@ omd capabilities --json
 For an existing Homebrew installation, run `brew update` and
 `brew upgrade omd-local/omd/omd` instead. Confirm **0.3.0b6** and protocol **1**
 using the exact executable that Home checks.
+
+Return to **Settings > OMD Home > Capture and processing**, select **Detect OMD**
+or **Check again**, and continue when OMD is ready.
+
+<details>
+<summary>Engine connection, Command Line Tools and upgrade help</summary>
 
 An existing compatible OMD engine can connect and capture without Homebrew or
 developer-tool setup. **Download OMD engine** checks that connection first.
@@ -149,16 +108,6 @@ see [Connect OMD](#connect-omd) if Obsidian resolves a different installation fr
 Terminal. Continue after the backend reports ready. AI, OCR, transcription and
 Calendar are configured separately according to the features you use.
 
-### 3. Save your first Markdown note
-
-1. Open **Capture URL or file**.
-2. Paste a simple public URL such as `https://example.com/`, or drag one small HTML or PDF file from Finder onto **Drop a local file here** inside the dialog.
-3. For this first conversion test, leave **Polish Markdown** and **Review links and tags** off. Enable them after setting up local AI.
-4. Select **Capture**, watch **Current task**, then open the saved note from **OMD Inbox** and check its content and source.
-
-Next, add [OCR languages, audio transcription, local AI or Calendar integration](#choose-your-setup)
-for the workflows you use. The separate backend browser UI is deferred; OMD
-Home provides the Obsidian interface.
 
 **Upgrading:** back up your vault, stop captures and disable the plugin before
 replacing the three plugin files. Preserve `data.json`, your notes and any
@@ -166,7 +115,53 @@ separately installed helper. Upgrade the external CLI through its existing
 Homebrew or source/Python environment route; the plugin does not update it.
 See the Mac guides for recovery and helper upgrades.
 
+</details>
+
+### 3. Save your first Markdown note
+
+1. Open **Capture URL or file**.
+2. Paste a simple public URL such as `https://example.com/`, or drag one small HTML or PDF file from Finder onto **Drop a local file here** inside the dialog.
+3. For this first conversion test, leave **Polish Markdown** and **Review links and tags** off. Enable them after setting up local AI.
+4. Select **Capture**, watch **Current task**, then open the saved note from **OMD Inbox** and check its content and source. The example webpage is saved under `Sources/Web/`.
+
+Next, add [OCR languages, audio transcription, local AI or Calendar integration](#choose-your-setup)
+for the workflows you use. The separate backend browser UI is deferred; OMD
+Home provides the Obsidian interface.
+
+<details>
+<summary>Other installation options: BRAT and CI candidates</summary>
+
+### Install with BRAT
+
+[BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate community
+plugin by **TfTHacker** that downloads and places the release files for you.
+
+1. In **Settings > Community plugins > Browse**, search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
+2. In **Settings > BRAT**, select **Add beta plugin** and paste
+   `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
+3. Choose **0.2.3**, leave GitHub token blank for this public repository,
+   check **Enable after installing the plugin**, and select **Add plugin**.
+4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
+
+Choosing **0.2.3** pins that plugin version. BRAT does not install the backend,
+models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
+or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click.
+
+### Test an unreleased CI candidate
+
+Use the [candidate testing guide](docs/first-install-beta.md#optional-test-a-ci-candidate)
+only when explicitly testing a main commit or an open PR. CI artifacts require
+GitHub sign-in, expire after 14 days and are separate from public Release assets.
+Verify their `build-info.json` and `SHA256SUMS`; do not substitute an older PR package.
+
+</details>
+
 ## Core workflows
+
+Start with Capture. Expand a workflow when you want to explore it.
+
+<details>
+<summary>Home, Omnibox, Calendar and Inbox</summary>
 
 ### One doorway, four rooms
 
@@ -189,6 +184,19 @@ Widgets use a 12-column grid, move occupied cards out of the way, and keep their
 layout per device viewport. Standard sizes are always available from each
 widget menu, so a desktop layout does not have to fit a different screen.
 
+</details>
+
+<details>
+<summary>Capture sources and review changes</summary>
+
+### From a web page to a Markdown note
+
+Paste an article URL into **Capture URL or file**. OMD saves a Markdown note
+in your vault and lists it in **Inbox**. With local AI configured, review its
+suggested links and tags before choosing **Apply**.
+
+<img src="docs/assets/omd-home-capture-flow.svg" alt="Save a URL or file as Markdown, then review optional local AI suggestions before applying links and tags." />
+
 ### Bring sources in. Decide what changes.
 
 Paste one public URL, paste one local file path, drop one file onto Home, or
@@ -205,9 +213,6 @@ tag changes wait for review.
 
 <img src="docs/assets/omd-home-source-menu.svg" alt="OMD source menu: documents, OCR images, local audio, webpages, public posts, media URLs, backend-only batches, and separate Douyin and Xiaohongshu cookie access." />
 
-<details>
-<summary><strong>Text version // formats, sources, and requirements</strong></summary>
-
 | Source | Formats or examples | Requirements and limits |
 |---|---|---|
 | **Documents** | PDF, DOCX, PPTX, XLSX, HTML, CSV, JSON, XML, EPUB, ZIP | MarkItDown and the relevant converters. |
@@ -218,8 +223,6 @@ tag changes wait for review.
 | **Media URLs** | Apple Podcasts, YouTube, TikTok, Bilibili | Metadata and local transcription; install the selected route's tools and model, including yt-dlp for video URLs. Missing tools or source access can stop Capture. |
 | **Local batches** | Folders and saved one-item-per-line lists | Backend CLI only; each item is routed independently. Not connected to Home Capture. |
 | **Douyin / Xiaohongshu (Rednote)** | A URL or supported single-link share message | Normally require separate Netscape-format `cookies.txt` exports from `douyin.com` and `xiaohongshu.com`, respectively. Use only authorised accounts and content; do not reuse cookie files across platforms or commit them. |
-
-</details>
 
 OMD does not bypass paywalls, login gates, captchas, access controls, or platform
 restrictions. Public posts may be deleted, private, quarantined, region-blocked,
@@ -245,6 +248,11 @@ When OMD flags an incomplete or problematic transcript, **Review and repair
 transcript** offers a separate review flow. Inspect the proposed repair before
 applying it; automatic tests do not guarantee every speech segment is correct.
 
+</details>
+
+<details>
+<summary>Ask questions with citations from your vault</summary>
+
 ### Ask the vault. See the evidence.
 
 Type `@` in the omnibox to ask a question. Vault Q&A is read-only and renders
@@ -267,6 +275,11 @@ restored locally after a cloud answer returns.
 
 For model selection and optional hosted answers, see [local AI and cloud answers](#local-ai-and-cloud-answers).
 
+</details>
+
+<details>
+<summary>Create events and review calendar conflicts</summary>
+
 ### Calendar sync with no silent winner
 
 Create a vault-only Markdown event or link it to a writable calendar selected
@@ -282,7 +295,14 @@ in settings. OMD Home never enables every calendar by default.
   exclusive calendar date.
 - When both linked copies change before sync, OMD Home asks which side to keep.
 
+</details>
+
 ## Choose your setup
+
+Basic Capture needs OMD. Add the optional tools only for features you use.
+
+<details>
+<summary>Feature requirements, OCR and audio transcription</summary>
 
 Start with the vault and basic capture, then add tools for the workflows you
 want. The plugin checks each backend capability before enabling its integration.
@@ -328,8 +348,15 @@ preset fails, install the named Tesseract language pack and check
 `tesseract --list-langs` before retrying.
 
 The [audio transcription steps](docs/getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon)
-cover Whisper and its default model. A first model download needs network
-access and disk space; complete a short real capture before a demo.
+cover the separate Whisper tools and model setup. In the next plugin release,
+Capture uses cached model files only. If the model is missing, follow the guide
+to install it independently in Terminal, then retry Capture. The published 0.2.3
+release still permits Whisper’s first-use download; it does not include this safeguard.
+
+</details>
+
+<details>
+<summary>Local AI, semantic search and optional cloud answers</summary>
 
 ### Local AI and cloud answers
 
@@ -347,9 +374,6 @@ Settings provide:
 - **Test semantic search** for local retrieval.
 - `OMD Home: Refresh local AI models` from the command palette when you want to
   rescan local Ollama models without changing the saved selection.
-
-<details>
-<summary><strong>ASK VAULT SETUP // local by default, cloud by per-request approval</strong></summary>
 
 1. [Install the Ollama Mac app](https://ollama.com/download), move it to
    Applications, open it, and leave it running. OMD Home checks the macOS CLI
@@ -457,10 +481,10 @@ it never writes the file for you.
 
 </details>
 
-### Apple Calendar setup
-
 <details>
-<summary><strong>CALENDAR SETUP // EventKit and selected accounts</strong></summary>
+<summary>Connect selected Apple Calendar accounts</summary>
+
+### Apple Calendar setup
 
 Apple Calendar integration needs macOS 14+ and a separately built EventKit helper.
 Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
@@ -482,6 +506,9 @@ Windows and Linux keep Markdown calendar features but do not expose Apple
 Calendar controls.
 
 </details>
+
+<details>
+<summary>Capture Douyin and Xiaohongshu / Rednote posts</summary>
 
 ### Douyin and Xiaohongshu / Rednote access
 
@@ -509,9 +536,6 @@ Local OMD uses matching cookies for approved platform HTTPS requests, never AI
 providers. Cookie files can represent your login: use authorised accounts and
 content, and never commit or share the files. Exporting cookies does not guarantee
 that a platform will allow capture.
-
-<details>
-<summary><strong>Readiness checks and retries</strong></summary>
 
 Paste a URL or a platform share message containing exactly one HTTP(S) URL.
 Start with a real public post you can open; illustrative short links are not test
@@ -546,8 +570,14 @@ repaired or replaced file is used.
 ## Privacy and failure boundaries
 
 - No OMD Home telemetry, ads, account creation, or payment flow.
-- No helper install, executable update, model download, or automatic model switch.
-  Model setup displays a validated command; copying it does not execute it.
+- **Optional accounts and costs:** Ollama Cloud, OpenAI API, Anthropic API and
+  DeepSeek API use separate provider accounts and may charge usage fees. Capture
+  contacts the submitted source; cloud answers send only explicitly approved
+  question/evidence content to the selected provider. Local capture needs no AI account.
+- No helper install, executable update, or automatic model switch. Ollama model
+  setup displays a validated command; copying it does not execute it. The next
+  plugin release also requires separately installed Whisper model files; the
+  published 0.2.3 release can still trigger Whisper’s first-use download.
 - OMD setup actions copy official text or open an external guide. They never
   execute an installer or mutate a Python environment.
 - OMD Home reads and writes the current vault. A local file capture reads only
@@ -581,7 +611,7 @@ repaired or replaced file is used.
   provider. Review generated answers, links, and tags before relying on them.
 
 <details>
-<summary><strong>Local AI endpoints and per-request cloud approval</strong></summary>
+<summary>Local AI endpoints and per-request cloud approval</summary>
 
 Local Ollama remains the default answer path. Hosted providers are explicit
 opt-ins: every cloud answer request shows a preview with the selected provider,
@@ -621,6 +651,9 @@ with your plugin/backend versions and relevant check output. Remove private
 paths and credentials; never include cookies or API keys. Use the
 [security policy](SECURITY.md) for private vulnerability reports.
 
+<details>
+<summary>Reddit capture and manual recovery</summary>
+
 ### Capture a Reddit post
 
 Paste a Reddit post URL into **Capture URL or file** and run Capture. If the
@@ -654,6 +687,11 @@ URL and tags, and labels the note `capture_method: pasted_text`. It does not
 read browser cookies or the clipboard, fetch missing comments, use AI, or require
 a new engine version. Existing notes are not overwritten. If Reddit returns
 HTTP 429, wait before retrying automatic Capture.
+
+</details>
+
+<details>
+<summary>Find or reconnect an existing OMD engine</summary>
 
 ### Connect OMD
 
@@ -689,13 +727,15 @@ optional app-runtime compatibility uses isolated Python with bytecode writes
 disabled; this release does not distribute an app. Home starts only the local executable you
 configured or that passed automatic capability checks.
 
+</details>
+
+<details>
+<summary>Command palette, task status and cancellation</summary>
+
 ### Commands and status
 
 The command palette exposes the main workflows without requiring the Home view
 to be open:
-
-<details>
-<summary><strong>Commands, task status and cancellation</strong></summary>
 
 - **Open home** and **Focus omnibox**
 - **Open calendar**, **Create event**, and **Sync linked calendar events**
@@ -737,15 +777,29 @@ more than one URL, or a non-HTTP(S) scheme is rejected instead of guessing.
 
 </details>
 
+## Guides and support
+
+<a id="release-and-contributor-guides"></a>
+
+| Read this | When you need it |
+|---|---|
+| [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
+| [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
+| [Product changes](docs/update-log.md) | User-facing changes in 0.2.3 |
+| [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
+| [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
+| [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
+| [Third-party notices](THIRD_PARTY_NOTICES) | Licences and notices for bundled third-party components |
+
+<details>
+<summary>Development, checks and release packaging</summary>
+
 ## Development and release
 
 [![CI](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml/badge.svg)](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/omd-local/obsidian-omd-home?style=flat-square&label=release)](https://github.com/omd-local/obsidian-omd-home/releases/latest)
 
 ### From source
-
-<details>
-<summary><strong>Build current main and install into a test vault</strong></summary>
 
 ```bash
 git clone --branch main --single-branch https://github.com/omd-local/obsidian-omd-home.git
@@ -771,12 +825,7 @@ npm run install:test-vault
 existing plugin `data.json`. It also copies `dist/omd-eventkit` when a built
 executable helper is present. Settings and this optional helper are not release assets.
 
-</details>
-
 ### Checks and contract fixtures
-
-<details>
-<summary><strong>Run checks and review backend contract updates</strong></summary>
 
 Run typecheck, lint, tests and the production build:
 
@@ -793,22 +842,7 @@ node scripts/sync-omd-contract-fixtures.mjs /path/to/omd
 After reviewing upstream contract and validator changes, accept an intentional
 fixture update with `--accept`.
 
-</details>
-
-### Release and contributor guides
-
-| Read this | When you need it |
-|---|---|
-| [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
-| [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
-| [Product changes](docs/update-log.md) | User-facing changes in 0.2.3 |
-| [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
-| [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
-| [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
-| [Third-party notices](THIRD_PARTY_NOTICES) | Licences and notices for bundled third-party components |
-
-<details>
-<summary><strong>Release packaging and acceptance</strong></summary>
+### Release packaging and acceptance
 
 GitHub release assets contain exactly `main.js`, `manifest.json`, and
 `styles.css`. External helpers remain optional manual prerequisites and must not
@@ -829,6 +863,8 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 OMD Home is maintained by [shion92](https://github.com/shion92) and OMD Local
 contributors.
 
+[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
+
 ## License
 
 [![License: PolyForm Shield](https://img.shields.io/badge/License-PolyForm%20Shield-202124?style=flat-square)](LICENSE)
@@ -842,11 +878,3 @@ license from the copyright holders.
 The licence text controls if this summary and the licence differ. Third-party
 components remain under their own licences; see
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
-
-<div align="center">
-
-**CAPTURE ON REQUEST -> REVIEW AI CHANGES -> KEEP THE VAULT YOURS**
-
-[Get started](#install)
-
-</div>

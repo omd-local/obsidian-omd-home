@@ -41,6 +41,7 @@ export interface SpawnOptions {
   maxStdoutBytes?: number;
   maxStderrBytes?: number;
   shell?: false;
+  localWhisperModelsOnly?: boolean;
 }
 
 const DEFAULT_MAX_STDOUT_CHARS = 1_000_000;
@@ -61,6 +62,13 @@ const OMD_PLANNED_OUTPUT_NAME = /^\d{4}-\d{2}-\d{2}-.+-[0-9a-f]{8}\.md$/u;
 
 export const MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE =
   "The local model tried to change words, numbers, links, or another protected source detail. OMD discarded the result. Your note is unchanged.";
+
+export const LOCAL_WHISPER_MODEL_MISSING_MESSAGE =
+  "The local Whisper model is not installed or its cache is incomplete. Run OMD Home: Open setup guide, follow Audio transcription to install the model separately in Terminal, then retry. OMD Home does not download speech models.";
+export const LOCAL_WHISPER_SETUP_REQUIRED_MESSAGE =
+  "The selected faster-whisper backend requires tokenizers 0.15.2 or newer for offline model loading. Update tokenizers separately in the existing OMD Python environment, then retry. Run OMD Home: Open setup guide → Audio transcription for guidance. OMD Home does not install or update speech dependencies.";
+export const LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE =
+  "Local Whisper could not produce a transcript. Run OMD Home: Open setup guide → Audio transcription to check the separately installed model and tools, then retry. OMD Home does not download speech models.";
 
 function normalizeAnswerCompatibility(value: unknown): AnswerModelCompatibilityStatus {
   return value === "supported" || value === "unsupported" || value === "unverified"
@@ -519,6 +527,21 @@ export class OmdBridge {
     signal?: AbortSignal,
   ): Promise<string | null> {
     this.assertDesktop();
+    if (isFasterWhisperBackend()) {
+      const inspection = await this.spawnManagedProcess(executable, ["inspect", request.source, "--json"], {
+        signal,
+        timeoutMs: CAPTURE_INSPECT_TIMEOUT_MS,
+        maxStdoutBytes: MAX_CAPTURE_INSPECT_BYTES,
+        maxStderrBytes: 16 * 1024,
+        shell: false,
+      });
+      signal?.throwIfAborted();
+      const inspected = parseJsonLine(inspection.stdout);
+      const type = isPlainRecord(inspected) ? inspected.detected_type : undefined;
+      if (inspection.code !== 0 || !isNonTranscribingCaptureType(type)) {
+        await this.callPythonBridge({ action: "check_local_whisper_compatibility" }, { signal, engineExecutable: executable });
+      }
+    }
     const captureStartedAt = Date.now();
     const diagnosticLines: string[] = [];
     const canReadRedditEmbed = Boolean(redditCaptureUrl(request.source)
@@ -531,6 +554,7 @@ export class OmdBridge {
         omdCaptureArgs(request, vaultPath, polish, sourceAccess),
         {
           signal,
+          localWhisperModelsOnly: true,
           timeoutMs: CAPTURE_TIMEOUT_MS,
           maxStdoutChars: 32_000,
           maxStderrChars: 1_000_000,
@@ -876,7 +900,7 @@ export class OmdBridge {
 
   private async callPythonBridge(
     payload: Record<string, unknown>,
-    options: { signal?: AbortSignal; onStderrLine?: (line: string) => void } = {},
+    options: { signal?: AbortSignal; onStderrLine?: (line: string) => void; engineExecutable?: string } = {},
   ): Promise<Record<string, unknown>> {
     this.assertDesktop();
     const configuredBridgePath = this.bridgePath();
@@ -884,11 +908,12 @@ export class OmdBridge {
     const args = pythonBridgeArgs(configuredBridgePath, embeddedBridgeSource);
     let result: SpawnResult;
     try {
-      const python = await this.resolvePythonExecutable(options.signal);
+      const python = await this.resolvePythonExecutable(options.signal, options.engineExecutable);
       result = await this.spawnManagedProcess(python.executable, python.isolated ? ["-I", "-B", ...args] : args, {
         stdin: pythonBridgeStdin(configuredBridgePath, embeddedBridgeSource, payload),
         timeoutMs: bridgeTimeoutMs(payload),
         signal: options.signal,
+        localWhisperModelsOnly: payload.action === "retranscribe_transcript_range",
         onStderrLine: options.onStderrLine,
         maxStdoutChars: DEFAULT_MAX_STDOUT_CHARS,
         maxStderrChars: DEFAULT_MAX_STDERR_CHARS,
@@ -897,6 +922,7 @@ export class OmdBridge {
       if (error instanceof Error && error.name === "AbortError") throw error;
       throw new Error(bridgeProcessErrorMessage(error), { cause: error as Error });
     }
+    options.signal?.throwIfAborted();
     const response = parseBridgeResponse(result.stdout);
     if (result.code !== 0) {
       if (response?.ok === false) throw bridgeError(response.error, "OMD Home bridge failed");
@@ -907,10 +933,10 @@ export class OmdBridge {
     return response;
   }
 
-  private async resolvePythonExecutable(signal?: AbortSignal): Promise<{ executable: string; isolated: boolean }> {
-    const configured = this.pythonExecutable().trim();
+  private async resolvePythonExecutable(signal?: AbortSignal, engineExecutable?: string): Promise<{ executable: string; isolated: boolean }> {
+    const configured = engineExecutable === undefined ? this.pythonExecutable().trim() : "";
     if (configured) return { executable: configured, isolated: false };
-    const omd = this.omdExecutable().trim();
+    const omd = engineExecutable ?? this.omdExecutable().trim();
     const locator = process.platform === "win32" ? "where.exe" : "which";
     const executable = /[\\/]/u.test(omd)
       ? omd
@@ -1152,6 +1178,11 @@ export async function spawnProcess(
   const configuredPath = prependExecutableDirectoryToPath(command, process.env.PATH ?? "", delimiter);
   const env = {
     ...process.env,
+    ...(options.localWhisperModelsOnly ? {
+      HF_HUB_OFFLINE: "1",
+      HF_HUB_DISABLE_TELEMETRY: "1",
+      TRANSFORMERS_OFFLINE: "1",
+    } : {}),
     PATH: appendCommonExecutableDirectoriesToPath(
       configuredPath,
       process.env.HOME ?? "",
@@ -1441,6 +1472,9 @@ export function captureErrorMessage(value: string, source = ""): string {
   }
   const warning = events.findLast((event) => event?.event === "warn" || event?.event === "warning");
   if (warning) return mapCaptureEventToUserMessage(warning, source, value);
+  if (isMissingWhisperModel(value) && /\b(?:mlx[_-]whisper|faster[_-]whisper)\b/iu.test(value)) {
+    return LOCAL_WHISPER_MODEL_MISSING_MESSAGE;
+  }
   return redditCaptureFailureMessage(undefined, value, source)
     ?? "OMD capture failed. Check the OMD setup and try again.";
 }
@@ -1482,6 +1516,10 @@ function mapBridgeDetailToUserMessage(detail: BridgeErrorDetail): string | null 
   if (!tokens) return null;
   const provider = hostedProviderDisplayName(detail.provider);
   const approvedEvidenceWasSent = detail.action === "execute_ai";
+  if (detail.action === "retranscribe_transcript_range" && detail.code === "local_whisper_model_missing") return LOCAL_WHISPER_MODEL_MISSING_MESSAGE;
+  if (detail.action === "retranscribe_transcript_range" && detail.code === "local_whisper_transcription_failed") return LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE;
+  if (["check_local_whisper_compatibility", "retranscribe_transcript_range"].includes(detail.action ?? "")
+    && detail.code === "local_whisper_setup_required") return LOCAL_WHISPER_SETUP_REQUIRED_MESSAGE;
   if (detail.code === "credentials_invalid") {
     return `${provider} rejected the developer API key. Replace it in Settings → OMD Home → AI answers, then check setup again.`;
   }
@@ -1690,6 +1728,11 @@ function captureProcessErrorMessage(error: unknown): string {
 }
 
 function mapCaptureEventToUserMessage(event: OmdProgressEvent, source = "", diagnosticContext = event.message ?? ""): string {
+  if (/^(?:transcribe_failed|transcription_failed|xhs_transcription_failed)$/u.test(event.kind ?? "")
+    && isMissingWhisperModel(diagnosticContext)) return LOCAL_WHISPER_MODEL_MISSING_MESSAGE;
+  if (event.kind === "transcribe_failed" && /mlx_whisper produced no JSON for this run/iu.test(event.message ?? "")) {
+    return LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE;
+  }
   const redditFailure = redditCaptureFailureMessage(event.kind, diagnosticContext, source);
   if (redditFailure) return redditFailure;
   const socialFailure = socialCaptureEventMessage(event.kind, source);
@@ -1728,6 +1771,23 @@ function mapCaptureEventToUserMessage(event: OmdProgressEvent, source = "", diag
   }
   if (tokens.includes("timed out") || tokens.includes("timeout")) return "OMD capture timed out. Try again.";
   return "OMD capture failed. Check the OMD setup and try again.";
+}
+
+function isFasterWhisperBackend(): boolean {
+  return ["faster", "faster-whisper", "faster_whisper"].includes((process.env.OMD_WHISPER_BACKEND ?? "").trim().toLowerCase());
+}
+
+function isNonTranscribingCaptureType(value: unknown): boolean {
+  return typeof value === "string" && [
+    "document_file", "image_file", "generic_url", "missing_file", "unsupported_file",
+    "wechat_article_url", "wechat_unsupported_url", "reddit_post_url", "x_post_url",
+    "bluesky_post_url", "mastodon_status_url", "threads_post_url", "hacker_news_item_url", "telegram_post_url",
+  ].includes(value);
+}
+
+function isMissingWhisperModel(detail: string): boolean {
+  return /LocalEntryNotFoundError|OfflineModeIsEnabled|cannot find an appropriate cached snapshot|outgoing traffic has been disabled|not found in the cached files/iu.test(detail)
+    || /(?:FileNotFoundError|no such file)[\s\S]{0,300}(?:config\.json|tokenizer\.json|model\.bin|(?:model|weights)\.(?:safetensors|npz))/iu.test(detail);
 }
 
 function webpageNotFoundMessage(event: OmdProgressEvent, source: string, diagnosticContext: string): string | null {

@@ -20,7 +20,7 @@ Set up the local OMD converter, then save your first webpage as a Markdown note 
 
 ## Optional — after your first capture
 
-- **Audio transcription:** Turn recordings into text. Follow [Apple Silicon transcription setup](${MAC_SETUP_GUIDE}#7-optional-local-transcription-on-apple-silicon) for ffmpeg, Whisper and its model. That setup requires an Apple M series Mac.
+- **Audio transcription:** Turn recordings into text. Follow [Apple Silicon transcription setup](${MAC_SETUP_GUIDE}#7-optional-local-transcription-on-apple-silicon) to install ffmpeg, Whisper and its model separately in Terminal before audio Capture. That setup requires an Apple M series Mac. If the model is missing, complete that setup, then retry your capture.
 - **AI:** Add local formatting, semantic search and answers. Follow [local AI setup](${MAC_SETUP_GUIDE}#8-optional-local-ai-formatting-and-semantic-search) to install Ollama and a model, then return to **AI answers → Check setup**. [Cloud answers](${MAC_SETUP_GUIDE}#9-optional-cloud-answers) use separate accounts and per-question approval.
 - **Calendar:** Markdown events work now. To sync Apple Calendar on macOS 14+, follow [Calendar helper setup](${MAC_SETUP_GUIDE}#11-optional-apple-calendar), then return to **Settings → OMD Home → Calendar**.
 

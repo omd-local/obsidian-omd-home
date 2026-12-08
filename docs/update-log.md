@@ -1,5 +1,13 @@
 # Product changes
 
+## Unreleased
+
+- Keep optional Whisper model setup outside Obsidian: Capture and transcript repair use locally installed models, with guidance when the cache is missing or incomplete.
+- Keep the first-capture path visible on GitHub and group optional workflows and technical reference into collapsible sections.
+- Add independent Terminal model installation and offline verification steps to both Mac guides.
+
+These source changes are not included in the immutable public 0.2.3 Release. A new version and final-build validation are required before distributing the updated plugin.
+
 <a id="023-candidate"></a>
 
 ## 0.2.3

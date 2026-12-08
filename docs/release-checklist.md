@@ -39,6 +39,8 @@ and experimental answer-verification prototypes are outside this release.
 
 ## Desktop behavior
 
+- [ ] Optional transcription: with an isolated empty model cache, both Capture and transcript repair fail with specific manual-setup guidance and make no model-download request; with a complete independently installed cache, both work without Hub access. Include a partial cache/missing tokenizer and preserve cancellation, drafts and notes. This gate applies to the next candidate; public 0.2.3 predates it.
+
 - [ ] OMD Home loads with OMD, Python, Ollama, and EventKit absent; unrelated modules remain usable.
 - [ ] First-use OMD setup checks documented common CLI locations automatically; a manual executable is available only under **Advanced OMD paths**.
 - [ ] Missing OMD in Needs attention exposes Download OMD engine; its window checks Homebrew and the actual CLT compiler/SDK, distinguishes missing/incomplete/outdated/selection errors, and provides specific repair steps with Check tools again. Only read-only discovery and tool checks run automatically; install, switch and license commands remain user actions. The window checks OMD readiness before enabling Capture URL or file. Settings retains its independent install-guide and retry actions. Neither path opens a shell, installer or privilege prompt.

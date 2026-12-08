@@ -311,11 +311,28 @@ As prompted, **close this Terminal window and open a new one**, then run:
 command -v mlx_whisper
 ```
 
-It should print the program path. Then use **⌘Q** to quit and reopen Obsidian; no Whisper executable path needs to be entered. Video URL capture additionally needs `yt-dlp` (`brew install yt-dlp`); it is unnecessary for the local-audio test below. See the official [pipx installation guide](https://pipx.pypa.io/latest/how-to/install-pipx.html) and [Homebrew Python formula](https://formulae.brew.sh/formula/python@3.12).
+It should print the program path. Already installed? Use this check and continue with the model check below. Video URL capture also needs `yt-dlp` (`brew install yt-dlp`); it is unnecessary for a local recording. See the official [pipx installation guide](https://pipx.pypa.io/latest/how-to/install-pipx.html) and [Homebrew Python formula](https://formulae.brew.sh/formula/python@3.12).
 
-Drop a **10–30 second local audio file** you have permission to use onto **Drop a local file here** in Capture. Keep **Auto-detect speech** and both AI toggles off, then select **Capture**. The default model is `mlx-community/whisper-large-v3-turbo`; its first use requires a network download, disk space, and waiting time. **Success means an Inbox note contains a transcript you can check**, not merely that Terminal printed a program path.
+**Install the model separately in Terminal before using audio Capture.** OMD b6's default Apple Silicon model is `mlx-community/whisper-large-v3-turbo`. Installing the Whisper program does not install its model. This optional download needs network access, disk space and time; it does not require Ollama or a cloud AI account.
 
-Complete one real OMD capture before a demo; other standalone Whisper examples may download another model. Raw transcription does not need Ollama. See the [official mlx-whisper instructions](https://pypi.org/project/mlx-whisper/). Intel users should check the [backend's other installation routes](https://github.com/omd-local/markdown-everything#quick-start); this guide has not verified a complete Intel transcription setup.
+1. Choose a **10–30 second local recording** you have permission to use. In Finder, select the file and press **⌥⌘C** to copy its full path.
+2. Replace `/absolute/path/to/short-recording.m4a` below with that path, retaining the quotes. Run the complete command in Terminal, outside Obsidian:
+
+   ```bash
+   mlx_whisper "/absolute/path/to/short-recording.m4a" \
+     --model mlx-community/whisper-large-v3-turbo \
+     --output-format txt --output-dir "$TMPDIR/omd-whisper-setup"
+   ```
+
+   Terminal downloads any missing model files from [the model's Hugging Face repository](https://huggingface.co/mlx-community/whisper-large-v3-turbo), then creates a test transcript in the displayed temporary output directory. Wait for completion. If it fails, resolve the Terminal error before returning to Obsidian. If your OMD configuration selects another model, install that exact model instead; do not switch it only to pass this test.
+3. **Already downloaded, or checking success?** Run the same command with `HF_HUB_OFFLINE=1 ` before `mlx_whisper`. A completed transcript confirms this environment can use the cached model without contacting Hugging Face. A missing or incomplete cache error means setup is unfinished. Keep the same user account and any custom `HF_HOME`/`HF_HUB_CACHE` settings when running Obsidian.
+4. Use **⌘Q** to quit and reopen Obsidian. Drop that recording onto **Drop a local file here** in Capture. Keep both AI toggles off, choose the speech language you need, then select **Capture**. **Success means an Inbox note contains a readable transcript.** No Whisper executable path needs to be entered.
+
+The next plugin candidate runs transcription and transcript repair with model downloads disabled. If a model is missing, use the displayed setup guidance, complete the independent Terminal installation above, then select **Retry capture**; do not reinstall OMD or change the AI answer provider. The public **0.2.3** plugin predates this guard, so complete Terminal model setup before testing audio in that version. Basic webpage/document capture does not need Whisper.
+
+See the [official mlx-whisper instructions](https://pypi.org/project/mlx-whisper/). Intel users should follow the [backend's other installation routes](https://github.com/omd-local/markdown-everything#quick-start); MLX is Apple Silicon only, and this guide has not verified a complete Intel transcription setup. Other Whisper backends need their own complete local model and tokenizer files before plugin use.
+
+**Existing faster-whisper environments:** the next candidate requires `tokenizers` 0.15.2 or newer when that backend is selected; older versions can bypass the offline model-cache setting. If this check fails, update that dependency separately in your existing OMD Python environment using its package manager, then retry. Do not run pip against a Homebrew-managed environment. This compatibility check does not establish a complete Intel/model setup.
 
 ## 8. Optional: local AI, formatting, and semantic search
 

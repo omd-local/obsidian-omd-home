@@ -264,9 +264,9 @@ OCR 只影响支持的图片文字识别，不翻译正文，也不表示普通�
 
 ## 7. 选装：Apple Silicon 本地语音转录
 
-**基础 Capture 成功后再做。** 需要 Apple M 系列芯片；MLX 不是 Intel 路线。CLI 的转录功能还需要 ffmpeg、Whisper 和模型。这条选装路线使用 [Homebrew](https://brew.sh/)；只有需要语音转录时才另行安装，并按它自己的要求准备环境。仅转换文档可跳过本节。
+**先完成基础 Capture；只采集网页或文档可跳过本节。** MLX 需要 Apple M 系列芯片，不能用于 Intel。转录还需要 ffmpeg、Whisper 程序和独立下载的模型；不需要 Ollama 或云端 AI 账号。
 
-在 Terminal 运行下面整个代码框，等每行完成：
+在 Terminal 逐行运行并等待完成：
 
 ```bash
 brew install python@3.12 pipx ffmpeg
@@ -274,17 +274,34 @@ pipx install --python "$(brew --prefix python@3.12)/bin/python3.12" mlx-whisper
 pipx ensurepath
 ```
 
-按提示**关闭这个 Terminal 窗口，再新开一个**，运行：
+按提示关闭并重新打开 Terminal，再运行：
 
 ```bash
 command -v mlx_whisper
 ```
 
-应显示程序路径。然后按 **⌘Q** 退出并重开 Obsidian；无需填写 Whisper 的程序路径。视频 URL Capture 还需 `yt-dlp`（`brew install yt-dlp`）；下面的本地音频测试无需它。参考官方 [pipx 安装说明](https://pipx.pypa.io/latest/how-to/install-pipx.html)和 [Homebrew Python 配方](https://formulae.brew.sh/formula/python@3.12)。
+应显示程序路径；已经安装也用此命令检查，然后继续下方模型检查。视频 URL 还需要 `yt-dlp`（`brew install yt-dlp`），本地录音测试无需它。参考 [pipx 官方安装说明](https://pipx.pypa.io/latest/how-to/install-pipx.html)及 [Homebrew Python formula](https://formulae.brew.sh/formula/python@3.12)。
 
-在 Capture 弹窗的 **Drop a local file here** 区域放入自己有权使用的 **10–30 秒本地音频**，保留 **Auto-detect speech**，关闭两项 AI 开关，再点 **Capture**。默认模型是 `mlx-community/whisper-large-v3-turbo`，第一次使用要联网下载，需磁盘空间和等待时间。**完成标志是 Inbox 笔记中有可人工核对的转录文字**，不是仅看到程序路径。
+**先在 Terminal 独立安装模型，再使用音频 Capture。** 安装 Whisper 程序不等于安装模型；OMD b6 在 Apple Silicon 默认使用 `mlx-community/whisper-large-v3-turbo`。模型下载需要联网、磁盘空间和等待时间，由你在 Obsidian 外完成。
 
-演示前先成功做一次真实 OMD Capture；单独跑其他 Whisper 示例可能下载不同模型。原始转录无需 Ollama。见 [mlx-whisper 官方说明](https://pypi.org/project/mlx-whisper/)。Intel 用户应参考[后端的其他安装路线](https://github.com/omd-local/markdown-everything#quick-start)，本指南未验证 Intel 的完整转录安装。
+1. 准备有权使用的 **10–30 秒本地录音**。在 Finder 选中文件，按 **⌥⌘C** 复制完整路径。
+2. 把下方 `/absolute/path/to/short-recording.m4a` 替换为录音完整路径，保留引号；在 Terminal 运行完整命令：
+
+   ```bash
+   mlx_whisper "/absolute/path/to/short-recording.m4a" \
+     --model mlx-community/whisper-large-v3-turbo \
+     --output-format txt --output-dir "$TMPDIR/omd-whisper-setup"
+   ```
+
+   Terminal 会从[模型的 Hugging Face 仓库](https://huggingface.co/mlx-community/whisper-large-v3-turbo)下载缺少的模型文件，再把测试转录写入显示的临时输出目录。等待完成；若出错，先处理 Terminal 的错误再返回 Obsidian。若 OMD 配置选择了其他模型，应安装那个准确模型，不要为测试擅自切换模型。
+3. **已有模型或确认安装成功：**在同一命令的 `mlx_whisper` 前加 `HF_HUB_OFFLINE=1 ` 再运行。成功生成转录表示当前环境能离线使用缓存；缺失或不完整缓存错误表示设置尚未完成。Obsidian 必须使用相同用户账号及相同的自定义 `HF_HOME`／`HF_HUB_CACHE` 配置。
+4. 按 **⌘Q** 退出并重开 Obsidian，把同一录音拖到 Capture 的 **Drop a local file here**。关闭两个 AI 开关，选择所需语音语言，再点 **Capture**。**完成标志：OMD Inbox 中出现可读的转录笔记。** 无需填写 Whisper 程序路径。
+
+下一版插件候选会为转录和局部重转录禁用模型下载。缺模型时，按提示打开设置指南，在 Terminal 独立安装，再回 **Retry capture**；无需重装 OMD 或修改答案 provider。当前公开 **0.2.3** 尚未包含这项保护，因此在该版本测试音频前也应先完成 Terminal 模型安装。基础网页／文档采集不依赖 Whisper。
+
+参考 [mlx-whisper 官方说明](https://pypi.org/project/mlx-whisper/)。Intel 用户请看[后端其他安装路线](https://github.com/omd-local/markdown-everything#quick-start)；本指南尚未验证完整 Intel 转录流程。其他 Whisper 后端也必须先具备完整的本地模型和 tokenizer 文件。
+
+**已有 faster-whisper 环境：**下一版候选在选择此后端时要求 `tokenizers` 0.15.2 或更新版本；旧版本可能绕过离线模型缓存设置。若检查未通过，应在现有 OMD Python 环境中使用对应包管理器独立更新该依赖，再重试；不要用 pip 修改 Homebrew 管理的环境。通过此检查不代表已完成 Intel／模型的全部设置。
 
 ## 8. 选装：本地 AI、格式整理和语义检索
 
