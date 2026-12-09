@@ -1,12 +1,15 @@
 # Product changes
 
-## Unreleased
+## 0.2.4 candidate
 
+- Make OMD settings discoverable through Obsidian's settings search on 1.13 and later, while retaining the supported older settings interface.
+- Use native UI helpers and plugin-scoped style classes in place of raw element creation, relational selectors and forced CSS overrides.
+- Keep the existing PolyForm Shield terms and describe the license through npm's custom-license metadata format.
 - Keep optional Whisper model setup outside Obsidian: Capture and transcript repair use locally installed models, with guidance when the cache is missing or incomplete.
 - Keep the first-capture path visible on GitHub and group optional workflows and technical reference into collapsible sections.
 - Add independent Terminal model installation and offline verification steps to both Mac guides.
 
-These source changes are not included in the immutable public 0.2.3 Release. A new version and final-build validation are required before distributing the updated plugin.
+These candidate changes are not included in the immutable public 0.2.3 Release. Use the exact CI candidate and its build identity for testing; candidate availability does not imply a published Release or Community directory approval.
 
 <a id="023-candidate"></a>
 

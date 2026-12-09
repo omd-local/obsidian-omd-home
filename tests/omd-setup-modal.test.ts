@@ -56,6 +56,7 @@ function harness(platform: string, brew: () => Promise<string | null>) {
     compiled + "\nreturn new OmdSetupModal(arguments[9]);")(
     class {
       contentEl = new Element();
+      modalEl = { classes: new Set<string>(), addClass(value: string) { this.classes.add(value); } };
       setTitle() {}
       close() { (this as unknown as { onClose(): void }).onClose(); }
     },
@@ -83,6 +84,7 @@ test("missing Homebrew offers its official installer before enabling the OMD com
   let available = false;
   const h = harness("darwin", async () => available ? "/usr/local/bin/brew" : null);
   h.modal.onOpen();
+  assert.ok(h.modal.modalEl.classes.has("omd-setup-modal"), "the native modal root owns its scoped sizing styles");
   await settle();
   assert.ok(h.content.all().some((element) => element.href === "https://brew.sh/"));
   assert.equal(h.content.button("Copy install command").disabled, true);

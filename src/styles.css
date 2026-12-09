@@ -251,7 +251,7 @@
 .omd-omnibox:focus-within { border-color: var(--omd-accent); box-shadow: 0 0 0 1px var(--omd-accent); }
 .omd-omnibox-icon { display: grid; place-items: center; color: var(--omd-muted); }
 .omd-omnibox-icon svg { width: 15px; }
-.omd-omnibox-input { width: 100%; border: 0 !important; box-shadow: none !important; background: transparent !important; color: var(--omd-ink); font-size: 15px; }
+.omd-home-view .omd-omnibox input.omd-omnibox-input { width: 100%; border: 0; box-shadow: none; background: transparent; color: var(--omd-ink); font-size: 15px; }
 .omd-omnibox-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .omd-quick-action { display: inline-flex; align-items: center; gap: 6px; }
 .omd-quick-action svg { width: 14px; height: 14px; }
@@ -543,7 +543,7 @@
 .omd-empty-pixel { width: 10px; height: 10px; margin-bottom: 10px; border: 1px solid var(--omd-line-strong); box-shadow: 3px 3px 0 var(--omd-line); }
 .omd-empty strong { color: var(--omd-ink); font-weight: 500; }
 .omd-empty span { margin-top: 3px; font-size: var(--omd-font-small); }
-.omd-widget-attention:has(.omd-empty) .omd-widget-body { height: auto; }
+.omd-widget-attention.is-empty .omd-widget-body { height: auto; }
 .omd-widget-attention .omd-empty { align-content: start; justify-items: start; min-height: 0; padding: 4px 2px 8px; text-align: start; }
 .omd-widget-attention .omd-empty-pixel { display: none; }
 .omd-inline-action { margin-top: 10px; padding: 5px 9px; }
@@ -892,8 +892,8 @@
 }
 /* Obsidian removes bottom padding from a modal's final setting item. The
    explicit class remains stable even when Obsidian appends helper nodes. */
-.omd-capture-modal .omd-capture-section-last {
-  padding-block-end: var(--omd-capture-field-block) !important;
+.modal.omd-capture-modal .modal-content .setting-item.omd-capture-section-last {
+  padding-block-end: var(--omd-capture-field-block);
 }
 .omd-capture-modal .omd-modal-intro { margin-bottom: var(--omd-capture-section-gap); }
 .omd-capture-modal .omd-modal-actions {
@@ -1044,10 +1044,10 @@
   font-size: var(--omd-font-ui);
   line-height: 1.4;
 }
-.omd-calendar-host .omd-fc-source-external,
-.omd-calendar-host .omd-fc-source-linked,
-.omd-calendar-host .omd-fc-source-vault {
-  position: relative !important;
+.omd-calendar-view .omd-calendar-host .omd-fc-source-external,
+.omd-calendar-view .omd-calendar-host .omd-fc-source-linked,
+.omd-calendar-view .omd-calendar-host .omd-fc-source-vault {
+  position: relative;
   border-radius: 1px;
 }
 .omd-calendar-host .omd-fc-source-external { border-inline-start: 3px solid var(--omd-muted); }
@@ -1057,17 +1057,17 @@
   outline: 1px solid var(--omd-line-strong);
   outline-offset: -1px;
 }
-.omd-calendar-host .omd-fc-pending {
-  background: color-mix(in srgb, var(--omd-accent) 18%, var(--background-secondary)) !important;
+.omd-calendar-view .omd-calendar-host .omd-fc-pending {
+  background: color-mix(in srgb, var(--omd-accent) 18%, var(--background-secondary));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--omd-accent) 52%, transparent);
 }
-.omd-calendar-host .omd-fc-conflict {
-  background: color-mix(in srgb, var(--omd-danger) 16%, var(--background-secondary)) !important;
+.omd-calendar-view .omd-calendar-host .omd-fc-conflict {
+  background: color-mix(in srgb, var(--omd-danger) 16%, var(--background-secondary));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--omd-danger) 56%, transparent);
 }
-.omd-calendar-host .omd-fc-unavailable {
-  background: color-mix(in srgb, var(--background-secondary) 84%, var(--omd-line)) !important;
-  color: var(--omd-muted) !important;
+.omd-calendar-view .omd-calendar-host .omd-fc-unavailable {
+  background: color-mix(in srgb, var(--background-secondary) 84%, var(--omd-line));
+  color: var(--omd-muted);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--omd-line-strong) 68%, transparent);
 }
 .omd-calendar-host .omd-fc-error {
@@ -1349,7 +1349,7 @@
 @container omd-home (max-width: 840px) {
   .omd-widget-grid { display: flex; flex-direction: column; min-height: auto; background-image: none; }
   .omd-widget { min-height: 180px; }
-  .omd-widget-attention:has(.omd-empty) { min-height: 96px; }
+  .omd-widget-attention.is-empty { min-height: 96px; }
   .omd-widget-omnibox { min-height: 66px; overflow: visible; }
   .has-omnibox-results .omd-widget-omnibox { min-height: 430px; }
   .omd-widget-today { min-height: 340px; }
@@ -1363,7 +1363,7 @@
 @media (max-width: 900px) {
   .omd-widget-grid { display: flex; flex-direction: column; min-height: auto; background-image: none; }
   .omd-widget { min-height: 180px; }
-  .omd-widget-attention:has(.omd-empty) { min-height: 96px; }
+  .omd-widget-attention.is-empty { min-height: 96px; }
   .omd-widget-omnibox { min-height: 66px; overflow: visible; }
   .has-omnibox-results .omd-widget-omnibox { min-height: 430px; }
   .omd-widget-today { min-height: 340px; }
@@ -2067,10 +2067,8 @@
 .omd-settings .setting-item-description { font-size: var(--omd-font-ui); line-height: 1.5; }
 .omd-settings .setting-item-control { min-width: 0; flex-wrap: wrap; gap: 8px; }
 .omd-settings :is(input[type="text"], input[type="password"], select) { max-width: 100%; min-width: 0; }
-.omd-settings .setting-item:has(input[type="text"]):not(.omd-settings-model),
-.omd-settings .setting-item:has(input[type="password"]):not(.omd-settings-model) { flex-wrap: wrap; }
-.omd-settings .setting-item:has(input[type="text"]):not(.omd-settings-model) .setting-item-control,
-.omd-settings .setting-item:has(input[type="password"]):not(.omd-settings-model) .setting-item-control { flex: 1 1 280px; }
+.omd-settings .setting-item.omd-settings-text:not(.omd-settings-model) { flex-wrap: wrap; }
+.omd-settings .setting-item.omd-settings-text:not(.omd-settings-model) .setting-item-control { flex: 1 1 280px; }
 .omd-settings .setting-item-control input { flex: 1 1 180px; width: 100%; }
 .omd-settings .omd-settings-heading .setting-item-name { font-size: var(--font-ui-large); }
 .omd-settings .omd-settings-subheading .setting-item-name { font-size: var(--font-ui-medium); }
@@ -2082,8 +2080,8 @@
 :is(.omd-capture-modal, .omd-consent-modal, .omd-formatting-modal, .omd-event-modal) .setting-item-info { min-width: 0; overflow-wrap: anywhere; }
 :is(.omd-capture-modal, .omd-consent-modal, .omd-formatting-modal, .omd-event-modal) .setting-item-description { font-size: var(--omd-font-ui); line-height: 1.5; }
 :is(.omd-capture-modal, .omd-consent-modal, .omd-formatting-modal, .omd-event-modal) .setting-item-control { min-width: 0; flex-wrap: wrap; gap: 8px; }
-:is(.omd-capture-modal, .omd-event-modal) .setting-item:has(input:not([type="checkbox"])) { flex-direction: column; align-items: stretch; }
-:is(.omd-capture-modal, .omd-event-modal) .setting-item:has(input:not([type="checkbox"])) .setting-item-control { width: 100%; }
+:is(.omd-capture-modal, .omd-event-modal) .setting-item.omd-setting-input { flex-direction: column; align-items: stretch; }
+:is(.omd-capture-modal, .omd-event-modal) .setting-item.omd-setting-input .setting-item-control { width: 100%; }
 :is(.omd-capture-modal, .omd-event-modal) :is(input:not([type="checkbox"]), textarea) { width: 100%; max-width: 100%; min-width: 0; }
 :is(.omd-capture-modal, .omd-event-modal) select { max-width: 100%; min-width: 0; }
 .omd-modal-intro { margin: 0 0 16px; line-height: 1.5; }
@@ -2092,8 +2090,8 @@
 .omd-modal-actions .setting-item-control { width: 100%; justify-content: flex-end; }
 .omd-modal-actions button { min-height: 32px; height: auto; white-space: normal; }
 
-.modal:has(.omd-setup-content) { box-sizing: border-box; width: min(600px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); }
-.modal:has(.omd-setup-content) .modal-content { min-height: 0; min-width: 0; overflow-y: auto; }
+.modal.omd-setup-modal { box-sizing: border-box; width: min(600px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); }
+.modal.omd-setup-modal .modal-content { min-height: 0; min-width: 0; overflow-y: auto; }
 .omd-setup-content { container: omd-setup / inline-size; }
 .omd-setup-steps { display: grid; gap: 16px; }
 .omd-setup-tools { min-width: 0; }
@@ -2601,10 +2599,10 @@
     grid-column: 1;
     justify-content: flex-start;
   }
-  .omd-settings .setting-item:not(:has(.checkbox-container)) { flex-direction: column; align-items: stretch; }
-  .omd-settings .setting-item:not(:has(.checkbox-container)) .setting-item-control { justify-content: flex-start; flex-basis: auto; }
-  .omd-settings .setting-item.omd-settings-cookie-path:has(input[type="text"]) .setting-item-control { flex: 0 1 auto; }
-  .omd-settings .setting-item:not(:has(.checkbox-container)) select { flex: 1 1 180px; width: 100%; }
+  .omd-settings .setting-item:not(.omd-settings-toggle) { flex-direction: column; align-items: stretch; }
+  .omd-settings .setting-item:not(.omd-settings-toggle) .setting-item-control { justify-content: flex-start; flex-basis: auto; }
+  .omd-settings .setting-item.omd-settings-cookie-path.omd-settings-text .setting-item-control { flex: 0 1 auto; }
+  .omd-settings .setting-item:not(.omd-settings-toggle) select { flex: 1 1 180px; width: 100%; }
   .omd-settings .omd-settings-endpoint .setting-item-control {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2631,8 +2629,8 @@
   .omd-inbox-suggest { justify-self: end; }
 }
 @media (max-width: 520px) {
-  :is(.omd-capture-modal, .omd-event-modal) .setting-item:has(select) { flex-direction: column; align-items: stretch; }
-  :is(.omd-capture-modal, .omd-event-modal) .setting-item:has(select) .setting-item-control { width: 100%; }
+  :is(.omd-capture-modal, .omd-event-modal) .setting-item.omd-setting-select { flex-direction: column; align-items: stretch; }
+  :is(.omd-capture-modal, .omd-event-modal) .setting-item.omd-setting-select .setting-item-control { width: 100%; }
   :is(.omd-capture-modal, .omd-event-modal) select { width: 100%; }
   .omd-calendar-recovery-row { align-items: stretch; flex-direction: column; }
   .omd-calendar-recovery-row button { align-self: flex-start; }

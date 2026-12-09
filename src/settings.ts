@@ -147,33 +147,110 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
+  // Render callbacks share the same native controls with the pre-1.13 fallback.
+  // Aliases make nested/advanced controls discoverable without running setup
+  // checks or rendering DOM while Obsidian registers the settings search index.
+  getSettingDefinitions() {
+    return [
+      {
+        name: "Setup guide",
+        aliases: ["Open setup guide", "First capture", "Installation"],
+        render: (setting: Setting) => this.renderSetupGuide(this.prepareDefinitionContainer(setting)),
+      },
+      {
+        name: "Capture and processing",
+        aliases: [
+          "OMD converter", "OMD ready", "OMD not found", "OMD check needed", "OMD needs attention",
+          "Detect OMD", "Check again", "Install guide", "Update guide", "Copy install command",
+          "Social capture access", "Douyin cookies", "Xiaohongshu / Rednote cookies", "Clear",
+          "Recognition defaults", "Image text language", "Custom image text language", "Speech language", "Whisper", "Audio transcription",
+          "No language preference", "Clear preference", "Auto-detect speech", "English", "Chinese",
+          ...OCR_LANGUAGE_PRESETS.map(ocrLanguagePresetLabel),
+          "Advanced OMD paths", "OMD executable override", "Python executable override", "OMD Home bridge override",
+          "Use automatic", "Use bundled",
+        ],
+        render: (setting: Setting) => this.renderCaptureSection(this.prepareDefinitionContainer(setting)),
+      },
+      {
+        name: "AI answers",
+        aliases: [
+          "Answer provider", "Answer model", "Answer setup", "Developer key", "Save & check", "Remove key", "Remove stored key",
+          "Check setup", "Open Ollama app", "Save model", "Copy install command",
+          ...AI_PROVIDER_VALUES.map(aiProviderLabel),
+          ...AI_PROVIDER_VALUES.filter(isCloudAiProvider).map((provider) => `Allow ${aiProviderLabel(provider)} answers`),
+          "Advanced AI controls", "Vault retrieval", "Keyword + semantic search", "Embedding model", "Semantic rerank",
+          "Test semantic search", "Use keyword search", "Local writing tools", "Local writing model",
+          "Ollama troubleshooting", "Ollama endpoint", "Save endpoint", "Use automatic",
+        ],
+        render: (setting: Setting) => this.renderLocalAiSection(this.prepareDefinitionContainer(setting, "omd-settings-local-ai")),
+      },
+      {
+        name: "Calendar",
+        aliases: [
+          "Apple Calendar unavailable", "Calendar connection", "Calendar helper unavailable", "Custom Calendar helper unavailable",
+          "Update Calendar helper", "Calendar helper not checked", "Checking Calendar helper", "Refresh calendars", "Check helper",
+          "Default calendar", "Selected calendars", "Advanced Calendar helper", "Helper override", "Use bundled",
+        ],
+        render: (setting: Setting) => this.renderCalendarSection(this.prepareDefinitionContainer(setting, "omd-settings-calendar")),
+      },
+      {
+        name: "Home",
+        aliases: ["Open OMD Home on launch"],
+        render: (setting: Setting) => this.renderHomeSettings(this.prepareDefinitionContainer(setting)),
+      },
+    ];
+  }
+
+  private prepareDefinitionContainer(setting: Setting, sectionClass?: string): HTMLElement {
+    this.containerEl.addClass("omd-settings");
+    const container = setting.settingEl;
+    container.empty();
+    container.removeClass("setting-item");
+    container.addClass("omd-settings-section");
+    if (sectionClass) container.addClass(sectionClass);
+    return container;
+  }
+
+  // Obsidian <1.13 does not know about definitions. Walk the same renderers so
+  // the supported 1.11.4 minimum does not gain a second, drifting settings UI.
   display(): void {
+    this.renderLegacySettings();
+  }
+
+  private renderLegacySettings(): void {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.addClass("omd-settings");
+    for (const definition of this.getSettingDefinitions()) definition.render(new Setting(containerEl));
+  }
 
+  private refreshSettings(): void {
+    if (typeof this.update === "function") this.update();
+    else this.renderLegacySettings();
+  }
+
+  private renderSetupGuide(containerEl: HTMLElement): void {
     new Setting(containerEl)
       .setName("Setup guide")
       .setDesc("Read the current first-capture instructions without changing your welcome note.")
       .addButton((button) => button.setButtonText("Open setup guide")
         .onClick(() => this.plugin.openSetupGuide()));
+  }
 
+  private renderCaptureSection(containerEl: HTMLElement): void {
     new Setting(containerEl)
       .setName("Capture and processing")
       .setDesc("Connect OMD to save links and files as Markdown notes. Return to OMD Home after setup.")
       .setHeading().settingEl.addClass("omd-settings-heading");
     this.renderOmdSetup(containerEl);
+  }
 
-    const localAiSection = containerEl.createDiv({ cls: "omd-settings-section omd-settings-local-ai" });
-    this.renderLocalAiSection(localAiSection);
-
-    const calendarSection = containerEl.createDiv({ cls: "omd-settings-section omd-settings-calendar" });
-    this.renderCalendarSection(calendarSection);
-
+  private renderHomeSettings(containerEl: HTMLElement): void {
     new Setting(containerEl).setName("Home").setHeading().settingEl.addClass("omd-settings-heading");
     new Setting(containerEl)
       .setName("Open OMD Home on launch")
       .setDesc("Open the dashboard when Obsidian starts without closing restored tabs.")
+      .setClass("omd-settings-toggle")
       .addToggle((toggle) => toggle.setValue(this.plugin.settings.openOnLaunch).onChange(async (value) => {
         this.plugin.settings.openOnLaunch = value;
         await this.saveSettingsInOrder();
@@ -243,6 +320,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       new Setting(container)
         .setName(`${calendar.sourceTitle} / ${calendar.title}`)
         .setDesc(calendar.allowsModifications ? "Read and write" : "Read only")
+        .setClass("omd-settings-toggle")
         .addToggle((toggle) => toggle
           .setValue(this.plugin.settings.selectedCalendarIds.includes(calendar.id))
           .onChange(async (enabled) => {
@@ -289,6 +367,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     const helperSetting = new Setting(advanced)
       .setName("Helper override")
       .setDesc(initialHelper.overrideDescription)
+      .setClass("omd-settings-text")
       .addText((text) => {
         helperInput = text;
         text
@@ -396,6 +475,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       const permission = new Setting(container)
         .setName(`Allow ${aiProviderLabel(provider)} answers`)
         .setDesc(`Allow @ answers to use ${aiProviderDestination(provider)} only while ${aiProviderLabel(provider)} is selected. Before every request, OMD Home shows the destination, model, and bounded evidence excerpts and asks you to approve sending them.`)
+        .setClass("omd-settings-toggle")
         .addToggle((toggle) => toggle
           .setValue(this.plugin.settings.allowedCloudAnswerProviders.includes(provider))
           .setDisabled(aiSetupBusy)
@@ -460,6 +540,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     new Setting(advanced)
       .setName("Semantic rerank")
       .setDesc("Reorder selected evidence with the local embedding model. Keyword search order is kept if reranking fails.")
+      .setClass("omd-settings-toggle")
       .addToggle((toggle) => toggle
         .setValue(this.plugin.settings.semanticRerankEnabled)
         .setDisabled(aiSetupBusy || !this.plugin.settings.hybridRetrievalEnabled)
@@ -507,6 +588,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     const endpoint = new Setting(container)
       .setName("Ollama endpoint")
       .setDesc("Automatic uses http://localhost:11434. Manual endpoints may use localhost, 127.0.0.1, or [::1] with a custom port. Only Ollama addresses on this computer are allowed.")
+      .setClass("omd-settings-text")
       .addText((text) => {
         const updateValidation = (value: string, announceInvalid = false): boolean => {
           const candidate = value.trim();
@@ -673,14 +755,14 @@ export class OmdHomeSettingTab extends PluginSettingTab {
 
   showRetrievalSettings(): void {
     this.localAiAdvancedExpanded = true;
-    this.display();
+    this.refreshSettings();
     const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-embedding-model");
     target?.scrollIntoView({ block: "center" });
     (target?.querySelector<HTMLElement>("select:enabled, button:enabled") ?? target)?.focus({ preventScroll: true });
   }
 
   showAnswerModelSettings(): void {
-    this.display();
+    this.refreshSettings();
     const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-answer-model");
     target?.scrollIntoView({ block: "center", behavior: "smooth" });
     target?.querySelector<HTMLElement>("select, input, button")?.focus();
@@ -688,7 +770,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
 
   showLocalWritingSettings(): void {
     this.localAiAdvancedExpanded = true;
-    this.display();
+    this.refreshSettings();
     const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-local-writing-model");
     target?.scrollIntoView({ block: "center", behavior: "smooth" });
     target?.querySelector<HTMLElement>("select, input, button")?.focus();
@@ -702,7 +784,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
 
   showRecognitionSettings(): void {
     this.recognitionDefaultsExpanded = true;
-    this.display();
+    this.refreshSettings();
     const target = this.containerEl.querySelector<HTMLElement>(".omd-settings-recognition");
     target?.scrollIntoView({ block: "center", behavior: "smooth" });
     target?.querySelector<HTMLSelectElement>("select")?.focus();
@@ -746,6 +828,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         : credential?.source === "keychain"
           ? "Saved in macOS Keychain. Consumer subscriptions do not include API usage."
           : `Paste a developer API key to save it in macOS Keychain, or set ${envVar} before starting Obsidian. The key is never stored in plugin settings. Consumer subscriptions do not include API usage.`);
+    setting.settingEl.addClass("omd-settings-text");
     const secret = new TextComponent(setting.controlEl)
       .setValue(savedDraft)
       .setPlaceholder(credential?.source === "keychain" ? "Key saved" : "Paste API key")
@@ -785,8 +868,9 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     if (credential?.keychainPresent) {
       setting.addButton((button) => {
         button.buttonEl?.setAttribute("data-omd-ai-action", "hosted-key-delete");
+        if (typeof button.setDestructive === "function") button.setDestructive();
+        else button.buttonEl.addClass("mod-warning");
         return button.setButtonText(credential.source === "env" ? "Remove stored key" : "Remove key")
-        .setWarning()
         .setDisabled(aiSetupBusy)
         .onClick(async () => {
           await this.runAiSetupAction(() => this.plugin.deleteHostedApiKey(), "hosted-key-delete");
@@ -914,7 +998,8 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       });
     if (showCustom) {
       let draft = selector.customValue;
-      setting.addText((text) => {
+      setting.setClass("omd-settings-text")
+        .addText((text) => {
         text
           .setPlaceholder("Exact provider model ID")
           .setValue(selector.customValue)
@@ -1093,7 +1178,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           button.setDisabled(true).setButtonText("Detecting...");
           const ready = await this.plugin.useAutomaticOmdDiscovery();
           new Notice(ready ? "OMD was found automatically." : this.plugin.enrichmentCapability.message);
-          this.display();
+          this.refreshSettings();
         }));
     }
     if (capability.status === "unavailable" && capability.code === "missing_executable") {
@@ -1122,7 +1207,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         button.setDisabled(true).setButtonText("Detecting...");
         const ready = await this.plugin.checkEnrichmentCapability(true);
         new Notice(ready ? "OMD is ready." : this.plugin.enrichmentCapability.message);
-        this.display();
+        this.refreshSettings();
       }));
 
     const sourceAccess = container.createEl("details", { cls: "omd-settings-advanced" });
@@ -1217,7 +1302,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       ocrSetting.addButton((button) => button.setButtonText("Clear preference").onClick(async () => {
         this.plugin.settings.captureOcrLanguage = "";
         await this.saveSettingsInOrder();
-        this.display();
+        this.refreshSettings();
       }));
     }
     if (recognitionReady && languageAvailability.customOcr && languageAvailability.ocrBackendAvailable !== false) {
@@ -1226,6 +1311,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       new Setting(recognition)
         .setName("Custom image text language")
         .setDesc(CUSTOM_OCR_DEFAULT_DESCRIPTION)
+        .setClass("omd-settings-text")
         .addText((text) => {
           text.setPlaceholder("Example: deu+eng").setValue(customValue);
           text.inputEl.addEventListener("change", () => {
@@ -1240,7 +1326,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
               return;
             }
             this.plugin.settings.captureOcrLanguage = value;
-            void this.saveSettingsInOrder().then(() => this.display());
+            void this.saveSettingsInOrder().then(() => this.refreshSettings());
           });
         });
     }
@@ -1282,7 +1368,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       asrSetting.addButton((button) => button.setButtonText("Clear preference").onClick(async () => {
         this.plugin.settings.captureAsrLanguage = "inherit-adapter-default";
         await this.saveSettingsInOrder();
-        this.display();
+        this.refreshSettings();
       }));
     }
 
@@ -1299,6 +1385,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     const executableSetting = new Setting(advanced)
       .setName("OMD executable override")
       .setDesc("Leave blank to scan the app path and common package manager, environment, and user install locations.")
+      .setClass("omd-settings-text")
       .addText((text) => {
         text
           .setPlaceholder("Automatic discovery")
@@ -1320,7 +1407,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           if (!executableOverrideChanged) return;
           executableOverrideChanged = false;
           void this.plugin.checkEnrichmentCapability(true).finally(() => {
-            if (container.isConnected) this.display();
+            if (container.isConnected) this.refreshSettings();
           });
         });
       });
@@ -1331,13 +1418,14 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           button.setDisabled(true).setButtonText("Detecting...");
           const ready = await this.plugin.useAutomaticOmdDiscovery();
           new Notice(ready ? "OMD was found automatically." : this.plugin.enrichmentCapability.message);
-          this.display();
+          this.refreshSettings();
         }));
     }
 
     new Setting(advanced)
       .setName("Python executable override")
       .setDesc("Leave blank for automatic detection from the OMD environment. Advanced users can provide an exact interpreter path.")
+      .setClass("omd-settings-text")
       .addText((text) => text
         .setPlaceholder("Automatic from OMD")
         .setValue(this.plugin.settings.pythonExecutable)
@@ -1353,6 +1441,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           ? "Using a custom Python bridge path. Clear it to use the bridge bundled inside OMD Home."
           : "Using the bridge bundled inside OMD Home automatically. No bridge path is required.",
       )
+      .setClass("omd-settings-text")
       .addText((text) => text
         .setPlaceholder("Bundled bridge")
         .setValue(this.plugin.settings.pythonBridgePath)
@@ -1366,13 +1455,13 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         .onClick(async () => {
           this.plugin.settings.pythonBridgePath = "";
           await this.saveSettingsInOrder();
-          this.display();
+          this.refreshSettings();
         }));
     }
 
     if (capability.status === "unchecked" || capability.status === "checking") {
       void this.plugin.checkEnrichmentCapability().finally(() => {
-        if (container.isConnected) this.display();
+        if (container.isConnected) this.refreshSettings();
       });
     }
   }
@@ -1409,6 +1498,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     const setting = new Setting(container)
       .setName(name)
       .setDesc("Paste an absolute path or drop a local Netscape cookies.txt file here.")
+      .setClass("omd-settings-text")
       .addText((text) => {
         textComponent = text;
         text.inputEl.setAttribute("dir", "ltr");
@@ -1537,7 +1627,8 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     });
     if (selector.useCustom) {
       let draft = selector.customValue;
-      setting.addText((text) => {
+      setting.setClass("omd-settings-text")
+        .addText((text) => {
         text.setPlaceholder("Custom Ollama model ID");
         text.setValue(selector.customValue).setDisabled(aiSetupBusy);
         text.onChange((value) => {
@@ -1577,6 +1668,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     new Setting(container)
       .setName("Keyword + semantic search")
       .setDesc("Combine keyword matches with related meanings using a local embedding model. Turn off to use keyword search only.")
+      .setClass("omd-settings-toggle")
       .addToggle((toggle) => toggle
         .setValue(this.plugin.settings.hybridRetrievalEnabled)
         .setDisabled(aiSetupBusy)

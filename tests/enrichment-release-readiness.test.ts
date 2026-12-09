@@ -97,10 +97,18 @@ test("README keeps privacy, dependency, and local and hosted AI disclosures alig
 });
 
 
-test("Mac installation guides match the plugin and paired backend release", () => {
+test("Mac installation guides pin the public release while candidate instructions identify the source version", () => {
   const readme = readText("README.md");
-  const version = String(readJson<Record<string, unknown>>("manifest.json").version);
-  assert.equal(readme.match(/OMD HOME \/\/ (\d+\.\d+\.\d+)/u)?.[1], version);
+  const candidateVersion = String(readJson<Record<string, unknown>>("manifest.json").version);
+  const version = readme.match(/OMD HOME \/\/ (\d+\.\d+\.\d+)/u)?.[1];
+  assert.ok(version, "The README must identify the published stable version");
+  if (version !== candidateVersion) {
+    const candidate = readText("docs/first-install-beta.md");
+    assert.ok(candidate.includes(`Home ${candidateVersion} candidate`));
+    assert.ok(candidate.includes(`**${candidateVersion} test package**`));
+    assert.ok(candidate.includes(`public ${version} Release`));
+    assert.ok(!candidate.includes(`/releases/download/${candidateVersion}/`), "Do not point a test candidate at nonexistent Release assets");
+  }
   assert.ok(readme.includes(`[OMD Home **${version}**](https://github.com/omd-local/obsidian-omd-home/releases/tag/${version})`));
   assert.match(readme, /from its public Release/u);
   assert.ok(readme.includes("git clone --branch main --single-branch https://github.com/omd-local/obsidian-omd-home.git"));

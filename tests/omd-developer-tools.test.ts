@@ -76,7 +76,7 @@ function harness(initial: Scenario = "ready") {
   }).outputText;
   const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL", "ButtonComponent",
     compiled + "\nreturn new OmdSetupModal(arguments[9]);")(
-    class { contentEl = new Element(); setTitle() {} }, class {},
+    class { contentEl = new Element(); modalEl = { addClass() {} }; setTitle() {} }, class {},
     class {
       private readonly container: Element;
       constructor(container: Element) { this.container = container; }

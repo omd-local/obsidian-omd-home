@@ -61,6 +61,7 @@ class Control {
   setPlaceholder(_value: string) { return this; }
   setButtonText(value: string) { this.label = value; return this; }
   setCta() { return this; }
+  setDestructive() { this.buttonEl.addClass("mod-destructive"); return this; }
   setWarning() { return this; }
   addOption(value: string, label: string) { this.selectEl.options.push({ value, label, disabled: false, title: "" }); return this; }
   addOptions(options: Record<string, string>) { for (const [value, label] of Object.entries(options)) this.addOption(value, label); return this; }
@@ -70,7 +71,7 @@ class Control {
   async click() { await this.callback(undefined); }
 }
 
-function createHarness(methods: string[] = []) {
+function createHarness(methods: string[] = [], modernButtons = true) {
   const rows: Array<{
     name: string;
     description: string;
@@ -95,10 +96,11 @@ function createHarness(methods: string[] = []) {
     setName(value: string) { this.name = value; return this; }
     setDesc(value: string) { this.description = value; return this; }
     setHeading() { return this; }
+    setClass(value: string) { this.settingEl.addClass(value); return this; }
     addText(callback: (control: Control) => unknown) { const c = new Control(); this.texts.push(c); callback(c); return this; }
     addDropdown(callback: (control: Control) => unknown) { const c = new Control(); this.dropdowns.push(c); callback(c); return this; }
     addToggle(callback: (control: Control) => unknown) { const c = new Control(); this.toggles.push(c); callback(c); return this; }
-    addButton(callback: (control: Control) => unknown) { const c = new Control(); this.buttons.push(c); callback(c); return this; }
+    addButton(callback: (control: Control) => unknown) { const c = new Control(); if (!modernButtons) Object.defineProperty(c, "setDestructive", { value: undefined }); this.buttons.push(c); callback(c); return this; }
   }
   const source = ts.createSourceFile("settings.ts", readFileSync("src/settings.ts", "utf8"), ts.ScriptTarget.Latest, true);
   const declaration = source.statements.find((node): node is ts.ClassDeclaration => ts.isClassDeclaration(node) && node.name?.text === "OmdHomeSettingTab")!;
@@ -108,7 +110,7 @@ function createHarness(methods: string[] = []) {
   const code = ts.transpileModule(`${helpers.join("\n")}\nclass Harness { ${members.map((m) => m.getText(source)).join("\n")} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
-  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, renderSocialCaptureGuideLinks, Setting,
+  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, renderSocialCaptureGuideLinks, Setting, TextComponent: Control,
     Platform: { isMacOS: true },
     window: {
       setTimeout: (callback: () => void, delay: number) => globalThis.setTimeout(callback, delay),
@@ -148,11 +150,90 @@ function createHarness(methods: string[] = []) {
     refreshCalendarEvents: async () => {},
     captureLanguageAvailability: () => ({ status: "supported", message: "Ready", ocrPresets: [{ value: "eng", label: "English" }], customOcr: true, ocrBackendAvailable: true, ocrInstalledPacks: ["eng", "deu"], asrAutoDetect: true, asrExplicit: true }),
   };
-  tab.display = () => {};
+  if (!methods.includes("display")) tab.display = () => {};
+  if (!methods.includes("refreshSettings")) tab.refreshSettings = () => {};
   tab.rerenderLocalAiSection = () => {};
   const row = (name: string) => { const value = rows.findLast((item) => item.name === name); assert.ok(value, `Missing setting ${name}`); return value; };
   return { tab, rows, row, notices, container: new Element(), saveCalls: () => saveCalls };
 }
+
+const declarativeMethods = ["getSettingDefinitions", "prepareDefinitionContainer", "renderLegacySettings", "display", "refreshSettings", "renderSetupGuide", "renderCaptureSection", "renderHomeSettings"];
+
+test("settings registration indexes child names without reading state or touching the DOM", () => {
+  const h = createHarness(declarativeMethods);
+  h.tab.plugin = new Proxy({}, { get() { throw new Error("Registration must not read plugin state"); } });
+  h.tab.containerEl = new Proxy({}, { get() { throw new Error("Registration must not change the DOM"); } });
+  const definitions = h.tab.getSettingDefinitions();
+  assert.deepEqual(definitions.map((definition: Harness) => definition.name), ["Setup guide", "Capture and processing", "AI answers", "Calendar", "Home"]);
+  const expectedSections: Record<string, string[]> = {
+    "Capture and processing": ["Image text language", "Speech language", "Custom image text language", "Douyin cookies", "Xiaohongshu / Rednote cookies", "OMD executable override", "Python executable override", "OMD Home bridge override"],
+    "AI answers": ["Answer provider", "Developer key", "Answer model", "Keyword + semantic search", "Embedding model", "Semantic rerank", "Local writing model", "Ollama endpoint", "Allow DeepSeek API answers"],
+    "Calendar": ["Default calendar", "Helper override", "Refresh calendars"],
+    "Home": ["Open OMD Home on launch"],
+  };
+  for (const [name, aliases] of Object.entries(expectedSections)) {
+    const definition = definitions.find((item: Harness) => item.name === name)!;
+    for (const alias of aliases) assert.ok(definition.aliases.includes(alias), `${name}: ${alias}`);
+  }
+  assert.equal(h.saveCalls(), 0);
+});
+
+test("modern definitions and the legacy settings fallback render the same native sections", async () => {
+  const h = createHarness(declarativeMethods);
+  h.tab.containerEl = h.container;
+  const rendered: string[] = [];
+  h.tab.renderCaptureSection = () => { rendered.push("capture"); };
+  h.tab.renderLocalAiSection = () => { rendered.push("ai"); };
+  h.tab.renderCalendarSection = () => { rendered.push("calendar"); };
+  let guideOpens = 0;
+  h.tab.plugin.openSetupGuide = () => { guideOpens += 1; };
+  const modernRows = h.tab.getSettingDefinitions().map((definition: Harness) => {
+    const setting = { settingEl: new Element() };
+    definition.render(setting);
+    return setting;
+  });
+  assert.deepEqual(rendered, ["capture", "ai", "calendar"]);
+  assert.ok(h.container.classes.has("omd-settings"));
+  assert.ok(modernRows[2].settingEl.classes.has("omd-settings-local-ai"));
+  await h.row("Setup guide").buttons[0]!.click();
+  assert.equal(guideOpens, 1);
+  await h.row("Open OMD Home on launch").toggles[0]!.change(false);
+  assert.equal(h.tab.plugin.settings.openOnLaunch, false);
+  assert.equal(h.saveCalls(), 1);
+  rendered.length = 0;
+  h.tab.display();
+  assert.deepEqual(rendered, ["capture", "ai", "calendar"]);
+});
+
+test("settings refresh uses the native definition update API only when available", () => {
+  const h = createHarness(["refreshSettings"]);
+  let modernUpdates = 0;
+  let legacyRenders = 0;
+  h.tab.renderLegacySettings = () => { legacyRenders += 1; };
+  h.tab.update = () => { modernUpdates += 1; };
+  h.tab.refreshSettings();
+  assert.equal(modernUpdates, 1);
+  assert.equal(legacyRenders, 0);
+  delete h.tab.update;
+  h.tab.refreshSettings();
+  assert.equal(modernUpdates, 1);
+  assert.equal(legacyRenders, 1);
+});
+
+test("stored key removal stays destructive on modern and legacy Obsidian", async () => {
+  for (const modern of [true, false]) {
+    const h = createHarness(["hostedCredentialSetting"], modern);
+    h.tab.plugin.settings.aiProvider = "deepseek";
+    h.tab.plugin.hostedAiState = { provider: "deepseek", credential: { source: "keychain", keychainPresent: true, keychainSupported: true } };
+    let removals = 0;
+    h.tab.plugin.deleteHostedApiKey = async () => { removals += 1; };
+    h.tab.hostedCredentialSetting(h.container, "deepseek");
+    const remove = h.row("Developer key").buttons.find((button) => button.label === "Remove key")!;
+    assert.ok(remove.buttonEl.classes.has(modern ? "mod-destructive" : "mod-warning"));
+    await remove.click();
+    assert.equal(removals, 1);
+  }
+});
 
 test("custom answer and writing model drafts survive setup rerenders", async () => {
   const h = createHarness();

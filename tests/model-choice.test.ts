@@ -91,7 +91,7 @@ test("answer model navigation renders, scrolls and focuses the actual selector",
   const compiled = ts.transpileModule(`class Settings { ${methods("src/settings.ts", ["showAnswerModelSettings"])} }`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const tab = new Function(compiled + "\nreturn new Settings();")();
   const calls: string[] = [];
-  Object.assign(tab, { display: () => calls.push("display"), containerEl: { querySelector: (selector: string) => { calls.push(selector); return { scrollIntoView: () => calls.push("scroll"), querySelector: () => ({ focus: () => calls.push("focus") }) }; } } });
+  Object.assign(tab, { refreshSettings: () => calls.push("refresh"), containerEl: { querySelector: (selector: string) => { calls.push(selector); return { scrollIntoView: () => calls.push("scroll"), querySelector: () => ({ focus: () => calls.push("focus") }) }; } } });
   tab.showAnswerModelSettings();
-  assert.deepEqual(calls, ["display", ".omd-settings-answer-model", "scroll", "focus"]);
+  assert.deepEqual(calls, ["refresh", ".omd-settings-answer-model", "scroll", "focus"]);
 });

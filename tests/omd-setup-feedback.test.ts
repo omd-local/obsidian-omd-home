@@ -46,7 +46,7 @@ function harness(check: () => Promise<boolean>, copy: () => Promise<void> = asyn
   const plugin = { app: {}, enrichmentCapability: { message: "OMD installation is incomplete." }, checkEnrichmentCapability: check };
   const modal = new Function("Modal", "Notice", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL", "ButtonComponent",
     compiled + "\nreturn new OmdSetupModal(arguments[9]);")(
-    class { contentEl = new Element(); setTitle() {} }, class { constructor(message: string) { notices.push(message); } },
+    class { contentEl = new Element(); modalEl = { addClass() {} }; setTitle() {} }, class { constructor(message: string) { notices.push(message); } },
     class {
       private readonly container: Element;
       constructor(container: Element) { this.container = container; }

@@ -44,7 +44,7 @@ export function renderCapturedSourceTimes(
     const code = codes.at(-1);
     if (!code || code.parentElement !== paragraph || code.textContent !== original
       || code.previousSibling?.nodeType !== 3 || !/Captured:\s*$/u.test(code.previousSibling.textContent ?? "")) continue;
-    const time = element.ownerDocument.createElement("time");
+    const time = paragraph.createEl("time");
     time.dateTime = original;
     time.title = `${formatDisplayTimeDetails(timestamp, options)}\nOriginal capture time: ${original}`;
     time.textContent = formatDisplayTime(timestamp, options);

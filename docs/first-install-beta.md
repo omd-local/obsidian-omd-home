@@ -1,6 +1,33 @@
-# First install and optional candidate testing: Home 0.2.3 / OMD CLI 0.3.0b6
+# First install and optional candidate testing: Home 0.2.4 candidate / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
+
+## Testing the 0.2.4 candidate
+
+If this guide came with a **0.2.4 test package**, install the three files in its
+`omd-home` folder using **Optional: test a CI candidate** below. Keep your existing
+`data.json` when updating, and use a separate test vault for first-install checks.
+The public 0.2.3 Release below is the stable alternative; it does not contain
+these candidate fixes.
+
+After enabling the candidate, check these changes:
+
+1. Open **Settings → OMD Home**. On Obsidian 1.13 or later, search for an OMD
+   setting such as **Whisper** or **Calendar** and open its matching section.
+   On older supported Obsidian versions, open the plugin's settings normally.
+2. Change a setting that refreshes the page, and confirm its controls update and
+   saved values remain after reopening settings. Check Capture, AI, Calendar
+   and Home controls in both light and dark themes and a narrow window.
+3. Open a captured note's generated Source callout. Its capture time should
+   remain readable; the note's Markdown and original timestamp must stay intact.
+4. For optional transcription, independently install the selected Whisper model
+   using the Mac guide before capturing audio. A missing model must give manual
+   setup guidance rather than start a model download.
+
+Report the full `source_commit` from `build-info.json` with any issue. Keep raw
+screenshots and detailed acceptance records in private storage.
+
+## Stable release alternative
 
 Start with a separate vault if you want to try Home safely. Install the public
 Home **0.2.3** Release and the same OMD **0.3.0b6 beta** backend for Capture and

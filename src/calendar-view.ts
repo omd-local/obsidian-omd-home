@@ -698,7 +698,7 @@ class EventEditorModal extends Modal {
         .setName("Status")
         .setDesc(calendarStatusDescription(this.draft.syncState) ?? statusLabel);
     }
-    new Setting(this.contentEl).setName("Title").addText((text) => {
+    new Setting(this.contentEl).setClass("omd-setting-input").setName("Title").addText((text) => {
       text.inputEl.dir = "auto";
       text
         .setValue(this.draft.title)
@@ -747,7 +747,7 @@ class EventEditorModal extends Modal {
         this.allDayToggleEl?.focus();
       });
     });
-    new Setting(this.contentEl).setName("Location").addText((text) => {
+    new Setting(this.contentEl).setClass("omd-setting-input").setName("Location").addText((text) => {
       text.inputEl.dir = "auto";
       text
         .setValue(this.draft.location ?? "")
@@ -759,6 +759,7 @@ class EventEditorModal extends Modal {
         ? this.draft.calendar?.trim() || undefined
         : undefined;
       new Setting(this.contentEl)
+        .setClass("omd-setting-select")
         .setName("Destination")
         .setDesc(destinationDescription(this.initialSource, linkedCalendarTitle))
         .addDropdown((dropdown) => {
@@ -794,6 +795,7 @@ class EventEditorModal extends Modal {
     key: "start" | "end",
   ): HTMLInputElement {
     const setting = new Setting(this.contentEl).setName(label).setDesc(description);
+    setting.settingEl.addClass("omd-setting-input");
     const helpId = `${this.controlId}-${key}-help`;
     setting.descEl.id = helpId;
     const input = setting.controlEl.createEl("input", {

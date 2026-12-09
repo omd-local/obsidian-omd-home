@@ -35,6 +35,11 @@ class Element {
     }
     return this;
   }
+  createEl(tag: string): Element {
+    const child = new Element(tag);
+    this.append(child);
+    return child;
+  }
   matches(selector: string): boolean { return selector.split(",").some((tag) => tag.trim().toUpperCase() === this.tagName); }
   closest(selector: string): Element | null { return this.matches(selector) ? this : this.parentElement?.closest(selector) ?? null; }
   querySelectorAll(selector: string): Element[] {
@@ -44,6 +49,8 @@ class Element {
   replaceWith(element: Element): void {
     const parent = this.parentElement;
     if (!parent) return;
+    const oldParent = element.parentElement;
+    if (oldParent) oldParent.childNodes.splice(oldParent.childNodes.indexOf(element), 1);
     parent.childNodes.splice(parent.childNodes.indexOf(this), 1, element);
     element.parentElement = parent;
     this.parentElement = null;
