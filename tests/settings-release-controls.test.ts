@@ -71,7 +71,7 @@ class Control {
   async click() { await this.callback(undefined); }
 }
 
-function createHarness(methods: string[] = [], modernButtons = true) {
+function createHarness(methods: string[] = [], apiVersion = "1.15.1") {
   const rows: Array<{
     name: string;
     description: string;
@@ -83,6 +83,16 @@ function createHarness(methods: string[] = [], modernButtons = true) {
     buttons: Control[];
   }> = [];
   const notices: string[] = [];
+  const apiVersionChecks: string[] = [];
+  const requireApiVersion = (minimum: string): boolean => {
+    apiVersionChecks.push(minimum);
+    const current = apiVersion.split(".").map(Number);
+    const requested = minimum.split(".").map(Number);
+    for (let index = 0; index < 3; index += 1) {
+      if (current[index] !== requested[index]) return current[index]! > requested[index]!;
+    }
+    return true;
+  };
   class Setting {
     name = "";
     description = "";
@@ -100,7 +110,7 @@ function createHarness(methods: string[] = [], modernButtons = true) {
     addText(callback: (control: Control) => unknown) { const c = new Control(); this.texts.push(c); callback(c); return this; }
     addDropdown(callback: (control: Control) => unknown) { const c = new Control(); this.dropdowns.push(c); callback(c); return this; }
     addToggle(callback: (control: Control) => unknown) { const c = new Control(); this.toggles.push(c); callback(c); return this; }
-    addButton(callback: (control: Control) => unknown) { const c = new Control(); if (!modernButtons) Object.defineProperty(c, "setDestructive", { value: undefined }); this.buttons.push(c); callback(c); return this; }
+    addButton(callback: (control: Control) => unknown) { const c = new Control(); if (apiVersion === "1.11.4" || apiVersion === "1.12.4") Object.defineProperty(c, "setDestructive", { get() { throw new Error("Legacy Obsidian must not access setDestructive"); } }); this.buttons.push(c); callback(c); return this; }
   }
   const source = ts.createSourceFile("settings.ts", readFileSync("src/settings.ts", "utf8"), ts.ScriptTarget.Latest, true);
   const declaration = source.statements.find((node): node is ts.ClassDeclaration => ts.isClassDeclaration(node) && node.name?.text === "OmdHomeSettingTab")!;
@@ -110,7 +120,7 @@ function createHarness(methods: string[] = [], modernButtons = true) {
   const code = ts.transpileModule(`${helpers.join("\n")}\nclass Harness { ${members.map((m) => m.getText(source)).join("\n")} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
-  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, renderSocialCaptureGuideLinks, Setting, TextComponent: Control,
+  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, renderSocialCaptureGuideLinks, Setting, TextComponent: Control, requireApiVersion,
     Platform: { isMacOS: true },
     window: {
       setTimeout: (callback: () => void, delay: number) => globalThis.setTimeout(callback, delay),
@@ -154,7 +164,7 @@ function createHarness(methods: string[] = [], modernButtons = true) {
   if (!methods.includes("refreshSettings")) tab.refreshSettings = () => {};
   tab.rerenderLocalAiSection = () => {};
   const row = (name: string) => { const value = rows.findLast((item) => item.name === name); assert.ok(value, `Missing setting ${name}`); return value; };
-  return { tab, rows, row, notices, container: new Element(), saveCalls: () => saveCalls };
+  return { tab, rows, row, notices, apiVersionChecks, container: new Element(), saveCalls: () => saveCalls };
 }
 
 const declarativeMethods = ["getSettingDefinitions", "prepareDefinitionContainer", "renderLegacySettings", "display", "refreshSettings", "renderSetupGuide", "renderCaptureSection", "renderHomeSettings"];
@@ -205,30 +215,35 @@ test("modern definitions and the legacy settings fallback render the same native
   assert.deepEqual(rendered, ["capture", "ai", "calendar"]);
 });
 
-test("settings refresh uses the native definition update API only when available", () => {
-  const h = createHarness(["refreshSettings"]);
-  let modernUpdates = 0;
-  let legacyRenders = 0;
-  h.tab.renderLegacySettings = () => { legacyRenders += 1; };
-  h.tab.update = () => { modernUpdates += 1; };
-  h.tab.refreshSettings();
-  assert.equal(modernUpdates, 1);
-  assert.equal(legacyRenders, 0);
-  delete h.tab.update;
-  h.tab.refreshSettings();
-  assert.equal(modernUpdates, 1);
-  assert.equal(legacyRenders, 1);
+test("settings refresh gates the native update API on Obsidian1.13 without probing legacy members", () => {
+  for (const version of ["1.11.4", "1.12.4", "1.13.0", "1.15.1"]) {
+    const h = createHarness(["refreshSettings"], version);
+    const modern = version === "1.13.0" || version === "1.15.1";
+    let modernUpdates = 0;
+    let legacyRenders = 0;
+    h.tab.renderLegacySettings = () => { legacyRenders += 1; };
+    Object.defineProperty(h.tab, "update", { get() {
+      assert.ok(modern, "Legacy Obsidian must not access update");
+      return () => { modernUpdates += 1; };
+    } });
+    h.tab.refreshSettings();
+    assert.deepEqual(h.apiVersionChecks, ["1.13.0"]);
+    assert.equal(modernUpdates, modern ? 1 : 0, version);
+    assert.equal(legacyRenders, modern ? 0 : 1, version);
+  }
 });
 
 test("stored key removal stays destructive on modern and legacy Obsidian", async () => {
-  for (const modern of [true, false]) {
-    const h = createHarness(["hostedCredentialSetting"], modern);
+  for (const version of ["1.11.4", "1.12.4", "1.13.0", "1.15.1"]) {
+    const modern = version === "1.13.0" || version === "1.15.1";
+    const h = createHarness(["hostedCredentialSetting"], version);
     h.tab.plugin.settings.aiProvider = "deepseek";
     h.tab.plugin.hostedAiState = { provider: "deepseek", credential: { source: "keychain", keychainPresent: true, keychainSupported: true } };
     let removals = 0;
     h.tab.plugin.deleteHostedApiKey = async () => { removals += 1; };
     h.tab.hostedCredentialSetting(h.container, "deepseek");
     const remove = h.row("Developer key").buttons.find((button) => button.label === "Remove key")!;
+    assert.deepEqual(h.apiVersionChecks, ["1.13.0"]);
     assert.ok(remove.buttonEl.classes.has(modern ? "mod-destructive" : "mod-warning"));
     await remove.click();
     assert.equal(removals, 1);

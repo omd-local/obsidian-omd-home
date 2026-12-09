@@ -1,4 +1,4 @@
-import { App, ButtonComponent, Notice, Platform, PluginSettingTab, Setting, TextComponent } from "obsidian";
+import { App, ButtonComponent, Notice, Platform, PluginSettingTab, requireApiVersion, Setting, TextComponent } from "obsidian";
 import { formatDisplayTime } from "./display-time.ts";
 import {
   AI_PROVIDER_VALUES,
@@ -225,7 +225,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
   }
 
   private refreshSettings(): void {
-    if (typeof this.update === "function") this.update();
+    if (requireApiVersion("1.13.0")) this.update();
     else this.renderLegacySettings();
   }
 
@@ -868,7 +868,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     if (credential?.keychainPresent) {
       setting.addButton((button) => {
         button.buttonEl?.setAttribute("data-omd-ai-action", "hosted-key-delete");
-        if (typeof button.setDestructive === "function") button.setDestructive();
+        if (requireApiVersion("1.13.0")) button.setDestructive();
         else button.buttonEl.addClass("mod-warning");
         return button.setButtonText(credential.source === "env" ? "Remove stored key" : "Remove key")
         .setDisabled(aiSetupBusy)
