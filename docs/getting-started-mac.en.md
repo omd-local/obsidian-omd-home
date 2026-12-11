@@ -2,16 +2,15 @@
 
 [Back to OMD Home](../README.md) · [简体中文](getting-started-mac.md) · **English**
 
-Install [OMD Home **0.2.3**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3)
-from the public Release in [section 3](#manual-install), or use BRAT in
-[section 2](#install-plugin). Neither route requires a GitHub account. OMD Home
-is not yet listed in Obsidian Community Plugins.
+Install [OMD Home from Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home)
+using [section 2](#install-plugin). No GitHub account, Git or Node.js is required.
+Manual Release downloads and BRAT are optional alternatives if you need a specific version.
 
-Follow **prepare a vault → install the plugin → install the OMD backend → save your first webpage**.
-Use sections **1 → 3 → 4–6** for manual installation, or **1 → 2 → 4–6** with BRAT.
+Follow **prepare a vault → install the plugin → install the OMD backend → save your first webpage**
+in sections **1 → 2 → 4–6**. Skip section 3 unless you choose manual installation.
 Transcription, AI, and Apple Calendar are optional additions afterward.
 
-This guide pairs **OMD Home 0.2.3** with the separately installed **OMD CLI 0.3.0b6 beta**
+This guide pairs **OMD Home 0.2.4** with the separately installed **OMD CLI 0.3.0b6 beta**
 for basic Capture and optional DeepSeek. The plugin provides the Obsidian interface;
 the backend converts sources. Installing the plugin does not install the backend
 or models. OMD's separate browser UI is deferred and is not needed for Home.
@@ -19,7 +18,7 @@ For an explicitly requested unreleased build, use the [optional CI testing guide
 
 | What you want to do | Where to stop |
 |---|---|
-| Explore Home, note search, and Markdown calendar events | Complete section 1, then install the plugin using section 2 or 3 |
+| Explore Home, note search, and Markdown calendar events | Complete sections 1–2 |
 | Save webpages or files as Markdown | Continue through sections 4–6 |
 | Transcribe audio, use AI, or sync Apple Calendar | After basic Capture succeeds, choose the relevant sections 7–11 |
 
@@ -35,12 +34,23 @@ A vault is an ordinary folder containing your notes. Obsidian creates its hidden
 The instructions use the English labels shown by OMD. Open **Settings** using the bottom-left gear or **⌘,**. **⌘** means Command, **⇧** means Shift, and Return is the Enter key.
 
 <a id="2-after-release-optional-installation-with-brat"></a>
+<a id="2-optional-installation-with-brat"></a>
 
-## 2. Optional installation with BRAT
+## 2. Install from Community Plugins
 
 <a id="install-plugin"></a>
 
-[BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate third-party community plugin by **TfTHacker**. It downloads and places the OMD Home files for you. **OMD Home is not yet listed in Community plugins: search for BRAT first, then use it to install OMD Home.** If you prefer no BRAT, use the [manual method in section 3](#manual-install). Choose one method.
+1. In your target vault, open **Settings → Community plugins**. If shown, read the notice and select **Turn on community plugins**.
+2. Select **Browse**, search for `OMD Home`, and open its listing. Confirm the repository is `omd-local/obsidian-omd-home`.
+3. Select **Install**, wait for the download to finish, then select **Enable**.
+4. Close Settings. The first-use **Welcome to OMD Home** note opens once. Press **⌘P**, type `OMD Home: Open home`, and select that command. Use **OMD Home: Open setup guide** whenever you want to return to the current guide.
+
+**Success check:** Home opens and OMD Home appears under **Community plugins → Installed plugins**. Continue to [section 4](#install-backend); skip section 3. Capture needs the separately installed backend. The directory installs the current published plugin, without OMD, Python, models or the Calendar helper.
+
+<details>
+<summary>Optional: pin a specific release with BRAT</summary>
+
+[BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate third-party community plugin by **TfTHacker**. Use this alternative only if you want to select a particular published version. Do not install a second copy after completing the directory steps above.
 
 1. In your target vault, open **Settings → Community plugins**. If shown, read the prompt and select **Turn on community plugins**.
 2. Select **Browse**, search for `BRAT`, confirm the author is **TfTHacker**, select **Install**, then **Enable**.
@@ -51,17 +61,20 @@ The instructions use the English labels shown by OMD. Open **Settings** using th
    https://github.com/omd-local/obsidian-omd-home
    ```
 
-5. Click outside the field and wait for repository verification and the version list. Under **Select a version**, choose **0.2.3**, without a `v`. This is a public repository: **leave GitHub token blank; no GitHub account is required**.
+5. Click outside the field and wait for repository verification and the version list. Under **Select a version**, choose **0.2.4**, without a `v`. This is a public repository: **leave GitHub token blank; no GitHub account is required**.
 6. Check **Enable after installing the plugin**, select **Add plugin**, and wait. If it is not enabled, return to **Community plugins → Installed plugins**, refresh the list, and turn on **OMD Home**.
 7. Close Settings, press **⌘P**, type `OMD Home: Open home`, and select that command.
 
 **Success check:** the OMD Home page opens. Go [straight to section 4](#install-backend); skip section 3. The plugin can open now, but Capture still needs the backend.
 
-Selecting **0.2.3** pins that version; OMD Home will not update automatically. BRAT's **Latest version** selection and update checks are a different update option, so do not select Latest accidentally during this installation. BRAT does not install the backend, models, or Calendar helper. If GitHub rate-limits a request, retry later or use the manual method; creating a token is not a required first-install step. See the [BRAT author's guide](https://tfthacker.com/brat-quick-guide).
+Selecting **0.2.4** pins that version; OMD Home will not update automatically. BRAT's **Latest version** selection and update checks are a different update option, so do not select Latest accidentally during this installation. BRAT does not install the backend, models, or Calendar helper. If GitHub rate-limits a request, retry later or use the manual method; creating a token is not a required first-install step. See the [BRAT author's guide](https://tfthacker.com/brat-quick-guide).
+
+</details>
 
 <a id="3-download-and-install-the-candidate-plugin-from-github"></a>
+<a id="3-download-and-install-the-plugin-from-github"></a>
 
-## 3. Download and install the plugin from GitHub
+## 3. Optional: download and install the plugin from GitHub
 
 <a id="3-put-the-files-in-the-hidden-plugin-folder"></a>
 
@@ -75,13 +88,13 @@ Selecting **0.2.3** pins that version; OMD Home will not update automatically. B
 
 No GitHub sign-in is required for these public downloads.
 
-Open the [OMD Home 0.2.3 release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3), expand **Assets** near the bottom, and select each of these files, or use the direct links below. Downloads normally appear in Finder's **Downloads** folder.
+Open the [OMD Home 0.2.4 release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4), expand **Assets** near the bottom, and select each of these files, or use the direct links below. Downloads normally appear in Finder's **Downloads** folder.
 
 | Required file | Download |
 |---|---|
-| `main.js` | [Download main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/main.js) |
-| `manifest.json` | [Download manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/manifest.json) |
-| `styles.css` | [Download styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/styles.css) |
+| `main.js` | [Download main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/main.js) |
+| `manifest.json` | [Download manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/manifest.json) |
+| `styles.css` | [Download styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/styles.css) |
 
 **Do not choose Source code (zip) or Source code (tar.gz).** These three individual files need no extraction or code editor. All must come from the same version and have exactly these names, without an extra `.txt` or `(1)` suffix. If your browser renames duplicate downloads, check and restore the names above.
 
@@ -328,11 +341,11 @@ It should print the program path. Already installed? Use this check and continue
 3. **Already downloaded, or checking success?** Run the same command with `HF_HUB_OFFLINE=1 ` before `mlx_whisper`. A completed transcript confirms this environment can use the cached model without contacting Hugging Face. A missing or incomplete cache error means setup is unfinished. Keep the same user account and any custom `HF_HOME`/`HF_HUB_CACHE` settings when running Obsidian.
 4. Use **⌘Q** to quit and reopen Obsidian. Drop that recording onto **Drop a local file here** in Capture. Keep both AI toggles off, choose the speech language you need, then select **Capture**. **Success means an Inbox note contains a readable transcript.** No Whisper executable path needs to be entered.
 
-The next plugin candidate runs transcription and transcript repair with model downloads disabled. If a model is missing, use the displayed setup guidance, complete the independent Terminal installation above, then select **Retry capture**; do not reinstall OMD or change the AI answer provider. The public **0.2.3** plugin predates this guard, so complete Terminal model setup before testing audio in that version. Basic webpage/document capture does not need Whisper.
+Home 0.2.4 runs transcription and transcript repair with model downloads disabled. If a model is missing, use the displayed setup guidance, complete the independent Terminal installation above, then select **Retry capture**; do not reinstall OMD or change the AI answer provider. The older **0.2.3** plugin predates this guard, so complete Terminal model setup before testing audio in that version. Basic webpage/document capture does not need Whisper.
 
 See the [official mlx-whisper instructions](https://pypi.org/project/mlx-whisper/). Intel users should follow the [backend's other installation routes](https://github.com/omd-local/markdown-everything#quick-start); MLX is Apple Silicon only, and this guide has not verified a complete Intel transcription setup. Other Whisper backends need their own complete local model and tokenizer files before plugin use.
 
-**Existing faster-whisper environments:** the next candidate requires `tokenizers` 0.15.2 or newer when that backend is selected; older versions can bypass the offline model-cache setting. If this check fails, update that dependency separately in your existing OMD Python environment using its package manager, then retry. Do not run pip against a Homebrew-managed environment. This compatibility check does not establish a complete Intel/model setup.
+**Existing faster-whisper environments:** Home 0.2.4 requires `tokenizers` 0.15.2 or newer when that backend is selected; older versions can bypass the offline model-cache setting. If this check fails, update that dependency separately in your existing OMD Python environment using its package manager, then retry. Do not run pip against a Homebrew-managed environment. This compatibility check does not establish a complete Intel/model setup.
 
 ## 8. Optional: local AI, formatting, and semantic search
 
@@ -399,16 +412,16 @@ swift --version
 
 You need **Swift 6 or newer**; update the developer tools first if older. The helper script uses Swift directly: **no Node.js installation or npm ci is needed for it**.
 
-The block below defaults to the **0.2.3 release tag**. For a **main CI candidate** (`source_commit` equals `tested_commit`), replace `OMD_HOME_REF` with that exact commit from the plugin package's `build-info.json` before copying. Use the full commit, not a moving branch or an older PR's source. Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.3` exists, change the clone destination and following cd to the same new directory name.
+The block below defaults to the **0.2.4 release tag**. For a **main CI candidate** (`source_commit` equals `tested_commit`), replace `OMD_HOME_REF` with that exact commit from the plugin package's `build-info.json` before copying. Use the full commit, not a moving branch or an older PR's source. Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.4` exists, change the clone destination and following cd to the same new directory name.
 
 ```bash
 (
 set -e
-OMD_HOME_REF='0.2.3'
+OMD_HOME_REF='0.2.4'
 mkdir -p ~/Developer
 cd ~/Developer
-git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.3
-cd omd-home-0.2.3
+git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.4
+cd omd-home-0.2.4
 git checkout --detach "$OMD_HOME_REF"
 sh scripts/build-eventkit.sh
 open dist
@@ -435,7 +448,8 @@ To keep the helper elsewhere, copy the actual executable's pathname into **Calen
 
 Before upgrading, back up the whole vault, stop captures, and disable OMD Home in Community plugins. Keep a separate copy of `.obsidian/plugins/omd-home/`, especially `data.json` (settings), your notes, and any installed helper.
 
-- **BRAT installation:** section 2 pins 0.2.3, so later versions will not replace it automatically. When ready to upgrade, change the plugin's version selection in BRAT's plugin list and update to your chosen version; switching to Latest version is unnecessary.
+- **Directory installation:** in **Settings → Community plugins**, select **Check for updates**, then **Update** beside OMD Home when offered. Confirm the installed version afterward. This updates the plugin only.
+- **BRAT installation:** the optional route in section 2 pins 0.2.4, so later versions will not replace it automatically. When ready to upgrade, change the plugin's version selection in BRAT's plugin list and update to your chosen version; switching to Latest version is unnecessary.
 - **Manual installation:** download the target release's three files and replace only `main.js`, `manifest.json`, and `styles.css`. Preserve `data.json` and `omd-eventkit`; do not delete the entire plugin folder to update it.
 - **Backend:** use the existing Homebrew or source/Python environment upgrade route in section 4. Stop active work first, then recheck its version and capabilities; the plugin does not update it.
 - **Calendar helper:** if updated, build and replace it from the matching tag using section 11.
@@ -445,7 +459,7 @@ Enable the plugin again, reopen Obsidian, and recheck OMD and the AI / Calendar 
 | Demo workflow | Completion check |
 |---|---|
 | Basic Capture | A simple webpage and one local HTML/PDF open in Inbox with correct sources |
-| Transcription, if used | A real OMD capture has downloaded its model and a person has checked the short transcript |
+| Transcription, if used | The model was installed independently in Terminal before Capture, and a person has checked the short transcript |
 | Local AI, if used | Check setup passes, citations open, and edits are previewed |
 | Calendar, if used | The helper is executable, permission is granted, selected calendars participate, and a test event can be checked |
 
@@ -453,7 +467,7 @@ Enable the plugin again, reopen Obsidian, and recheck OMD and the AI / Calendar 
 
 | Where you are stuck | Next step |
 |---|---|
-| OMD Home is absent from the community directory | It is not yet listed. Follow section 2: find BRAT first, then add the OMD Home repository; or install manually with section 3. |
+| OMD Home is absent from the community directory | Search for the exact name in Settings → Community plugins → Browse, and check Obsidian desktop is 1.11.4 or newer. Open the [public listing](https://community.obsidian.md/plugins/omd-home) and select Add to Obsidian, or use section 3's manual fallback if the directory is unavailable. |
 | BRAT has no version list or GitHub rate-limits a request | Check the repository address, click outside it, and wait; retry later or install manually. A public repository needs no token. |
 | Finder hides .obsidian or Go to Folder cannot find the path | Start with Obsidian's plugin-folder icon, then section 3's disclosed fallback. Confirm the actual vault location. |
 | OMD Home is absent from Installed plugins | Check the same vault, exact filenames, and one omd-home directory level; refresh, or ⌘Q and reopen. |
@@ -471,12 +485,12 @@ Report plugin and OMD versions, Mac chip, the failed step, and error text; inclu
 
 ## Developers: build the pinned plugin source
 
-Regular users need no plugin build. Developers with Git and Node.js/npm can reproduce **0.2.3 from its release tag** using the block below. For a **main CI candidate** (`source_commit` equals `tested_commit`), first replace `OMD_HOME_REF` with that exact commit from its `build-info.json`; a moving branch or the old PR #8 source may not match the installed plugin.
+Regular users need no plugin build. Developers with Git and Node.js/npm can reproduce **0.2.4 from its release tag** using the block below. For a **main CI candidate** (`source_commit` equals `tested_commit`), first replace `OMD_HOME_REF` with that exact commit from its `build-info.json`; a moving branch or the old PR #8 source may not match the installed plugin.
 
 ```bash
 (
 set -e
-OMD_HOME_REF='0.2.3'
+OMD_HOME_REF='0.2.4'
 git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git
 cd obsidian-omd-home
 git checkout --detach "$OMD_HOME_REF"

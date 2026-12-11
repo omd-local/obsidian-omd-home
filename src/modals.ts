@@ -67,7 +67,7 @@ export class RedditPageTextModal extends Modal {
     new Setting(this.contentEl).setName("Original post").addButton((button) => {
       button.setButtonText("Open Reddit").onClick(() => window.open(this.sourceUrl, "_blank", "noopener,noreferrer"));
     });
-    new Setting(this.contentEl).setName("Title").addText((input) => {
+    new Setting(this.contentEl).setClass("omd-setting-input").setName("Title").addText((input) => {
       input.setValue(this.title).onChange((value) => { this.title = value; });
       input.inputEl.maxLength = 160;
       input.inputEl.setAttribute("aria-label", "Title");
@@ -222,6 +222,7 @@ export class CaptureModal extends Modal {
     this.dropZone.createSpan({ text: "Or paste its full path above." });
     this.bindDropTarget(this.dropZone);
     const tagsSetting = new Setting(this.contentEl)
+      .setClass("omd-setting-input")
       .setName("Tags")
       .setDesc("Optional. Separate tags with commas.")
       .addText((text) => {
@@ -261,6 +262,7 @@ export class CaptureModal extends Modal {
       text: "Language choices apply to this capture only.",
     });
     new Setting(recognition)
+      .setClass("omd-setting-select")
       .setName("Image text language")
       .setDesc(`For images and screenshots. ${IMAGE_TEXT_BOUNDARY} ${this.languageAvailability.message}`)
       .addDropdown((dropdown) => {
@@ -288,6 +290,7 @@ export class CaptureModal extends Modal {
         this.trackNativeControl(dropdown.selectEl);
       });
     const speechSetting = new Setting(recognition)
+      .setClass("omd-setting-select")
       .setName("Speech language")
       .setDesc("For audio and video recordings.")
       .addDropdown((dropdown) => {
@@ -485,6 +488,7 @@ export class CaptureModal extends Modal {
     let setDisplayedPath = (_next: string) => {};
     let setClearVisible = (_visible: boolean): void => {};
     const setting = new Setting(container)
+      .setClass("omd-setting-input")
       .setName(name)
       .setDesc("Paste an absolute path or drop a local Netscape cookies.txt file here.")
       .addText((text) => {

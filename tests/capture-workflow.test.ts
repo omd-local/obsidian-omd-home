@@ -210,7 +210,7 @@ test("capture fields share one modal-scoped vertical rhythm", () => {
   );
   assert.match(
     stylesSource,
-    /\.omd-capture-modal \.omd-capture-section-last\s*\{[^}]*padding-block-end:\s*var\(--omd-capture-field-block\) !important;/su,
+    /\.modal\.omd-capture-modal \.modal-content \.setting-item\.omd-capture-section-last\s*\{[^}]*padding-block-end:\s*var\(--omd-capture-field-block\);/su,
   );
   assert.equal(
     modalSource.match(/settingEl\.addClass\("omd-capture-section-last"\)/gu)?.length,
@@ -220,7 +220,7 @@ test("capture fields share one modal-scoped vertical rhythm", () => {
   assert.match(stylesSource, /:is\(\.omd-capture-modal, \.omd-event-modal\) :is\(input:not\(\[type="checkbox"\]\), textarea\)\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*min-width:\s*0;/su);
   assert.match(modalSource, /text\.inputEl\.setAttribute\("dir", "ltr"\)/u, "long cookie paths keep a stable reading direction");
   assert.match(stylesSource, /:is\(\.omd-capture-modal, \.omd-consent-modal, \.omd-formatting-modal, \.omd-event-modal\) \.setting-item-control\s*\{[^}]*min-width:\s*0;[^}]*flex-wrap:\s*wrap;/su);
-  assert.match(stylesSource, /:is\(\.omd-capture-modal, \.omd-event-modal\) \.setting-item:has\(input:not\(\[type="checkbox"\]\)\) \.setting-item-control\s*\{[^}]*width:\s*100%;/su);
+  assert.match(stylesSource, /:is\(\.omd-capture-modal, \.omd-event-modal\) \.setting-item\.omd-setting-input \.setting-item-control\s*\{[^}]*width:\s*100%;/su);
   assert.match(stylesSource, /@media \(max-width: 520px\)\s*\{[\s\S]*\.omd-capture-modal[\s\S]*select\s*\{\s*width:\s*100%;/su);
 });
 

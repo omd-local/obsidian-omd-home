@@ -67,6 +67,7 @@ function loadModals() {
     name = "";
     controls: Harness[] = [];
     constructor(parent: ElementMock) { this.settingEl = parent.createDiv(); settings.push(this); }
+    setClass(value: string) { this.settingEl.addClass(value); return this; }
     setName(value: string) { this.name = value; return this; }
     setDesc(_value: string) { return this; }
     setHeading() { return this; }
@@ -143,6 +144,21 @@ function captureModal(source = "", callback: (request: capture.CaptureRequest) =
   modal.open();
   return { ...harness, modal };
 }
+
+test("Capture rows keep input and select layout hooks separate from native toggles", () => {
+  const harness = captureModal();
+  for (const row of harness.settings) {
+    if (row.controls.some((control: Harness) => control.kind === "text")) {
+      assert.ok(row.settingEl.classes.includes("omd-setting-input"), `${row.name} must retain the stacked input layout`);
+    }
+    if (row.controls.some((control: Harness) => control.kind === "dropdown")) {
+      assert.ok(row.settingEl.classes.includes("omd-setting-select"), `${row.name} must retain its narrow-screen dropdown layout`);
+    }
+    if (row.controls.some((control: Harness) => control.kind === "toggle")) {
+      assert.ok(!row.settingEl.classes.includes("omd-setting-input"), `${row.name} must keep its native toggle row`);
+    }
+  }
+});
 
 test("empty capture provides visible validation and keeps the draft open", async () => {
   let calls = 0;

@@ -6,7 +6,7 @@
 
 将来源保存为 Markdown，审阅 Inbox，并在 Obsidian 中安排一天。
 
-<sub>OMD HOME // 0.2.3 · 仅支持桌面端</sub>
+<sub>OMD HOME // 0.2.4 · 仅支持桌面端</sub>
 
 **[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
 
@@ -22,28 +22,26 @@
 
 ## 安装
 
-从下方公开的 [OMD Home **0.2.3 Release**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3) 安装插件，无需 GitHub 账号、Git 或 Node.js。OMD Home 尚未上架 Obsidian Community Plugins；可手动安装，或使用下方可选的 BRAT 路线。
+从 [Obsidian Community Plugins 的 OMD Home 页面](https://community.obsidian.md/plugins/omd-home)安装插件，无需 GitHub 账号、Git 或 Node.js。需要指定版本时，可使用下方的手动 Release 下载或 BRAT 备用方式。
 
 完整的 Mac 操作步骤见[简体中文指南](docs/getting-started-mac.md)或 [English guide](docs/getting-started-mac.en.md)。插件配合独立安装的 [OMD CLI **0.3.0b6** beta](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)，用于基础 Capture 和可选 DeepSeek。通过 Homebrew 安装或升级后端，也可选择指南中的 [Python wheel 安装方式](docs/getting-started-mac.md#python-wheel)。插件与后端分别安装；基础转换不需要 AI，也不需要为 DeepSeek 另建引擎环境。
-
-<a id="from-a-github-release"></a>
 
 ### 1. 安装 Obsidian 插件
 
 需要 **Obsidian 桌面版 1.11.4 或更新版本**。OMD Home **仅支持桌面端**，不能在 Obsidian Mobile 上运行。
 
-1. 从 [0.2.3 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3) 下载三个文件：[main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/main.js)、[manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/manifest.json) 和 [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/styles.css)。
-2. 在目标仓库打开 **Settings > Community plugins**，按需启用社区插件，点击 Installed plugins 旁的**文件夹图标**，打开当前仓库的插件目录。
-3. 在其中新建普通文件夹 `omd-home`；Mac 可按 **Command–Shift–N**。把三个文件直接放进去。`.obsidian` 由 Obsidian 创建，无需自己新建隐藏文件夹。
-4. 回到 Community plugins，点击**刷新图标**，启用 **OMD Home**，运行 **OMD Home: Open home**。没有显示时，退出并重新打开 Obsidian。
+1. 在目标仓库打开 **Settings > Community plugins**；如果出现提示，先阅读说明，再选择 **Turn on community plugins**。
+2. 选择 **Browse**，搜索 `OMD Home` 并打开详情，确认仓库为 `omd-local/obsidian-omd-home`。
+3. 选择 **Install**，等待完成，再选择 **Enable**。
+4. 关闭设置，按 **Command–P**，运行 **OMD Home: Open home**。首次使用会打开一次设置指南；以后可用 **OMD Home: Open setup guide** 返回。
 
-三个文件必须来自同一个 Release。GitHub 的 **Source code (zip)** 不能直接作为插件安装。插件文件不包含 OMD、Python、模型或可选日历辅助程序。如果文件夹图标无法打开尚不存在的目录，[Mac 手动安装步骤](docs/getting-started-mac.md#manual-install)会说明如何进入已有的 `.obsidian`，仅创建普通的 `plugins` 和 `omd-home` 文件夹。
+**完成标志：** Home 打开，Installed plugins 中出现 **OMD Home**。采集还需要第 2 步的独立后端。目录安装的是当前公开插件，不会同时安装 OMD、Python、模型或可选日历辅助程序。
 
 ### 2. 为采集安装本地 OMD 后端
 
 OMD 在你的电脑上执行转换。OMD Home 不会安装、更新或捆绑 OMD、Python、Ollama 或 EventKit 辅助程序。
 
-macOS 用户请参阅 [CLI 安装指南](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md)。Home 0.2.3 配合 **OMD 0.3.0b6** 使用。如果已经安装 Homebrew，且其前置条件就绪，在 Terminal 中运行：
+macOS 用户请参阅 [CLI 安装指南](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md)。Home 0.2.4 配合 **OMD 0.3.0b6** 使用。如果已经安装 Homebrew，且其前置条件就绪，在 Terminal 中运行：
 
 ```bash
 brew install omd-local/omd/omd
@@ -67,7 +65,7 @@ omd capabilities --json
 
 在 **Settings > OMD Home** 中滚动到 **Capture and processing**，选择 **Detect OMD** 或 **Check again**。后端检查与 AI 的 **Check setup** 分开。Home 会扫描常见 CLI 位置并保留自定义路径；如果 Obsidian 与 Terminal 找到的安装不同，参阅[连接 OMD](#connect-omd)。后端显示就绪后再继续。AI、OCR、转录与日历根据需要分别配置。
 
-**升级：**先备份仓库，停止采集并停用插件，再替换三个插件文件。保留 `data.json`、笔记以及单独安装的辅助程序。外部 CLI 沿用原先的 Homebrew 或源码/Python 环境路线升级，插件不会替你更新它。恢复和辅助程序升级方法见 Mac 指南。
+**升级：**先备份仓库并停止采集。目录安装可在 **Settings > Community plugins** 中选择 **Check for updates**，再点 OMD Home 旁的 **Update**；手动安装则先停用插件，再替换三个文件。保留 `data.json`、笔记以及单独安装的辅助程序。外部 CLI 沿用原先的 Homebrew 或源码/Python 环境路线升级，插件不会替你更新它。恢复和辅助程序升级方法见 Mac 指南。
 
 </details>
 
@@ -81,7 +79,18 @@ omd capabilities --json
 接下来按自己的工作流添加 [OCR 语言、音频转录、本地 AI 或日历集成](#choose-your-setup)。独立的后端浏览器界面暂缓提供；OMD Home 就是 Obsidian 内的操作界面。
 
 <details>
-<summary>其他安装方式：BRAT 与 CI 候选包</summary>
+<summary>其他安装方式：手动 Release、BRAT 与 CI 候选包</summary>
+
+<a id="from-a-github-release"></a>
+
+### 安装指定 GitHub Release
+
+1. 从 [OMD Home **0.2.4** Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4) 下载三个文件：[main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/main.js)、[manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/manifest.json) 和 [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/styles.css)。
+2. 在目标仓库打开 **Settings > Community plugins**，按需启用社区插件，点击 Installed plugins 旁的**文件夹图标**，打开当前仓库的插件目录。
+3. 在其中新建普通文件夹 `omd-home`；Mac 可按 **Command–Shift–N**。把三个文件直接放进去。`.obsidian` 由 Obsidian 创建，无需自己新建隐藏文件夹。
+4. 回到 Community plugins，点击**刷新图标**，启用 **OMD Home**，运行 **OMD Home: Open home**。没有显示时，退出并重新打开 Obsidian。
+
+三个文件必须来自同一个 Release。GitHub 的 **Source code (zip)** 不能直接作为插件安装。插件文件不包含 OMD、Python、模型或可选日历辅助程序。如果文件夹图标无法打开尚不存在的目录，[Mac 手动安装步骤](docs/getting-started-mac.md#manual-install)会说明如何进入已有的 `.obsidian`，仅创建普通的 `plugins` 和 `omd-home` 文件夹。
 
 ### 用 BRAT 安装
 
@@ -89,10 +98,10 @@ omd capabilities --json
 
 1. 在 **Settings > Community plugins > Browse** 中搜索 **TfTHacker** 开发的 **BRAT**，然后选择 **Install** 和 **Enable**。
 2. 在 **Settings > BRAT** 中选择 **Add beta plugin**，粘贴 `https://github.com/omd-local/obsidian-omd-home`。点击输入框外，等待版本列表加载。
-3. 选择 **0.2.3**。这是公开仓库，GitHub token 留空；勾选 **Enable after installing the plugin**，再选择 **Add plugin**。
+3. 选择 **0.2.4**。这是公开仓库，GitHub token 留空；勾选 **Enable after installing the plugin**，再选择 **Add plugin**。
 4. 关闭设置，按 **Command–P**，运行 **OMD Home: Open home**。
 
-选择 **0.2.3** 会固定插件版本。BRAT 不会安装后端、模型或日历辅助程序。逐步操作见完整的[中文](docs/getting-started-mac.md#install-plugin)或[英文](docs/getting-started-mac.en.md#install-plugin)指南。
+选择 **0.2.4** 会固定插件版本。BRAT 不会安装后端、模型或日历辅助程序。逐步操作见完整的[中文](docs/getting-started-mac.md#install-plugin)或[英文](docs/getting-started-mac.en.md#install-plugin)指南。
 
 ### 测试尚未发布的 CI 候选包
 
@@ -236,7 +245,7 @@ Capture 将 OCR 和语音识别分别设置。首次使用时，图片文字默�
 
 采集语言设置的范围有限：OCR 作用于图片、截图和已启用的文章图片 OCR，不作用于普通网页文字或普通/扫描 PDF 页。OMD Home 不承诺自动检测 OCR 语言。**No language preference** 不发送明确的语言参数，由优先级较低的转换器设置决定；**Auto-detect** 则明确要求自动检测语音语言。Polish Markdown 是转换后的整理步骤，不是 OCR，也不是翻译。OCR 预设失败时，请安装提示的 Tesseract 语言包，运行 `tesseract --list-langs` 检查后重试。
 
-[音频转录步骤](docs/getting-started-mac.md#7-选装apple-silicon-本地语音转录)说明如何单独安装 Whisper 程序与模型。在下一版插件候选中，Capture 只使用本地已缓存的模型文件；缺少模型时，按指南在 Terminal 独立安装，完成后重试。公开的 0.2.3 Release 仍可能触发 Whisper 首次使用时的下载，尚未包含此保护。
+[音频转录步骤](docs/getting-started-mac.md#7-选装apple-silicon-本地语音转录)说明如何单独安装 Whisper 程序与模型。Home 0.2.4 的 Capture 只使用本地已缓存的模型文件；缺少模型时，按指南在 Terminal 独立安装，完成后重试。较早的 0.2.3 Release 仍可能触发 Whisper 首次使用时的下载，尚未包含此保护。
 
 </details>
 
@@ -313,7 +322,7 @@ OMD Home 不会下载模型、自动选择模型或自动切换服务商。模�
 
 ### Apple 日历设置
 
-Apple 日历集成需要 macOS 14+ 和单独构建的 EventKit 辅助程序。按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)，克隆固定的 0.2.3 源码，用 Swift 6+ 和 Xcode Command Line Tools 构建，再通过 Finder 将 `omd-eventkit` 复制到实际插件文件夹。辅助程序通过 `sh scripts/build-eventkit.sh` 构建，不需要 Node.js 或 npm 依赖。仅使用 Markdown 日程时不需要辅助程序。
+Apple 日历集成需要 macOS 14+ 和单独构建的 EventKit 辅助程序。按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)，克隆固定的 0.2.4 源码，用 Swift 6+ 和 Xcode Command Line Tools 构建，再通过 Finder 将 `omd-eventkit` 复制到实际插件文件夹。辅助程序通过 `sh scripts/build-eventkit.sh` 构建，不需要 Node.js 或 npm 依赖。仅使用 Markdown 日程时不需要辅助程序。
 
 在 **Settings > OMD Home > Calendar** 中选择 **Refresh calendars**，授予请求的 macOS 权限，仅启用认可的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
 
@@ -360,7 +369,7 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 
 - OMD Home 没有遥测、广告、注册账号或付款流程。
 - **可选账号与费用：** Ollama Cloud、OpenAI API、Anthropic API 和 DeepSeek API 使用各自的服务商账号，并可能产生用量费用。Capture 会访问所提交的来源；云端回答只向所选服务商发送你明确批准的问题与证据内容。本地采集不需要 AI 账号。
-- 不安装辅助程序、不更新可执行文件，也不自动切换模型。Ollama 模型设置展示经过验证的命令；复制不会执行。下一版插件候选也会要求你事先独立安装 Whisper 模型文件；公开的 0.2.3 Release 仍可能触发 Whisper 首次使用时的下载。
+- 不安装辅助程序、不更新可执行文件，也不自动切换模型。Ollama 模型设置展示经过验证的命令；复制不会执行。Whisper Capture 和局部重转录要求事先独立安装完整的本地模型文件；缺失或不完整时显示手动设置指引。
 - OMD 设置操作只复制官方文字或打开外部指南，不执行安装器，也不修改 Python 环境。
 - OMD Home 读取和写入当前仓库。本地文件采集只读取你明确提交的外部路径，不扫描相邻文件。
 - 部分本地处理会在系统临时目录创建 Markdown 或音频副本，正常清理会删除；进程中断可能留下临时文件。此步骤不会上传这些文件。
@@ -481,7 +490,7 @@ Omnibox 的 **Commands** 也会搜索 Obsidian 核心功能和已启用社区插
 |---|---|
 | [Mac 指南：简体中文](docs/getting-started-mac.md) / [English](docs/getting-started-mac.en.md) | 下载、后端、首次采集、可选功能、升级与恢复 |
 | [测试指南](docs/testing.md) | 使用可丢弃仓库和合成样例复现检查 |
-| [产品变更](docs/update-log.md) | 0.2.3 面向用户的修改 |
+| [产品变更](docs/update-log.md) | 0.2.4 面向用户的修改 |
 | [发布清单](docs/release-checklist.md) | Community Plugins 打包、隐私、兼容性与发布条件 |
 | [社区目录提交](docs/community-directory-submission.md) | 已准备的目录文案、官方预检、Release 文件和账号操作交接 |
 | [安全政策](SECURITY.md) | 支持版本与私密漏洞报告 |
@@ -504,7 +513,7 @@ npm ci
 npm run build
 ```
 
-此命令构建会持续变化的当前 `main`。要复现候选构建产物，请在构建前检出其 `build-info.json` 中准确的 `source_commit`；要复现公开 Release，则检出 `0.2.3` tag。
+此命令构建会持续变化的当前 `main`。要复现候选构建产物，请在构建前检出其 `build-info.json` 中准确的 `source_commit`；要复现公开 Release，则检出 `0.2.4` tag。
 
 macOS 上如需从源码测试 Apple 日历集成，在安装到仓库测试 vault 前构建辅助程序：
 

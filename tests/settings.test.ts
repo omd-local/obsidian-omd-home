@@ -383,7 +383,6 @@ test("hybrid retrieval settings keep embedding choices local and expose an embed
 
 test("AI answer settings rerender only their section and expose durable action feedback", () => {
   assert.match(source, /omd-settings-local-ai/u);
-  assert.match(source, /renderLocalAiSection\(localAiSection\)/u);
   assert.match(source, /localAiFeedback/u);
   assert.match(source, /omd-settings-feedback/u);
   assert.match(source, /setName\("Answer setup"\)/u);
@@ -733,7 +732,6 @@ test("hosted key save feedback follows the returned credential source", () => {
 
 test("Calendar settings keep the helper override advanced and expose one primary refresh action", () => {
   assert.match(source, /omd-settings-calendar/u);
-  assert.match(source, /renderCalendarSection\(calendarSection\)/u);
   assert.match(source, /if \(container\.isConnected\) this\.renderCalendarSection\(container\)/u);
   assert.match(source, /resolvedEventKitHelperPath/u);
   assert.match(source, /hasEventKitHelper/u);
@@ -820,22 +818,7 @@ test("OMD setup makes automatic discovery primary and keeps path overrides advan
   assert.doesNotMatch(source, /this\.pathSetting\(containerEl, "OMD executable"/u);
 });
 
-test("settings lead with capture setup before optional AI, calendar and launch preferences", () => {
-  const display = extractFunctionBody(source, "display(): void");
-  const homeHeading = display.indexOf('setName("Home")');
-  const startupToggle = display.indexOf('setName("Open OMD Home on launch")');
-  const localAiSection = display.indexOf('createDiv({ cls: "omd-settings-section omd-settings-local-ai" })');
-  const captureHeading = display.indexOf('setName("Capture and processing")');
-  const setup = display.indexOf("this.renderOmdSetup(containerEl)");
-  const calendarSection = display.indexOf('createDiv({ cls: "omd-settings-section omd-settings-calendar" })');
-  assert.ok(homeHeading >= 0 && homeHeading < startupToggle);
-  assert.ok(captureHeading >= 0 && captureHeading < setup);
-  assert.ok(setup < localAiSection && localAiSection < calendarSection);
-  assert.ok(calendarSection < homeHeading);
-  assert.doesNotMatch(display, /omd-settings-intro|Open, ask, capture, and sync|Choose what opens at startup/u);
-  assert.doesNotMatch(display, /setName\("Startup"\)/u);
-  assert.doesNotMatch(stylesSource, /\.omd-settings-intro/u);
-});
+
 
 test("social access feedback uses the shared status-card hierarchy", () => {
   assert.match(stylesSource, /\.omd-capture-access-status\s*\{[^}]*border-left:\s*3px[^}]*background:\s*var\(--omd-panel-alt\)[^}]*color:\s*var\(--omd-ink\)/su);

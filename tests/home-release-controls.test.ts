@@ -49,9 +49,9 @@ class ElementStub {
   setText(text: string) { this.textContent = text; }
   addEventListener(type: string, handler: (event: any) => void) { this.listeners.set(type, handler); }
   removeEventListener(type: string) { this.listeners.delete(type); }
-  addClass() {}
-  removeClass() {}
-  toggleClass() {}
+  addClass(...values: string[]) { this.className = [...new Set([...this.className.split(" ").filter(Boolean), ...values])].join(" "); }
+  removeClass(...values: string[]) { this.className = this.className.split(" ").filter((value) => !values.includes(value)).join(" "); }
+  toggleClass(value: string, active: boolean) { if (active) this.addClass(value); else this.removeClass(value); }
   setAttribute(name: string, value: string) { this.attributes[name] = value; }
   setPointerCapture() {}
   hasPointerCapture() { return false; }
@@ -274,7 +274,7 @@ test("Today & Upcoming rows explain source and sync state while keeping the shap
   });
   const body = new ElementStub();
   home.renderWidgetBody("today", body);
-  const row = body.descendants().find((element) => element.className === "omd-event-row");
+  const row = body.descendants().find((element) => element.className.split(" ").includes("omd-event-row"));
   assert.ok(row);
   assert.match(row.attributes["aria-label"], /Source: Linked\. Note synced with Calendar\./u);
   assert.match(row.attributes["aria-label"], /Status: Conflict\./u);
@@ -512,6 +512,34 @@ test("Processing retains completed outcomes while errors keep their recovery in 
   assert.ok(text.includes("Saved to OMD Inbox"));
   assert.ok(!text.includes("Could not capture page"));
   assert.ok(!text.includes("No task running"));
+});
+
+test("Needs attention resets its compact empty state when an event needs recovery", () => {
+  const plugin = {
+    calendarEvents: [] as Array<{ syncState: string; title: string }>,
+    enrichmentCapability: { status: "available" },
+    localAiState: { daemonCode: "ready" },
+    currentCaptureFailure: () => null,
+    captureFailureForCurrentIssue: () => null,
+  };
+  const home = new Home({}, plugin);
+  home.grid = new ElementStub();
+  const widget = home.createWidget({ id: "attention", x: 0, y: 0, w: 6, h: 6 });
+  const body = home.widgetBodies.get("attention")!;
+  home.renderWidgetBody("attention", body);
+  assert.ok(widget.className.split(" ").includes("is-empty"));
+  assert.ok(body.descendants().some((element) => element.textContent === "Nothing needs attention"));
+
+  plugin.calendarEvents.push({ syncState: "pending", title: "Meeting" });
+  body.empty();
+  home.renderWidgetBody("attention", body);
+  assert.ok(!widget.className.split(" ").includes("is-empty"));
+  assert.ok(body.descendants().some((element) => element.textContent === "Pending sync: Meeting"));
+
+  plugin.calendarEvents = [];
+  body.empty();
+  home.renderWidgetBody("attention", body);
+  assert.ok(widget.className.split(" ").includes("is-empty"));
 });
 
 test("Inbox Review opens the exact note without generating an AI proposal", () => {

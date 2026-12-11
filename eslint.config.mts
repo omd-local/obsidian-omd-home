@@ -51,13 +51,4 @@ export default defineConfig(
       ],
     },
   },
-  {
-    files: ["src/settings.ts"],
-    rules: {
-      // OMD Home supports Obsidian 1.10. The imperative tab is also needed for
-      // the runtime-discovered Calendar list; the declarative API starts at 1.13.
-      "@typescript-eslint/no-deprecated": "off",
-      "obsidianmd/settings-tab/prefer-setting-definitions": "off",
-    },
-  },
 );

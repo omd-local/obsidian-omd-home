@@ -32,6 +32,7 @@ export class OmdSetupModal extends Modal {
     this.engineReady = false;
     const generation = this.generation;
     this.contentEl.empty();
+    this.modalEl.addClass("omd-setup-modal");
     this.setTitle("Download OMD engine");
     const content = this.contentEl.createDiv({ cls: "omd-setup-content" });
     content.createEl("p", {

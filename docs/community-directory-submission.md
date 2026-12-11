@@ -1,13 +1,19 @@
-# Community directory submission preparation
+<a id="community-directory-submission-preparation"></a>
 
-This guide records the public Home **0.2.3** baseline and prepares the next listing and official preview scan. Before using the listing copy, complete [the next-candidate release gates](#before-submitting-the-next-candidate) and replace its version with the newly published release.
-The public GitHub Release does not establish approval in the Obsidian Community directory.
+# Community directory listing and release updates
+
+[OMD Home is published in the Obsidian Community directory](https://community.obsidian.md/plugins/omd-home).
+This guide prepares **0.2.4** for that existing entry. Publish its matching GitHub
+Release, verify detection and review, and test the actual directory download
+before recording the update as complete. Do not submit the plugin again.
+Listing publication and an exact candidate's preview do not establish that a
+later Release has passed review.
 
 The shared OMD **0.3.0b6** backend is available through the public
 [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
 and Homebrew. Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
 are public build provenance. The public plugin is
-[Home **0.2.3**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3).
+[Home **0.2.4**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4).
 Engine publication does not complete plugin review.
 
 Run **Review branch → Run preview scan** against the exact final release commit, verify the
@@ -21,7 +27,7 @@ release records. Public listing screenshots should use synthetic demonstration d
 | --- | --- |
 | GitHub repository URL | `https://github.com/omd-local/obsidian-omd-home` |
 | Name / identifier | `OMD Home` / `omd-home` |
-| Release version | `0.2.3` |
+| Release version | `0.2.4` |
 | Minimum Obsidian | `1.11.4` |
 | Desktop only | Yes — matches `isDesktopOnly: true` |
 | Payment type | **Optional payment** — optional hosted AI services can charge usage fees; core/local features do not require paying OMD Home. |
@@ -91,62 +97,51 @@ checks. Record final source SHA, test run URLs and asset SHA-256 hashes. Use fre
 screenshots of the final UI: up to five desktop images, **1200 × 800**, JPEG/PNG/WebP,
 at most **5 MB** each. This desktop-only plugin does not need mobile screenshots.
 
-## Run the official preview and prepare the entry
+<a id="run-the-official-preview-and-prepare-the-entry"></a>
 
-1. Open [community.obsidian.md](https://community.obsidian.md/) and select
-   **Sign in**. Under **Profile → GitHub**, select **Connect** and authorize the
-   GitHub account that can verify ownership of the repository.
-2. Open **Plugins → New plugin**. Enter the repository URL above, select the
-   responsible **Owner**, review the policies and maintenance commitment, then
-   select **Submit**. If an entry already exists, claim/manage it instead of
-   submitting a duplicate. These account and commitment steps belong to the owner.
-3. Open the entry under **Plugins → Your entries**. Select **Review branch**,
-   enter the exact final release SHA, and select **Run preview scan**. This
-   preview can run before a Release. Save the scan URL and each result under
-   **Manifest**, **Releases**, **Source code**, and **Build verification**.
-4. Fix errors and assess warnings. Errors prevent installation; warnings do not
-   prevent submission. Re-run against the corrected commit. Do not record PASS
-   from a local lint run or from another candidate's scan.
-5. Select **Edit listing**, apply the copy and payment classification above,
-   choose actual categories, add current screenshots, then select **Save**.
+## Preview the next release and update the existing entry
 
-The account flow is verified against [Set up and claim](https://docs.obsidian.md/community-directory/set-up-and-claim);
-preview, editing and screenshots follow [Manage your plugin or theme](https://docs.obsidian.md/community-directory/manage-entry).
+1. Sign in to [community.obsidian.md](https://community.obsidian.md/) with the entry owner's account. Open **Plugins → Your entries → OMD Home**. GitHub ownership and initial registration are already configured for this entry; do not choose **New plugin** for an update.
+2. Select **Review branch**, enter the exact final release SHA, and select **Run preview scan**. A preview can run before a Release. Record the scanned commit and actual results, not another candidate's result or a local lint run.
+3. Fix errors and assess warnings. Errors prevent installation; warnings do not prevent submission. Re-run against the corrected commit.
+4. Use **Edit listing** when descriptions, payment classification or screenshots change, then select **Save**. Preserve **Optional payment** while optional paid hosted services remain available.
+5. After publishing the matching GitHub Release, use **… → Check for new releases** if it has not appeared, then **… → Request review** when a review refresh is needed. Verify the version and the release-asset/build results on the existing entry.
+
+Initial registration is documented in [Set up and claim](https://docs.obsidian.md/community-directory/set-up-and-claim).
+For subsequent releases, follow [Manage your plugin or theme](https://docs.obsidian.md/community-directory/manage-entry).
 
 ## Prepare the installable Release, then finish review
 
 After the final source is reviewed and merged, align `manifest.json`,
-`package.json`, the lockfile and `versions.json`. The Home 0.2.3 release tag is
-**`0.2.3`**, with no `v`; change all version records together if another release
+`package.json`, the lockfile and `versions.json`. The Home 0.2.4 release tag is
+**`0.2.4`**, with no `v`; change all version records together if another release
 uses that version first. Root `README.md`, `LICENSE` and `manifest.json` must be
 on the default branch. An Actions artifact alone is not an installable Release.
 
 The existing tag workflow runs the full audit and checks, then creates a
 **draft GitHub Release** with `main.js`, `manifest.json`, and `styles.css`.
 Before publishing a new Release, verify those exact downloads and hashes, a
-clean-vault install and preservation of existing `data.json`. For the public
-0.2.3 Release, retain the matching source SHA, asset hashes and installation result
+clean-vault install and preservation of existing `data.json`. For the final
+Release, retain the matching source SHA, asset hashes and installation result
 in the private release records.
 
 Once the matching Release is public, use **… → Check for new releases** if it is
 not detected, then **… → Request review** to refresh review when needed. Resolve
-the actual feedback before claiming directory availability. The directory's
-**Publish** action controls the listing; it does not bypass installation errors.
+the actual feedback before calling the new version verified. The listing is
+already public; its publication does not bypass a new version's installation errors.
 The source manifest and matching tag/assets must agree. See the
 [official submission walkthrough](https://docs.obsidian.md/Plugins/Releasing/Submit%20your%20plugin).
 
 ## Before submitting the next candidate
 
-The next source candidate restricts optional Whisper Capture and transcript repair to complete, independently installed local models. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist and publish a new plugin version; the public 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
+Home 0.2.4 restricts optional Whisper Capture and transcript repair to complete, independently installed local models. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist. The older 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
 
 ## Submission records
 
-Still required from a signed-in owner: connect GitHub, choose/claim the owner,
-accept the policies and maintenance commitment, submit/manage the entry, run the
-official preview, save the listing/screenshots, and eventually publish the
-directory listing after review. No official scan result or directory availability
-is claimed here. Subsequent releases update the existing entry;
-do not create a fresh submission for each version.
+The entry is already registered and published. Keep future version records on
+that same entry. For each update, record its exact preview, published assets,
+directory review and real directory-install result separately. A successful
+source preview does not replace release-asset and native installation checks.
 
 Keep detailed acceptance records and raw screenshots in private storage. Public
 listing images must use synthetic content and receive an explicit review before

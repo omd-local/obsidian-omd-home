@@ -3,11 +3,11 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the 0.2.3 release, pair Home **0.2.3** with OMD CLI
+For the 0.2.4 release, pair Home **0.2.4** with OMD CLI
 **0.3.0b6** for basic Capture and optional DeepSeek. Use the same backend for both
 features through Homebrew or the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel;
-there is no separate DeepSeek installation. Public installation uses the three
-versioned Home Release assets or BRAT. The complete beginner installation route is available in
+there is no separate DeepSeek installation. Public installation starts with [Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home).
+Versioned Home Release assets and BRAT remain optional alternatives. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 
 Use the exact final release build for each applicable desktop gate. PR artifacts expire
@@ -39,7 +39,7 @@ and experimental answer-verification prototypes are outside this release.
 
 ## Desktop behavior
 
-- [ ] Optional transcription: with an isolated empty model cache, both Capture and transcript repair fail with specific manual-setup guidance and make no model-download request; with a complete independently installed cache, both work without Hub access. Include a partial cache/missing tokenizer and preserve cancellation, drafts and notes. This gate applies to the next candidate; public 0.2.3 predates it.
+- [ ] Optional transcription: with an isolated empty model cache, both Capture and transcript repair fail with specific manual-setup guidance and make no model-download request; with a complete independently installed cache, both work without Hub access. Include a partial cache/missing tokenizer and preserve cancellation, drafts and notes. This gate applies to Home 0.2.4; the older 0.2.3 release predates it.
 
 - [ ] OMD Home loads with OMD, Python, Ollama, and EventKit absent; unrelated modules remain usable.
 - [ ] First-use OMD setup checks documented common CLI locations automatically; a manual executable is available only under **Advanced OMD paths**.
@@ -131,22 +131,23 @@ and experimental answer-verification prototypes are outside this release.
 - [ ] A Homebrew CLT/Tahoe failure remains an incomplete installation. Record macOS, selected CLT location/version and the error; downloaded bottles or `install requested` are not accepted as success. The plugin does not accept licenses, install developer tools or claim these prerequisites have been removed.
 - [ ] Record real-machine tests for the supported plugin environments and minimum Obsidian 1.11.4. macOS Calendar's separate macOS 14+/helper requirements do not become prerequisites for basic Home use.
 
-## Community directory submission
+<a id="community-directory-submission"></a>
 
-Use the [prepared submission guide and listing copy](community-directory-submission.md).
-A **Review branch → Run preview scan** can check the candidate before a Release.
-Public availability still requires the manual release-candidate pass, the release
-artifact checks above and directory review.
+## Community directory release update
 
-- [ ] Sign in to [community.obsidian.md](https://community.obsidian.md/) with the Obsidian account that owns the plugin.
-- [ ] In **Profile → GitHub**, choose **Connect** and authorize the repository owner's GitHub account.
-- [ ] Open **Plugins** and choose **New plugin**.
-- [ ] Enter the GitHub repository URL for OMD Home. Under **Owner**, select the responsible individual or an existing Community directory organization; this does not have to match the GitHub repository owner.
-- [ ] Review and agree to the current Developer policies and continue-support prompt.
-- [ ] Set **Review branch** to the final candidate commit and choose **Run preview scan**. Review **Manifest**, **Releases**, **Source code**, and **Build verification**; fix errors and assess warnings. Errors block installation; warnings do not block submission. Record the actual scan result, not only a local lint result.
-- [ ] Use **Edit listing** to apply the prepared descriptions, **Optional payment** classification and current desktop screenshots; choose **Save**.
+OMD Home has a [public listing](https://community.obsidian.md/plugins/omd-home).
+Use the [release-update guide and listing copy](community-directory-submission.md)
+for that existing entry. A **Review branch → Run preview scan** checks a candidate
+before a Release; it does not replace the new release's asset/build review or a
+real installation from the directory. These boxes are reusable gates, not a
+record of the initial registration or a claim that a candidate passed.
+
+- [ ] Sign in with the entry owner's account, then open **Plugins → Your entries → OMD Home**. Do not create a new entry for an update.
+- [ ] Set **Review branch** to the final candidate commit and choose **Run preview scan**. Fix errors and assess warnings; record the exact scanned SHA and result.
+- [ ] Use **Edit listing** if copy or images change; retain **Optional payment** and use synthetic desktop screenshots, then select **Save**.
 - [ ] After the matching GitHub Release is published, use **… → Check for new releases** if needed, then **… → Request review**. Ensure the default-branch manifest, tag and uploaded plugin assets describe the same release.
-- [ ] Wait for the directory review to pass before describing the plugin as ready for the Community directory.
+- [ ] Check the new version's release-asset, source and build-verification results; an older version's scan or a source-only preview is not sufficient.
+- [ ] In a clean desktop vault with no preinstalled plugin files, use **Settings → Community plugins → Browse → OMD Home → Install → Enable**. Verify the downloaded version, first-use guide, backend connection and one basic Capture. Keep raw evidence private.
 
 Official references: [Developer policies](https://docs.obsidian.md/community-directory/developer-policies),
 [directory setup and submission](https://docs.obsidian.md/community-directory/set-up-and-claim),

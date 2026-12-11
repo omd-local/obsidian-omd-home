@@ -335,8 +335,10 @@ export class OmdHomeView extends ItemView {
       const captureFailure = this.plugin.currentCaptureFailure();
       const captureFailureForIssue = this.plugin.captureFailureForCurrentIssue();
       const hasIndependentCaptureFailure = Boolean(captureFailure && captureFailure !== captureFailureForIssue);
-      if (!attention.length && !this.plugin.lastError && !capabilityIssue && !localAiNeedsAttention
-        && !hostedAnswerNeedsAttention && !hasIndependentCaptureFailure) {
+      const isEmpty = !attention.length && !this.plugin.lastError && !capabilityIssue && !localAiNeedsAttention
+        && !hostedAnswerNeedsAttention && !hasIndependentCaptureFailure;
+      this.widgetEls.get(id)?.toggleClass("is-empty", isEmpty);
+      if (isEmpty) {
         return emptyState(body, "Nothing needs attention", "Sync and processing are healthy.");
       }
       if (this.plugin.lastError && !localAiOwnsLastError) this.renderLastIssue(body, this.plugin.currentIssueId());
