@@ -2,7 +2,7 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-按[第 2 节](#install-plugin)从 [Obsidian Community Plugins 的 OMD Home 页面](https://community.obsidian.md/plugins/omd-home)安装插件，无需 GitHub 账号、Git 或 Node.js。需要指定版本时，可选手动 Release 下载或 BRAT。
+先按[第 2 节](#install-plugin)在 Community plugins 搜索。若应用内没有 OMD Home，请[手动安装已发布的 0.2.4 Release](#manual-install)。[公开介绍页](https://community.obsidian.md/plugins/omd-home)可查看项目信息。两种方式都无需 GitHub 账号、Git 或 Node.js；BRAT 是另一种可选安装方式。
 
 按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序完成**第 1 → 2 → 4–6 节**。只有选择手动安装时才需第 3 节。语音转录、AI 和 Apple Calendar 都是之后的选装项。
 
@@ -32,8 +32,8 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 <a id="install-plugin"></a>
 
-1. 在目标 Vault 打开 **Settings → Community plugins / 社区插件**；如果出现提示，先阅读说明，再选择 **Turn on community plugins / 启用社区插件**。
-2. 选择 **Browse / 浏览**，搜索 `OMD Home` 并打开详情，确认仓库为 `omd-local/obsidian-omd-home`。
+1. 在目标 Vault 打开 **Settings → Community plugins / 社区插件**。Obsidian 1.15.1 若显示提示，先阅读说明，再选择 **Exit Restricted mode**；较早版本可能显示 **Turn on community plugins**。
+2. 选择 **Browse / 浏览**，搜索 `OMD Home`，只打开仓库为 `omd-local/obsidian-omd-home` 的结果。**没有匹配结果？** 请[按第 3 节手动安装已发布的 0.2.4 Release](#manual-install)，完成后继续第 4 节，不要安装名称相似的其他插件。
 3. 选择 **Install / 安装**，等待下载完成，再选择 **Enable / 启用**。
 4. 关闭设置。首次使用会打开一次 **Welcome to OMD Home** 笔记。按 **⌘P**，输入并运行 `OMD Home: Open home`。以后可通过 **OMD Home: Open setup guide** 返回当前设置指南。
 
@@ -44,7 +44,7 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 [BRAT](https://community.obsidian.md/plugins/obsidian42-brat) 是 **TfTHacker** 开发的独立第三方社区插件。只有需要选择特定公开版本时才用这个备用方式；已完成上方目录安装时，无需再安装一份。
 
-1. 在目标 Vault 打开 **Settings → Community plugins / 社区插件**。如果看到 **Turn on community plugins / 启用社区插件**，先阅读提示并开启。
+1. 在目标 Vault 打开 **Settings → Community plugins / 社区插件**。Obsidian 1.15.1 若显示提示，先阅读说明，再选择 **Exit Restricted mode**；较早版本可能显示 **Turn on community plugins**。
 2. 点 **Browse / 浏览**，搜索 `BRAT`，确认作者为 **TfTHacker**，点 **Install / 安装**，完成后点 **Enable / 启用**。
 3. 回到设置，在左侧找到 **BRAT**。找不到时，在 Community plugins 的已安装列表中找到 BRAT，点它的齿轮按钮。
 4. 点 **Add beta plugin / 添加 Beta 插件**，把下面这行粘贴到仓库地址输入框：
@@ -90,7 +90,7 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 ### 3B. 从 Obsidian 直接打开安装位置
 
-1. 回到**目标 Vault**，打开 **Settings → Community plugins**，如有需要先开启社区插件。
+1. 回到**目标 Vault**，打开 **Settings → Community plugins** 并阅读提示。Obsidian 1.15.1 若显示 **Exit Restricted mode**，选择它；较早版本可能显示 **Turn on community plugins**。
 2. 在 **Installed plugins / 已安装插件** 一行旁找到**文件夹图标** 并点击。Finder 会打开这个 Vault 的插件目录。图标含义见 [Obsidian 官方说明](https://help.obsidian.md/community-plugins)。
 3. 在打开的目录中按 **⌘⇧N**，新建一个普通文件夹，名称填 `omd-home`。它已经存在时直接打开，**不要再在里面新建一层同名文件夹**。
 4. 在 Downloads 中选中三个下载文件，按 **⌘C**；回到 `omd-home` 文件夹，按 **⌘V**。最终应是：
@@ -437,7 +437,7 @@ open dist
 
 | 卡住的位置 | 下一步 |
 |---|---|
-| 社区目录搜不到 OMD Home | 在 Settings → Community plugins → Browse 搜索完整名称，确认 Obsidian 桌面版为 1.11.4 或更新版本。也可打开[公开页面](https://community.obsidian.md/plugins/omd-home)，选择 Add to Obsidian；目录暂时不可用时，使用第 3 节的手动备用方式。 |
+| 社区目录搜不到 OMD Home | 确认 Obsidian 桌面版为 1.11.4 或更新版本，再在 Settings → Community plugins → Browse 搜索完整名称。若没有仓库为 `omd-local/obsidian-omd-home` 的结果，请[手动安装已发布的 0.2.4 Release](#manual-install)，不要选择名称相似的其他插件。公开介绍页存在不代表当前应用内已经可见。 |
 | BRAT 没出现版本列表或请求被限流 | 核对仓库地址，点输入框外并等待；稍后重试，或用手动方法。公开仓库不要求 token。 |
 | Finder 看不到 .obsidian，或前往文件夹找不到路径 | 优先点 Obsidian 的插件文件夹图标；再看第 3 节展开的备用步骤，确认是实际 Vault。 |
 | Installed plugins 没有 OMD Home | 确认同一个 Vault、三个文件名和一层 omd-home 目录；刷新列表，必要时 ⌘Q 后重开。 |

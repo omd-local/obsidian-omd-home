@@ -2,9 +2,11 @@
 
 [Back to OMD Home](../README.md) · [简体中文](getting-started-mac.md) · **English**
 
-Install [OMD Home from Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home)
-using [section 2](#install-plugin). No GitHub account, Git or Node.js is required.
-Manual Release downloads and BRAT are optional alternatives if you need a specific version.
+Start with the Community plugins search in [section 2](#install-plugin). If OMD
+Home does not appear in your app, [install the published 0.2.4 Release manually](#manual-install).
+The [public listing](https://community.obsidian.md/plugins/omd-home) provides
+project details. Neither route needs a GitHub account, Git or Node.js; BRAT is
+another optional installation method.
 
 Follow **prepare a vault → install the plugin → install the OMD backend → save your first webpage**
 in sections **1 → 2 → 4–6**. Skip section 3 unless you choose manual installation.
@@ -40,8 +42,8 @@ The instructions use the English labels shown by OMD. Open **Settings** using th
 
 <a id="install-plugin"></a>
 
-1. In your target vault, open **Settings → Community plugins**. If shown, read the notice and select **Turn on community plugins**.
-2. Select **Browse**, search for `OMD Home`, and open its listing. Confirm the repository is `omd-local/obsidian-omd-home`.
+1. In your target vault, open **Settings → Community plugins**. In Obsidian 1.15.1, read the notice and select **Exit Restricted mode** if shown. Older versions may show **Turn on community plugins** instead.
+2. Select **Browse**, search for `OMD Home`, and open only the result for `omd-local/obsidian-omd-home`. **No matching result?** [Install the published 0.2.4 Release manually in section 3](#manual-install), then continue to section 4. Do not install a similarly named plugin.
 3. Select **Install**, wait for the download to finish, then select **Enable**.
 4. Close Settings. The first-use **Welcome to OMD Home** note opens once. Press **⌘P**, type `OMD Home: Open home`, and select that command. Use **OMD Home: Open setup guide** whenever you want to return to the current guide.
 
@@ -52,7 +54,7 @@ The instructions use the English labels shown by OMD. Open **Settings** using th
 
 [BRAT](https://community.obsidian.md/plugins/obsidian42-brat) is a separate third-party community plugin by **TfTHacker**. Use this alternative only if you want to select a particular published version. Do not install a second copy after completing the directory steps above.
 
-1. In your target vault, open **Settings → Community plugins**. If shown, read the prompt and select **Turn on community plugins**.
+1. In your target vault, open **Settings → Community plugins**. In Obsidian 1.15.1, read the notice and select **Exit Restricted mode** if shown. Older versions may show **Turn on community plugins** instead.
 2. Select **Browse**, search for `BRAT`, confirm the author is **TfTHacker**, select **Install**, then **Enable**.
 3. Back in Settings, select **BRAT** in the left sidebar. If it is hard to find, locate BRAT in the installed Community plugins list and select its gear button.
 4. Select **Add beta plugin** and paste this line into the repository address field:
@@ -100,7 +102,7 @@ Open the [OMD Home 0.2.4 release](https://github.com/omd-local/obsidian-omd-home
 
 ### 3B. Open the installation location from Obsidian
 
-1. Back in your **target vault**, open **Settings → Community plugins** and turn on community plugins if needed.
+1. Back in your **target vault**, open **Settings → Community plugins** and read the notice. If shown in Obsidian 1.15.1, select **Exit Restricted mode**; older versions may show **Turn on community plugins**.
 2. Find the **folder icon** beside **Installed plugins** and select it. Finder opens this vault's plugin directory. The icon is documented in [Obsidian's official help](https://help.obsidian.md/community-plugins).
 3. In that directory, press **⌘⇧N** and name the new ordinary folder `omd-home`. If it already exists, open it; **do not create another omd-home inside it**.
 4. Select the three downloaded files in Downloads and press **⌘C**. Open `omd-home` and press **⌘V**. The result should be:
@@ -467,7 +469,7 @@ Enable the plugin again, reopen Obsidian, and recheck OMD and the AI / Calendar 
 
 | Where you are stuck | Next step |
 |---|---|
-| OMD Home is absent from the community directory | Search for the exact name in Settings → Community plugins → Browse, and check Obsidian desktop is 1.11.4 or newer. Open the [public listing](https://community.obsidian.md/plugins/omd-home) and select Add to Obsidian, or use section 3's manual fallback if the directory is unavailable. |
+| OMD Home is absent from the community directory | Check Obsidian desktop is 1.11.4 or newer, then search for the exact name in Settings → Community plugins → Browse. If there is no result for `omd-local/obsidian-omd-home`, [install the published 0.2.4 Release manually](#manual-install). Do not choose a similarly named plugin. A public listing page alone does not confirm availability in your app. |
 | BRAT has no version list or GitHub rate-limits a request | Check the repository address, click outside it, and wait; retry later or install manually. A public repository needs no token. |
 | Finder hides .obsidian or Go to Folder cannot find the path | Start with Obsidian's plugin-folder icon, then section 3's disclosed fallback. Confirm the actual vault location. |
 | OMD Home is absent from Installed plugins | Check the same vault, exact filenames, and one omd-home directory level; refresh, or ⌘Q and reopen. |
