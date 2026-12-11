@@ -2,6 +2,13 @@
 
 Use a disposable vault and synthetic inputs. Keep personal notes, account data, device details, screenshots and individual acceptance records in private storage. Public issues and pull requests should contain a minimal redacted reproduction and a concise result.
 
+## Test a directory installation
+
+1. Create an empty disposable vault. Do not copy plugin files or personal settings into it.
+2. Follow the [Mac installation guide](getting-started-mac.en.md#install-plugin): **Settings > Community plugins > Browse**, search for **OMD Home**, then select **Install** and **Enable**.
+3. Confirm the installed version in **Settings > Community plugins** matches the directory's current release. Follow the welcome note to connect OMD **0.3.0b6**, capture `https://example.com/` with optional AI off, and open the saved note in **OMD Inbox**.
+4. After a release update, repeat this check with the actual directory download. A branch preview or a manually copied candidate does not verify that installation route.
+
 ## Install a candidate
 
 1. Follow the [candidate installation guide](first-install-beta.md) to download a matching GitHub Actions package.
@@ -21,11 +28,13 @@ Use a disposable vault and synthetic inputs. Keep personal notes, account data, 
 
 [Fixture inputs](manual-test-fixtures/README.md) and the [synthetic benchmark vault](benchmark-vault/README.md) contain disposable examples. See the [installation guide](getting-started-mac.en.md) for missing-engine or Command Line Tools recovery. Optional model and API setup requires separate consent and installation.
 
-## Optional transcription model boundary (next candidate)
+<a id="optional-transcription-model-boundary-next-candidate"></a>
+
+## Optional transcription model boundary (0.2.4 and later)
 
 Use a disposable user/profile or a temporary Hugging Face cache; do not remove your working model cache. With no model in that isolated cache, run audio Capture and a transcript-range repair. Each must stop with manual setup guidance, leave existing notes unchanged, and make no model-download request. A partial snapshot, including a missing tokenizer for faster-whisper, must also fail closed.
 
-Install the exact selected model independently in Terminal following [optional transcription setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon). Check it offline, then retry in the same environment: audio Capture should create an Inbox transcript; a range repair should remain a preview until Apply. Confirm ordinary webpage Capture, cancellation and approved cloud answers still work. Public 0.2.3 predates this guard; record the exact candidate source SHA and repeat these checks on the next published plugin assets.
+Install the exact selected model independently in Terminal following [optional transcription setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon). Check it offline, then retry in the same environment: audio Capture should create an Inbox transcript; a range repair should remain a preview until Apply. Confirm ordinary webpage Capture, cancellation and approved cloud answers still work. Version 0.2.3 predates this guard; record the exact tested source SHA and repeat these checks on the published plugin assets.
 
 ## Check source changes
 

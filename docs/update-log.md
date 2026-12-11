@@ -1,6 +1,9 @@
 # Product changes
 
-## 0.2.4 candidate
+<a id="unreleased"></a>
+<a id="024-candidate"></a>
+
+## 0.2.4
 
 - Make OMD settings discoverable through Obsidian's settings search on 1.13 and later, while retaining the supported older settings interface.
 - Use native UI helpers and plugin-scoped style classes in place of raw element creation, relational selectors and forced CSS overrides.
@@ -8,8 +11,13 @@
 - Keep optional Whisper model setup outside Obsidian: Capture and transcript repair use locally installed models, with guidance when the cache is missing or incomplete.
 - Keep the first-capture path visible on GitHub and group optional workflows and technical reference into collapsible sections.
 - Add independent Terminal model installation and offline verification steps to both Mac guides.
+- Make the now-public Community directory the primary installation route, with manual downloads and BRAT as optional alternatives, and document directory updates.
 
-These candidate changes are not included in the immutable public 0.2.3 Release. Use the exact CI candidate and its build identity for testing; candidate availability does not imply a published Release or Community directory approval.
+These changes are not included in the immutable 0.2.3 Release. Install through the
+[Community directory listing](https://community.obsidian.md/plugins/omd-home),
+which distributes the version approved for installation. See the
+[release checklist](release-checklist.md) for publication and validation gates;
+this product log is not a test-result record.
 
 <a id="023-candidate"></a>
 

@@ -952,10 +952,13 @@ def _retranscribe_transcript_range(request: dict[str, Any]) -> dict[str, Any]:
         try:
             transcript = transcribe(clip, cache, DEFAULT_MODEL, language)
         except SystemExit as exc:
-            if exc.code != 1:
+            mlx_output_missing = isinstance(exc.code, str) and exc.code.startswith(
+                "error: mlx_whisper produced no JSON for this run in "
+            )
+            if exc.code != 1 and not mlx_output_missing:
                 raise
-            # b6 reports an absent MLX output with fatal(...), which exits the
-            # interpreter instead of raising Exception. Keep that failure safe.
+            # b6 fatal(...) uses a string exit without --json-events, or 1 with
+            # it. Recover only its known MLX failure; do not expose cache paths.
             raise BridgeSafeError(
                 LOCAL_WHISPER_TRANSCRIPTION_FAILED_MESSAGE,
                 code="local_whisper_transcription_failed",

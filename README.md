@@ -6,7 +6,7 @@
 
 Capture sources as Markdown, review your Inbox, and plan your day in Obsidian.
 
-<sub>OMD HOME // 0.2.3 · Desktop only</sub>
+<sub>OMD HOME // 0.2.4 · Desktop only</sub>
 
 **[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
 
@@ -22,10 +22,9 @@ engine handles Capture; local AI, cloud answers and Apple Calendar sync are opti
 
 ## Install
 
-Install [OMD Home **0.2.3**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3)
-from its public Release below. No GitHub account, Git or Node.js is required.
-OMD Home is not yet listed in Obsidian Community Plugins; use manual installation
-or the optional BRAT route.
+Install [OMD Home from Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home).
+No GitHub account, Git or Node.js is required. Manual Release downloads and BRAT
+remain available below if you need a specific version.
 
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
 or [简体中文指南](docs/getting-started-mac.md). Pair the plugin with the separately
@@ -34,29 +33,19 @@ for Capture and optional DeepSeek. Use Homebrew or the guide's
 [Python wheel alternative](docs/getting-started-mac.en.md#python-wheel).
 Basic conversion does not need AI or a separate DeepSeek engine installation.
 
-<a id="from-a-github-release"></a>
-
 ### 1. Install the Obsidian plugin
 
 You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
 
-1. Download the three assets from [release 0.2.3](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3):
-   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/main.js),
-   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/manifest.json), and
-   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.3/styles.css).
-2. In the target vault, open **Settings > Community plugins**, turn on community plugins if needed,
-   and select the **folder icon** beside Installed plugins. This opens the current vault's plugin folder.
-3. Create an ordinary folder named `omd-home` there; on Mac use **Command–Shift–N**.
-   Copy the three files directly inside it. Obsidian creates `.obsidian`; you do not need to create a hidden folder yourself.
-4. Back in Community plugins, select the **refresh icon**, enable **OMD Home**,
-   and run **OMD Home: Open home**. If absent, quit and reopen Obsidian.
+1. In your target vault, open **Settings > Community plugins**. If prompted, read the notice and select **Turn on community plugins**.
+2. Select **Browse**, search for `OMD Home`, and open its listing. Confirm the repository is `omd-local/obsidian-omd-home`.
+3. Select **Install**, wait for it to finish, then select **Enable**.
+4. Close Settings, press **Command–P**, and run **OMD Home: Open home**. The first-use setup guide opens once; you can return to it with **OMD Home: Open setup guide**.
 
-Use files from the same release. GitHub's **Source code (zip)** is not an
-installable plugin. The plugin files do not include OMD, Python, models, or
-the optional Calendar helper. If the folder icon cannot open a missing directory,
-the [manual Mac steps](docs/getting-started-mac.en.md#manual-install) explain how to enter the existing `.obsidian`
-directory and create only the ordinary `plugins` and `omd-home` folders.
+**Success check:** Home opens and **OMD Home** appears in Installed plugins. Capture
+needs the separate backend in step 2. The directory installs the current published
+plugin; it does not install OMD, Python, models, or the optional Calendar helper.
 
 ### 2. Install the local OMD backend for capture
 
@@ -64,7 +53,7 @@ OMD performs conversion on your computer. OMD Home does not install, update,
 or bundle OMD, Python, Ollama, or the EventKit helper.
 
 On macOS, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
-Use **OMD 0.3.0b6** with Home 0.2.3. If Homebrew is already installed
+Use **OMD 0.3.0b6** with Home 0.2.4. If Homebrew is already installed
 and its prerequisites are ready, run in Terminal:
 
 ```bash
@@ -109,8 +98,9 @@ Terminal. Continue after the backend reports ready. AI, OCR, transcription and
 Calendar are configured separately according to the features you use.
 
 
-**Upgrading:** back up your vault, stop captures and disable the plugin before
-replacing the three plugin files. Preserve `data.json`, your notes and any
+**Upgrading:** back up your vault and stop captures. For a directory installation,
+use **Settings > Community plugins > Check for updates**, then **Update** beside OMD Home.
+For a manual installation, disable the plugin before replacing its three files. Preserve `data.json`, your notes and any
 separately installed helper. Upgrade the external CLI through its existing
 Homebrew or source/Python environment route; the plugin does not update it.
 See the Mac guides for recovery and helper upgrades.
@@ -129,7 +119,28 @@ for the workflows you use. The separate backend browser UI is deferred; OMD
 Home provides the Obsidian interface.
 
 <details>
-<summary>Other installation options: BRAT and CI candidates</summary>
+<summary>Other installation options: manual Release, BRAT and CI candidates</summary>
+
+<a id="from-a-github-release"></a>
+
+### Install a specific GitHub Release
+
+1. Download the three assets for [OMD Home **0.2.4**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4) from its public Release:
+   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/main.js),
+   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/manifest.json), and
+   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/styles.css).
+2. In the target vault, open **Settings > Community plugins**, turn on community plugins if needed,
+   and select the **folder icon** beside Installed plugins. This opens the current vault's plugin folder.
+3. Create an ordinary folder named `omd-home` there; on Mac use **Command–Shift–N**.
+   Copy the three files directly inside it. Obsidian creates `.obsidian`; you do not need to create a hidden folder yourself.
+4. Back in Community plugins, select the **refresh icon**, enable **OMD Home**,
+   and run **OMD Home: Open home**. If absent, quit and reopen Obsidian.
+
+Use files from the same release. GitHub's **Source code (zip)** is not an
+installable plugin. The plugin files do not include OMD, Python, models, or
+the optional Calendar helper. If the folder icon cannot open a missing directory,
+the [manual Mac steps](docs/getting-started-mac.en.md#manual-install) explain how to enter the existing `.obsidian`
+directory and create only the ordinary `plugins` and `omd-home` folders.
 
 ### Install with BRAT
 
@@ -139,11 +150,11 @@ plugin by **TfTHacker** that downloads and places the release files for you.
 1. In **Settings > Community plugins > Browse**, search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
 2. In **Settings > BRAT**, select **Add beta plugin** and paste
    `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
-3. Choose **0.2.3**, leave GitHub token blank for this public repository,
+3. Choose **0.2.4**, leave GitHub token blank for this public repository,
    check **Enable after installing the plugin**, and select **Add plugin**.
 4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
 
-Choosing **0.2.3** pins that plugin version. BRAT does not install the backend,
+Choosing **0.2.4** pins that plugin version. BRAT does not install the backend,
 models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
 or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click.
 
@@ -348,10 +359,10 @@ preset fails, install the named Tesseract language pack and check
 `tesseract --list-langs` before retrying.
 
 The [audio transcription steps](docs/getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon)
-cover the separate Whisper tools and model setup. In the next plugin release,
+cover the separate Whisper tools and model setup. In Home 0.2.4,
 Capture uses cached model files only. If the model is missing, follow the guide
-to install it independently in Terminal, then retry Capture. The published 0.2.3
-release still permits Whisper’s first-use download; it does not include this safeguard.
+to install it independently in Terminal, then retry Capture. The older 0.2.3
+release permits Whisper’s first-use download; it does not include this safeguard.
 
 </details>
 
@@ -488,7 +499,7 @@ it never writes the file for you.
 
 Apple Calendar integration needs macOS 14+ and a separately built EventKit helper.
 Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-to clone the pinned 0.2.3 source, build with Swift 6+ and Xcode Command Line
+to clone the pinned 0.2.4 source, build with Swift 6+ and Xcode Command Line
 Tools, and copy `omd-eventkit` through Finder into the actual plugin folder.
 The helper build uses `sh scripts/build-eventkit.sh`; it needs neither Node.js
 nor npm dependencies. Markdown-only events need no helper.
@@ -575,9 +586,9 @@ repaired or replaced file is used.
   contacts the submitted source; cloud answers send only explicitly approved
   question/evidence content to the selected provider. Local capture needs no AI account.
 - No helper install, executable update, or automatic model switch. Ollama model
-  setup displays a validated command; copying it does not execute it. The next
-  plugin release also requires separately installed Whisper model files; the
-  published 0.2.3 release can still trigger Whisper’s first-use download.
+  setup displays a validated command; copying it does not execute it. Whisper
+  Capture and transcript repair require separately installed local model files.
+  Missing or incomplete models show manual setup guidance.
 - OMD setup actions copy official text or open an external guide. They never
   execute an installer or mutate a Python environment.
 - OMD Home reads and writes the current vault. A local file capture reads only
@@ -785,7 +796,7 @@ more than one URL, or a non-HTTP(S) scheme is rejected instead of guessing.
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
 | [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
-| [Product changes](docs/update-log.md) | User-facing changes in 0.2.3 |
+| [Product changes](docs/update-log.md) | User-facing changes in 0.2.4 |
 | [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
 | [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
@@ -810,7 +821,7 @@ npm run build
 
 This builds current `main`, which changes over time. For a candidate artifact,
 check out its exact `build-info.json` `source_commit` before building. To reproduce
-the public Release instead, check out the `0.2.3` tag.
+the public Release instead, check out the `0.2.4` tag.
 
 If you also want to test Apple Calendar integration from source on macOS, build
 the helper before installing into the repository test vault:

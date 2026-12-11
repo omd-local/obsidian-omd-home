@@ -1,16 +1,21 @@
-# First install and optional candidate testing: Home 0.2.4 candidate / OMD CLI 0.3.0b6
+<a id="first-install-and-optional-candidate-testing-home-023--omd-cli-030b6"></a>
+<a id="first-install-and-optional-candidate-testing-home-024-candidate--omd-cli-030b6"></a>
+
+# First install and optional candidate testing: Home 0.2.4 / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
 
-## Testing the 0.2.4 candidate
+<a id="testing-the-024-candidate"></a>
 
-If this guide came with a **0.2.4 test package**, install the three files in its
-`omd-home` folder using **Optional: test a CI candidate** below. Keep your existing
-`data.json` when updating, and use a separate test vault for first-install checks.
-The public 0.2.3 Release below is the stable alternative; it does not contain
-these candidate fixes.
+## Validate the 0.2.4 release
 
-After enabling the candidate, check these changes:
+Install Home **0.2.4** through the directory instructions below. For an explicitly
+identified unreleased **test package**, use **Optional: test a CI candidate** and
+verify its build identity before installing. Keep your existing `data.json` when
+updating, and use a separate test vault for first-install checks. These are
+validation steps, not a record of completed tests.
+
+After enabling the tested build, check these changes:
 
 1. Open **Settings → OMD Home**. On Obsidian 1.13 or later, search for an OMD
    setting such as **Whisper** or **Calendar** and open its matching section.
@@ -24,22 +29,29 @@ After enabling the candidate, check these changes:
    using the Mac guide before capturing audio. A missing model must give manual
    setup guidance rather than start a model download.
 
-Report the full `source_commit` from `build-info.json` with any issue. Keep raw
-screenshots and detailed acceptance records in private storage.
+For a CI package, report the full `source_commit` from `build-info.json` with any
+issue; for a directory installation, report the installed plugin version. Keep
+raw screenshots and detailed acceptance records in private storage.
 
 ## Stable release alternative
 
 Start with a separate vault if you want to try Home safely. Install the public
-Home **0.2.3** Release and the same OMD **0.3.0b6 beta** backend for Capture and
+Home **0.2.4** from [Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home)
+and the same OMD **0.3.0b6 beta** backend for Capture and
 optional DeepSeek. Installing the plugin does not install OMD, tools or models.
-OMD Home is not yet listed in Obsidian Community Plugins.
 
 ## Download and install
 
-1. Open the public [Home 0.2.3 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.3) and download `main.js`, `manifest.json` and `styles.css` from **Assets**. No GitHub account is required. Do not use **Source code (zip)** as an installable plugin.
-2. Follow section 3B of the [English Mac guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#manual-install)
-   or [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#manual-install). Put those three files directly in the vault's `.obsidian/plugins/omd-home` folder, then enable **OMD Home**. No Git or Node.js installation is required.
+1. In your target vault, open **Settings → Community plugins**. If prompted, read the notice and select **Turn on community plugins**. Select **Browse**, search for `OMD Home`, and confirm the repository is `omd-local/obsidian-omd-home`.
+2. Select **Install**, wait for completion, then select **Enable**. Close Settings and run **OMD Home: Open home** from the command palette. The first-use guide opens once; **OMD Home: Open setup guide** returns to the current guide. No GitHub account, Git or Node.js installation is required.
 3. Follow guide sections 4–6 to install or upgrade OMD **0.3.0b6** outside Obsidian, return to **Capture and processing → Check again**, and complete a first Capture. Existing working environments can use the same checks.
+
+Use the [English Mac guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#install-plugin)
+or [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#install-plugin)
+for the complete walkthrough. If you need a manual installation, download `main.js`,
+`manifest.json` and `styles.css` from the public
+[Home 0.2.4 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4),
+then follow the guide's **3B** steps. Do not use **Source code (zip)** as an installable plugin.
 
 If a Homebrew installation reports **Xcode alone is not sufficient on Tahoe**,
 follow the guide's Command Line Tools repair steps. Downloaded bottles and
@@ -49,7 +61,7 @@ commands for Terminal and never installs tools or accepts licenses for you.
 ## Optional: test a CI candidate
 
 Use this route only for an explicitly identified unreleased main commit or open PR.
-It is separate from the public 0.2.3 Release above. Use a separate test vault.
+It is separate from the public Release above. Use a separate test vault.
 
 1. Sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
    Choose a successful **push** or **workflow_dispatch** run for the commit you intend to test, then
@@ -130,7 +142,7 @@ status separately from **Task** activity; an idle task does not mean OMD is read
   guide. The core wheel does not install these tools, helpers or models.
 
 iPhone capture, SSH/URI pairing and experimental answer-verification prototypes
-are outside Home 0.2.3. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
+are outside Home 0.2.4. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
 repeatable checks and the [release checklist](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/release-checklist.md) for release gates.
 Keep detailed manual results and raw screenshots in private storage.
 
