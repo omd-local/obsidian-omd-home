@@ -22,7 +22,7 @@
 
 ## 安装
 
-从 [Obsidian Community Plugins 的 OMD Home 页面](https://community.obsidian.md/plugins/omd-home)安装插件，无需 GitHub 账号、Git 或 Node.js。需要指定版本时，可使用下方的手动 Release 下载或 BRAT 备用方式。
+先按下方步骤在 Community plugins 搜索。若应用内没有 OMD Home，请[手动安装已发布的 0.2.4 Release](#from-a-github-release)。[公开介绍页](https://community.obsidian.md/plugins/omd-home)可查看项目信息。两种方式都无需 GitHub 账号、Git 或 Node.js；BRAT 是另一种可选安装方式。
 
 完整的 Mac 操作步骤见[简体中文指南](docs/getting-started-mac.md)或 [English guide](docs/getting-started-mac.en.md)。插件配合独立安装的 [OMD CLI **0.3.0b6** beta](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)，用于基础 Capture 和可选 DeepSeek。通过 Homebrew 安装或升级后端，也可选择指南中的 [Python wheel 安装方式](docs/getting-started-mac.md#python-wheel)。插件与后端分别安装；基础转换不需要 AI，也不需要为 DeepSeek 另建引擎环境。
 
@@ -30,8 +30,8 @@
 
 需要 **Obsidian 桌面版 1.11.4 或更新版本**。OMD Home **仅支持桌面端**，不能在 Obsidian Mobile 上运行。
 
-1. 在目标仓库打开 **Settings > Community plugins**；如果出现提示，先阅读说明，再选择 **Turn on community plugins**。
-2. 选择 **Browse**，搜索 `OMD Home` 并打开详情，确认仓库为 `omd-local/obsidian-omd-home`。
+1. 在目标仓库打开 **Settings > Community plugins**。Obsidian 1.15.1 若显示提示，先阅读说明，再选择 **Exit Restricted mode**；较早版本可能显示 **Turn on community plugins**。
+2. 选择 **Browse**，搜索 `OMD Home`，只打开仓库为 `omd-local/obsidian-omd-home` 的结果。**没有匹配结果？** 请[手动安装已发布的 0.2.4 Release](#from-a-github-release)，完成后继续下方的后端设置，不要安装名称相似的其他插件。
 3. 选择 **Install**，等待完成，再选择 **Enable**。
 4. 关闭设置，按 **Command–P**，运行 **OMD Home: Open home**。首次使用会打开一次设置指南；以后可用 **OMD Home: Open setup guide** 返回。
 
@@ -86,7 +86,7 @@ omd capabilities --json
 ### 安装指定 GitHub Release
 
 1. 从 [OMD Home **0.2.4** Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4) 下载三个文件：[main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/main.js)、[manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/manifest.json) 和 [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/styles.css)。
-2. 在目标仓库打开 **Settings > Community plugins**，按需启用社区插件，点击 Installed plugins 旁的**文件夹图标**，打开当前仓库的插件目录。
+2. 在目标仓库打开 **Settings > Community plugins** 并阅读提示。Obsidian 1.15.1 若显示 **Exit Restricted mode**，选择它；较早版本可能显示 **Turn on community plugins**。点击 Installed plugins 旁的**文件夹图标**，打开当前仓库的插件目录。
 3. 在其中新建普通文件夹 `omd-home`；Mac 可按 **Command–Shift–N**。把三个文件直接放进去。`.obsidian` 由 Obsidian 创建，无需自己新建隐藏文件夹。
 4. 回到 Community plugins，点击**刷新图标**，启用 **OMD Home**，运行 **OMD Home: Open home**。没有显示时，退出并重新打开 Obsidian。
 

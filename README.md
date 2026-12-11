@@ -22,9 +22,11 @@ engine handles Capture; local AI, cloud answers and Apple Calendar sync are opti
 
 ## Install
 
-Install [OMD Home from Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home).
-No GitHub account, Git or Node.js is required. Manual Release downloads and BRAT
-remain available below if you need a specific version.
+Start with the Community plugins search below. If OMD Home does not appear in
+your app, [install the published 0.2.4 Release manually](#from-a-github-release).
+The [public listing](https://community.obsidian.md/plugins/omd-home) provides
+project details. Neither route needs a GitHub account, Git or Node.js; BRAT is
+another optional installation method.
 
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
 or [简体中文指南](docs/getting-started-mac.md). Pair the plugin with the separately
@@ -38,8 +40,8 @@ Basic conversion does not need AI or a separate DeepSeek engine installation.
 You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
 
-1. In your target vault, open **Settings > Community plugins**. If prompted, read the notice and select **Turn on community plugins**.
-2. Select **Browse**, search for `OMD Home`, and open its listing. Confirm the repository is `omd-local/obsidian-omd-home`.
+1. In your target vault, open **Settings > Community plugins**. In Obsidian 1.15.1, read the notice and select **Exit Restricted mode** if shown. Older versions may show **Turn on community plugins** instead.
+2. Select **Browse**, search for `OMD Home`, and open only the result for `omd-local/obsidian-omd-home`. **No matching result?** [Install the published 0.2.4 Release manually](#from-a-github-release), then continue with backend setup below. Do not install a similarly named plugin.
 3. Select **Install**, wait for it to finish, then select **Enable**.
 4. Close Settings, press **Command–P**, and run **OMD Home: Open home**. The first-use setup guide opens once; you can return to it with **OMD Home: Open setup guide**.
 
@@ -129,8 +131,8 @@ Home provides the Obsidian interface.
    [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/main.js),
    [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/manifest.json), and
    [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/styles.css).
-2. In the target vault, open **Settings > Community plugins**, turn on community plugins if needed,
-   and select the **folder icon** beside Installed plugins. This opens the current vault's plugin folder.
+2. In the target vault, open **Settings > Community plugins** and read the notice. If shown in Obsidian 1.15.1, select **Exit Restricted mode**; older versions may show **Turn on community plugins**. Then
+   select the **folder icon** beside Installed plugins. This opens the current vault's plugin folder.
 3. Create an ordinary folder named `omd-home` there; on Mac use **Command–Shift–N**.
    Copy the three files directly inside it. Obsidian creates `.obsidian`; you do not need to create a hidden folder yourself.
 4. Back in Community plugins, select the **refresh icon**, enable **OMD Home**,
