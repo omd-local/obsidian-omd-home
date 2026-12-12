@@ -2,16 +2,19 @@
 
 <a id="unreleased"></a>
 
-## 0.2.5 candidate
+<a id="025-candidate"></a>
+
+## 0.2.5
 
 - Run the existing full npm dependency audit and verification checks daily, including development and build dependencies.
 - Add CodeQL scans for JavaScript/TypeScript, the bundled Python bridge and GitHub Actions, plus weekly Dependabot update PRs for npm packages and Actions.
 - Explain local tool discovery, inherited environment and user permissions, and user-operated clipboard writes in both README languages.
 
-This candidate changes repository security automation and disclosures; it does not
-change plugin runtime behavior. The public **0.2.4** Release remains the stable
-installation route until 0.2.5 is published. Use an explicitly identified CI
-candidate for testing. This log is not a security certification or test-result record.
+This release changes repository security automation and disclosures; plugin
+runtime behavior is unchanged from 0.2.4. Install the public
+[0.2.5 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.5),
+or use the Community directory when that version is offered. This log is not a
+security certification or test-result record.
 
 <a id="024-candidate"></a>
 

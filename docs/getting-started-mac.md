@@ -2,11 +2,11 @@
 
 [返回 OMD Home 首页](../README.md) · **简体中文** · [English](getting-started-mac.en.md)
 
-先按[第 2 节](#install-plugin)在 Community plugins 搜索。若应用内没有 OMD Home，请[手动安装已发布的 0.2.4 Release](#manual-install)。[公开介绍页](https://community.obsidian.md/plugins/omd-home)可查看项目信息。两种方式都无需 GitHub 账号、Git 或 Node.js；BRAT 是另一种可选安装方式。
+先按[第 2 节](#install-plugin)在 Community plugins 搜索。若应用内没有 OMD Home，请[手动安装已发布的 0.2.5 Release](#manual-install)。[公开介绍页](https://community.obsidian.md/plugins/omd-home)可查看项目信息。两种方式都无需 GitHub 账号、Git 或 Node.js；BRAT 是另一种可选安装方式。
 
 按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序完成**第 1 → 2 → 4–6 节**。只有选择手动安装时才需第 3 节。语音转录、AI 和 Apple Calendar 都是之后的选装项。
 
-本指南将 **OMD Home 0.2.4** 与独立安装的 **OMD CLI 0.3.0b6 beta** 配合使用，同时用于基础 Capture 和选装 DeepSeek。插件提供 Obsidian 界面，独立后端负责转换；安装插件不会同时安装后端或模型。OMD 的独立浏览器 UI 暂未发布，也不是使用 Home 的前提。只有明确测试尚未发布的构建时，才使用[可选 CI 测试指南](first-install-beta.md#optional-test-a-ci-candidate)。
+本指南将 **OMD Home 0.2.5** 与独立安装的 **OMD CLI 0.3.0b6 beta** 配合使用，同时用于基础 Capture 和选装 DeepSeek。插件提供 Obsidian 界面，独立后端负责转换；安装插件不会同时安装后端或模型。OMD 的独立浏览器 UI 暂未发布，也不是使用 Home 的前提。只有明确测试尚未发布的构建时，才使用[可选 CI 测试指南](first-install-beta.md#optional-test-a-ci-candidate)。
 
 | 你想做什么 | 安装到哪里为止 |
 |---|---|
@@ -33,7 +33,7 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 <a id="install-plugin"></a>
 
 1. 在目标 Vault 打开 **Settings → Community plugins / 社区插件**。Obsidian 1.15.1 若显示提示，先阅读说明，再选择 **Exit Restricted mode**；较早版本可能显示 **Turn on community plugins**。
-2. 选择 **Browse / 浏览**，搜索 `OMD Home`，只打开仓库为 `omd-local/obsidian-omd-home` 的结果。**没有匹配结果？** 请[按第 3 节手动安装已发布的 0.2.4 Release](#manual-install)，完成后继续第 4 节，不要安装名称相似的其他插件。
+2. 选择 **Browse / 浏览**，搜索 `OMD Home`，只打开仓库为 `omd-local/obsidian-omd-home` 的结果。**没有匹配结果？** 请[按第 3 节手动安装已发布的 0.2.5 Release](#manual-install)，完成后继续第 4 节，不要安装名称相似的其他插件。
 3. 选择 **Install / 安装**，等待下载完成，再选择 **Enable / 启用**。
 4. 关闭设置。首次使用会打开一次 **Welcome to OMD Home** 笔记。按 **⌘P**，输入并运行 `OMD Home: Open home`。以后可通过 **OMD Home: Open setup guide** 返回当前设置指南。
 
@@ -53,13 +53,13 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
    https://github.com/omd-local/obsidian-omd-home
    ```
 
-5. 点输入框外，等仓库检查和版本列表加载。在 **Select a version / 选择版本** 中选 **0.2.4**，不加 `v`。这是公开仓库，**GitHub token 可以留空，不需要注册 GitHub 账号**。
+5. 点输入框外，等仓库检查和版本列表加载。在 **Select a version / 选择版本** 中选 **0.2.5**，不加 `v`。这是公开仓库，**GitHub token 可以留空，不需要注册 GitHub 账号**。
 6. 勾选 **Enable after installing the plugin / 安装后启用此插件**，点 **Add plugin / 添加插件**，等待完成。若没有自动启用，回 **Community plugins → Installed plugins**，刷新列表并打开 **OMD Home** 的开关。
 7. 关闭设置，按 **⌘P**，输入 `OMD Home: Open home`，点该命令。
 
 **完成标志：** 看到 OMD Home 页面。接下来[直接去第 4 节](#install-backend)，不用再做第 3 节。插件此时可以打开，但 Capture 仍要安装后端。
 
-选择 **0.2.4** 会固定这个版本，不会自动升级 OMD Home。BRAT 的 **Latest version** 选项和更新检查属于另一种更新方式；不要在首次安装时误选。BRAT 也不会替你安装后端、模型或 Calendar helper。遇到 GitHub 请求额度限制时，可以稍后重试或改用手动方法，不必为了首次安装创建 token。参考 [BRAT 作者指南](https://tfthacker.com/brat-quick-guide)。
+选择 **0.2.5** 会固定这个版本，不会自动升级 OMD Home。BRAT 的 **Latest version** 选项和更新检查属于另一种更新方式；不要在首次安装时误选。BRAT 也不会替你安装后端、模型或 Calendar helper。遇到 GitHub 请求额度限制时，可以稍后重试或改用手动方法，不必为了首次安装创建 token。参考 [BRAT 作者指南](https://tfthacker.com/brat-quick-guide)。
 
 </details>
 
@@ -78,13 +78,13 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 
 公开下载无需登录 GitHub。
 
-打开 [OMD Home 0.2.4 发布页](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4)，展开页面下方的 **Assets**，分别点击这三个文件；也可以直接用下表链接。文件通常出现在 Finder 的 **Downloads / 下载** 中。
+打开 [OMD Home 0.2.5 发布页](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.5)，展开页面下方的 **Assets**，分别点击这三个文件；也可以直接用下表链接。文件通常出现在 Finder 的 **Downloads / 下载** 中。
 
 | 必需文件 | 下载 |
 |---|---|
-| `main.js` | [下载 main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/main.js) |
-| `manifest.json` | [下载 manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/manifest.json) |
-| `styles.css` | [下载 styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/styles.css) |
+| `main.js` | [下载 main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.5/main.js) |
+| `manifest.json` | [下载 manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.5/manifest.json) |
+| `styles.css` | [下载 styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.5/styles.css) |
 
 **不要选 Source code (zip) 或 Source code (tar.gz)。** 无需解压这三个单独文件，也无需用代码编辑器打开。三个文件必须同版本，名称不能多出 `.txt` 或 `(1)`；Safari 或其他浏览器若给重复下载加了后缀，请先确认并改回上表名称。
 
@@ -311,11 +311,11 @@ command -v mlx_whisper
 3. **已有模型或确认安装成功：**在同一命令的 `mlx_whisper` 前加 `HF_HUB_OFFLINE=1 ` 再运行。成功生成转录表示当前环境能离线使用缓存；缺失或不完整缓存错误表示设置尚未完成。Obsidian 必须使用相同用户账号及相同的自定义 `HF_HOME`／`HF_HUB_CACHE` 配置。
 4. 按 **⌘Q** 退出并重开 Obsidian，把同一录音拖到 Capture 的 **Drop a local file here**。关闭两个 AI 开关，选择所需语音语言，再点 **Capture**。**完成标志：OMD Inbox 中出现可读的转录笔记。** 无需填写 Whisper 程序路径。
 
-Home 0.2.4 为转录和局部重转录禁用模型下载。缺模型时，按提示打开设置指南，在 Terminal 独立安装，再回 **Retry capture**；无需重装 OMD 或修改答案 provider。较早的 **0.2.3** 尚未包含这项保护，因此在该版本测试音频前也应先完成 Terminal 模型安装。基础网页／文档采集不依赖 Whisper。
+从 Home 0.2.4 起，转录和局部重转录禁用模型下载。缺模型时，按提示打开设置指南，在 Terminal 独立安装，再回 **Retry capture**；无需重装 OMD 或修改答案 provider。较早的 **0.2.3** 尚未包含这项保护，因此在该版本测试音频前也应先完成 Terminal 模型安装。基础网页／文档采集不依赖 Whisper。
 
 参考 [mlx-whisper 官方说明](https://pypi.org/project/mlx-whisper/)。Intel 用户请看[后端其他安装路线](https://github.com/omd-local/markdown-everything#quick-start)；本指南尚未验证完整 Intel 转录流程。其他 Whisper 后端也必须先具备完整的本地模型和 tokenizer 文件。
 
-**已有 faster-whisper 环境：**Home 0.2.4 在选择此后端时要求 `tokenizers` 0.15.2 或更新版本；旧版本可能绕过离线模型缓存设置。若检查未通过，应在现有 OMD Python 环境中使用对应包管理器独立更新该依赖，再重试；不要用 pip 修改 Homebrew 管理的环境。通过此检查不代表已完成 Intel／模型的全部设置。
+**已有 faster-whisper 环境：**从 Home 0.2.4 起，选择此后端时须使用 `tokenizers` 0.15.2 或更新版本；旧版本可能绕过离线模型缓存设置。若检查未通过，应在现有 OMD Python 环境中使用对应包管理器独立更新该依赖，再重试；不要用 pip 修改 Homebrew 管理的环境。通过此检查不代表已完成 Intel／模型的全部设置。
 
 ## 8. 选装：本地 AI、格式整理和语义检索
 
@@ -382,16 +382,16 @@ swift --version
 
 需要 **Swift 6 或以上**；更旧时先更新开发工具。下面的 helper 脚本直接使用 Swift，**无需为它安装 Node.js 或执行 npm ci**。
 
-下面默认使用 **0.2.4 Release 的 tag**。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成该插件包 `build-info.json` 中的完整、精确提交，不要用会变化的分支或旧 PR 源码。将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.4` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
+下面默认使用 **0.2.5 Release 的 tag**。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成该插件包 `build-info.json` 中的完整、精确提交，不要用会变化的分支或旧 PR 源码。将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.5` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
 
 ```bash
 (
 set -e
-OMD_HOME_REF='0.2.4'
+OMD_HOME_REF='0.2.5'
 mkdir -p ~/Developer
 cd ~/Developer
-git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.4
-cd omd-home-0.2.4
+git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git omd-home-0.2.5
+cd omd-home-0.2.5
 git checkout --detach "$OMD_HOME_REF"
 sh scripts/build-eventkit.sh
 open dist
@@ -419,7 +419,7 @@ open dist
 升级前备份整个 Vault，停止 Capture，在 Community plugins 停用 OMD Home。把原 `.obsidian/plugins/omd-home/` 文件夹另存一份，尤其保留 `data.json`（设置）、笔记和已安装 helper。
 
 - **社区目录安装：** 在 **Settings → Community plugins** 中选择 **Check for updates**，有新版本时点 OMD Home 旁的 **Update**，完成后核对已安装版本。这里只更新插件。
-- **BRAT 安装：** 第 2 节的备用方式固定在 0.2.4，后续版本不会自动替换它。准备升级时在 BRAT 的插件列表中修改该插件的版本选择；选择要用的新版本后再更新，不必改成 Latest version。
+- **BRAT 安装：** 第 2 节的备用方式固定在 0.2.5，后续版本不会自动替换它。准备升级时在 BRAT 的插件列表中修改该插件的版本选择；选择要用的新版本后再更新，不必改成 Latest version。
 - **手动安装：** 从目标 release 下载同版本三个文件，只替换 `main.js`、`manifest.json`、`styles.css`，保留 `data.json` 和 `omd-eventkit`。不要删除整个插件文件夹来更新。
 - **后端：** 按第 4 节通过原有 Homebrew 或源码／Python 环境路线升级；插件不代为更新。先停止任务，升级后重新检查版本和能力。
 - **Calendar helper：** 有更新时按第 11 节从匹配 tag 重新编译并替换。
@@ -437,7 +437,7 @@ open dist
 
 | 卡住的位置 | 下一步 |
 |---|---|
-| 社区目录搜不到 OMD Home | 确认 Obsidian 桌面版为 1.11.4 或更新版本，再在 Settings → Community plugins → Browse 搜索完整名称。若没有仓库为 `omd-local/obsidian-omd-home` 的结果，请[手动安装已发布的 0.2.4 Release](#manual-install)，不要选择名称相似的其他插件。公开介绍页存在不代表当前应用内已经可见。 |
+| 社区目录搜不到 OMD Home | 确认 Obsidian 桌面版为 1.11.4 或更新版本，再在 Settings → Community plugins → Browse 搜索完整名称。若没有仓库为 `omd-local/obsidian-omd-home` 的结果，请[手动安装已发布的 0.2.5 Release](#manual-install)，不要选择名称相似的其他插件。公开介绍页存在不代表当前应用内已经可见。 |
 | BRAT 没出现版本列表或请求被限流 | 核对仓库地址，点输入框外并等待；稍后重试，或用手动方法。公开仓库不要求 token。 |
 | Finder 看不到 .obsidian，或前往文件夹找不到路径 | 优先点 Obsidian 的插件文件夹图标；再看第 3 节展开的备用步骤，确认是实际 Vault。 |
 | Installed plugins 没有 OMD Home | 确认同一个 Vault、三个文件名和一层 omd-home 目录；刷新列表，必要时 ⌘Q 后重开。 |
@@ -455,12 +455,12 @@ open dist
 
 ## 开发者：固定版本源码构建
 
-普通用户无需构建插件。开发者准备 Git、Node.js/npm 后，可使用下面代码从 **0.2.4 Release 的 tag** 复现该版本。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成插件包 `build-info.json` 中的完整、精确提交；会变化的分支或旧 PR #8 源码可能与已安装插件不同。
+普通用户无需构建插件。开发者准备 Git、Node.js/npm 后，可使用下面代码从 **0.2.5 Release 的 tag** 复现该版本。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成插件包 `build-info.json` 中的完整、精确提交；会变化的分支或旧 PR #8 源码可能与已安装插件不同。
 
 ```bash
 (
 set -e
-OMD_HOME_REF='0.2.4'
+OMD_HOME_REF='0.2.5'
 git clone --no-checkout https://github.com/omd-local/obsidian-omd-home.git
 cd obsidian-omd-home
 git checkout --detach "$OMD_HOME_REF"
