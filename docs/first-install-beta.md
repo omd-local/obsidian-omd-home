@@ -1,9 +1,24 @@
 <a id="first-install-and-optional-candidate-testing-home-023--omd-cli-030b6"></a>
 <a id="first-install-and-optional-candidate-testing-home-024-candidate--omd-cli-030b6"></a>
+<a id="first-install-and-optional-candidate-testing-home-024--omd-cli-030b6"></a>
 
-# First install and optional candidate testing: Home 0.2.4 / OMD CLI 0.3.0b6
+# First install and optional candidate testing: Home 0.2.5 candidate / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
+
+## Validate the 0.2.5 candidate
+
+Use an explicitly identified **0.2.5 test package** from **Optional: test a CI
+candidate** below and verify its build identity before installing in a separate
+test vault. The [public 0.2.4 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4)
+remains the stable alternative. Preserve existing `data.json` when updating.
+
+This candidate adds daily npm audit/verification, CodeQL scans and scheduled
+Dependabot update PRs. Both README languages now explain local tool discovery,
+inherited environment and user permissions, and clipboard writes when you choose
+Copy. There are no plugin runtime changes. Check the matching commit's workflow
+results and README disclosures; these instructions do not record completed tests
+or certify every dependency or native integration.
 
 <a id="testing-the-024-candidate"></a>
 
