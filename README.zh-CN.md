@@ -492,6 +492,7 @@ Omnibox 的 **Commands** 也会搜索 Obsidian 核心功能和已启用社区插
 |---|---|
 | [Mac 指南：简体中文](docs/getting-started-mac.md) / [English](docs/getting-started-mac.en.md) | 下载、后端、首次采集、可选功能、升级与恢复 |
 | [测试指南](docs/testing.md) | 使用可丢弃仓库和合成样例复现检查 |
+| [贡献指南（英文）](CONTRIBUTING.md) | 报告问题、准备源码检查与小范围 Pull Request |
 | [产品变更](docs/update-log.md) | 0.2.5 面向用户的修改 |
 | [发布清单](docs/release-checklist.md) | Community Plugins 打包、隐私、兼容性与发布条件 |
 | [社区目录提交](docs/community-directory-submission.md) | 已准备的目录文案、官方预检、Release 文件和账号操作交接 |
