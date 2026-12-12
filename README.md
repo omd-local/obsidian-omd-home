@@ -593,6 +593,13 @@ repaired or replaced file is used.
   Missing or incomplete models show manual setup guidance.
 - OMD setup actions copy official text or open an external guide. They never
   execute an installer or mutate a Python environment.
+- **Local tools and environment:** OMD Home uses your operating system, home
+  directory, `PATH`, and Conda/virtualenv locations to find independently installed
+  OMD, Python, and Ollama. These tools and configured helpers, such as EventKit
+  and media tools, run locally with your user permissions and inherited environment.
+- **Clipboard:** Copy buttons replace the clipboard contents with the command or
+  result you choose to copy. The plugin does not automatically read your clipboard
+  in the background.
 - OMD Home reads and writes the current vault. A local file capture reads only
   the external path you explicitly submit; it does not scan neighboring files.
 - Some local processing creates temporary Markdown or audio copies in the system
