@@ -331,7 +331,7 @@ want. The plugin checks each backend capability before enabling its integration.
 | Local Vault Q&A | OMD with retrieval support, a Python interpreter, and local Ollama | Bounded evidence over loopback; read-only |
 | Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek requires OMD 0.3.0b6 or a later compatible release | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
 | Keyword + semantic search | A local embedding model selected in settings | Derived vectors stay local; query vectors are not persisted |
-| Apple Calendar sync | macOS 14+, EventKit helper, Calendar permission | Explicitly selected calendars only |
+| Apple Calendar sync | macOS 14+, EventKit helper, Calendar permission | Selected-calendar display and sync |
 | Google or Outlook calendar sync | Account already added to macOS Calendar | Uses the same selected EventKit calendars |
 
 This table describes the plugin's integrations. Availability depends on the
@@ -507,11 +507,20 @@ Tools, and copy `omd-eventkit` through Finder into the actual plugin folder.
 The helper build uses `sh scripts/build-eventkit.sh`; it needs neither Node.js
 nor npm dependencies. Markdown-only events need no helper.
 
+macOS requires **Full Access** for the helper to read Calendar events. OMD Home
+lists calendar names and sources so you can choose calendars for normal display
+and sync. This selection is enforced by OMD Home, not a per-calendar macOS permission.
+
 In **Settings > OMD Home > Calendar**, select **Refresh calendars**, grant the
-requested macOS permission, enable only approved calendars, and choose a writable
+requested macOS permission, select the calendars to use, and choose a writable
 **Default calendar**. Create a test event in OMD Home with **Destination** set to
 **Vault + [your calendar]** and check both copies. A system Calendar event alone
 does not automatically become a vault note.
+
+If access is denied or revoked, allow the helper in **System Settings > Privacy
+& Security > Calendars**, then return and select **Refresh calendars**. Use the
+[complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
+to update an existing helper or resolve permission problems.
 
 For a helper stored elsewhere, paste its actual executable path into
 **Advanced Calendar helper > Helper override**. Do not select a source directory.
@@ -619,8 +628,12 @@ repaired or replaced file is used.
 - Optional social capture stores separate local cookie paths. See the
   [cookie access boundaries](#douyin-and-xiaohongshu--rednote-access) before
   enabling these routes.
-- Optional EventKit integration uses local macOS permissions and only the
-  calendars selected in OMD Home.
+- Optional EventKit integration requires macOS **Full Access** to Calendar events.
+  It reads calendar names and sources for selection; normal display and sync use
+  selected calendars. Checks of existing links or moved events, and explicitly
+  confirmed **Recreate** recovery, may look up events in other calendars to avoid
+  incorrect changes or duplicate creation. Selection is an OMD Home rule, not a
+  per-calendar macOS permission; writes also require a writable calendar.
 - URL conversion is local-first, not offline: OMD contacts the URL you submit.
 - Review-first note enrichment sends only bounded note content, ranked
   candidate metadata, and bounded vault tags to the detected local OMD
