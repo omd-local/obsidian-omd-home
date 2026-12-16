@@ -63,6 +63,8 @@ import {
 } from "../src/eventkit-bridge.ts";
 import { CalendarSnapshotChangedError, calendarEventVersion } from "../src/calendar-safety.ts";
 import type { CalendarEventRecord } from "../src/model.ts";
+import * as markdownFormatting from "../src/markdown-formatting.ts";
+import { MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE } from "../src/omd-bridge.ts";
 
 // Execute the production methods with injected Obsidian/bridge boundaries. This
 // keeps async race regressions runnable without loading the desktop application.
@@ -79,7 +81,7 @@ function loadMethods(file: string, names: string[], dependencies: Record<string,
   const helpers = source.statements.filter((node) => ts.isFunctionDeclaration(node)
     && [
       "buildHostedState", "humanizeRetrievalWarning", "isEmbeddingRetrievalWarning", "localAiWorkflowLabel",
-      "mapHostedErrorCode", "message", "isAbortError", "isModelReadinessCode", "ownsLocalAiConnectionState",
+      "mapHostedErrorCode", "message", "noteFormattingFailureMessage", "isAbortError", "isModelReadinessCode", "ownsLocalAiConnectionState",
       "remapLocalAiError", "retrievalWarningForError", "summarizeSmokeResponse", "waitForSharedPromise",
     ].includes(node.name?.text ?? ""));
   const compiled = ts.transpileModule(
@@ -5999,4 +6001,138 @@ test("stale, busy and failed pasted captures do not clear the saved failure", as
   assert.equal(writes, 1);
   assert.equal(plugin.lastCaptureFailure, failure);
   assert.equal(plugin.captureActive, false);
+});
+
+
+function formattingActionHarness(generate: (source: string, signal: AbortSignal) => Promise<string> = async () => "# Note\n\nFormatted.\n") {
+  class TestFile { path = "Inbox/note.md"; basename = "note"; extension = "md"; }
+  const choice = deferred<boolean>();
+  const previewShown = deferred<void>();
+  const notices: string[] = [];
+  const snapshot = { host: "http://localhost:11434", model: "local:model" };
+  const baseline = "# Note\n\nraw\n";
+  let current = baseline;
+  let writes = 0;
+  let modal!: FormattingModal;
+  class FormattingModal {
+    state = "generating";
+    detail = "";
+    constructor() { modal = this; }
+    openAndWait() { return choice.promise; }
+    showPreview() { this.state = "preview"; previewShown.resolve(); }
+    showNoChanges(detail: string) { this.state = "no-op"; this.detail = detail; }
+    showFailure(detail: string) { this.state = "failure"; this.detail = detail; }
+    showConflict(detail: string) { this.state = "conflict"; this.detail = detail; }
+    finishGeneration() { this.state = "finished"; }
+    close() { this.state = "closed"; }
+  }
+  const plugin = loadMethods("src/main.ts", ["improveNoteFormatting"], {
+    ...markdownFormatting, MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE,
+    TFile: TestFile, MarkdownFormattingModal: FormattingModal, LocalAiError,
+    Notice: class { constructor(value: string) { notices.push(value); } },
+    createWorkflowSnapshot: () => snapshot,
+  });
+  Object.assign(plugin, {
+    app: { vault: {
+      read: async () => baseline,
+      process: async (_file: unknown, transform: (value: string) => string) => {
+        const next = transform(current);
+        writes += 1;
+        current = next;
+        return current;
+      },
+    } },
+    settings: {}, markdownFormattingModals: new Set(),
+    inspectTranscriptRepairForFile: async () => null,
+    requireReadyOmdExecutable: async () => "omd",
+    omdCapabilityService: { requireLocalOllamaTransport: async () => {} },
+    omdBridge: { previewMarkdownFormatting: async (_exe: string, source: string, _model: string, _host: string, signal: AbortSignal) => generate(source, signal) },
+    runLocalAiGated: async (_snapshot: unknown, _latest: unknown, run: (snapshot: unknown, signal: AbortSignal) => Promise<string>, signal: AbortSignal) => run(snapshot, signal),
+    clearIssue() {}, refreshHomeViews() {}, reportLocalAiWorkflowIssue() {},
+  });
+  return {
+    plugin, choice, previewShown, notices,
+    run: () => plugin.improveNoteFormatting(new TestFile()),
+    get modal() { return modal; },
+    get writes() { return writes; },
+    get current() { return current; },
+    changeNote(value: string) { current = value; },
+  };
+}
+
+test("formatting writes only after explicit confirmation and retains the CAS/unload guards", async () => {
+  for (const action of ["apply", "dismiss", "unload", "conflict"] as const) {
+    const h = formattingActionHarness();
+    const pending = h.run();
+    await h.previewShown.promise;
+    assert.equal(h.writes, 0, "showing a generated preview must not write the note");
+    assert.equal(h.plugin.captureActive, false);
+    assert.equal(h.plugin.captureCancelable, false);
+    assert.equal(h.plugin.captureController, null);
+    if (action === "unload") h.plugin.unloaded = true;
+    if (action === "conflict") h.changeNote("# Note\n\nUser changed this while reviewing.\n");
+    h.choice.resolve(action !== "dismiss");
+    await pending;
+    assert.equal(h.writes, action === "apply" ? 1 : 0);
+    if (action === "apply") {
+      assert.equal(h.current, "# Note\n\nFormatted.\n");
+      assert.deepEqual(h.notices, ["Formatting applied. Review status is unchanged."]);
+    }
+    if (action === "conflict") {
+      assert.equal(h.modal.state, "conflict");
+      assert.match(h.current, /User changed/u);
+    }
+  }
+});
+
+test("formatting no-op, generation failure and cancellation finish without awaiting an apply decision", async () => {
+  for (const outcome of ["no-op", "failure", "cancel"] as const) {
+    const h = formattingActionHarness(async (source, signal) => {
+      if (outcome === "no-op") return source;
+      if (outcome === "cancel") { h.plugin.captureController.abort(); signal.throwIfAborted(); }
+      throw new Error("private model diagnostic");
+    });
+    await h.run();
+    assert.equal(h.writes, 0);
+    assert.equal(h.plugin.captureActive, false);
+    assert.equal(h.plugin.captureController, null);
+    assert.equal(h.modal.state, outcome === "cancel" ? "finished" : outcome);
+    assert.doesNotMatch(h.modal.detail, /private model diagnostic/u);
+    assert.equal(h.plugin.processingEvents.at(-1).event, outcome === "cancel" ? "cancelled" : outcome === "failure" ? "error" : "done");
+  }
+});
+
+test("calendar conflict recheck and note races keep their recovery guidance and stop writes", async () => {
+  const { note, external } = conflictFixture();
+  for (const failure of [new Error("Calendar permission revoked"), "Calendar permission revoked", new CalendarSnapshotChangedError()]) {
+    const h = conflictResolverHarness(note, external);
+    let writes = 0;
+    if (failure instanceof CalendarSnapshotChangedError) {
+      h.plugin.writeCalendarNote = async () => { writes += 1; throw failure; };
+    } else h.plugin.readFreshExternalEvent = async () => { throw failure; };
+    await assert.rejects(h.plugin.resolveCalendarConflict(note, "external"), (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, failure instanceof CalendarSnapshotChangedError
+        ? "The note changed while the conflict was being resolved. Nothing was overwritten. Review the refreshed versions and choose again."
+        : "Calendar could not be rechecked safely. Nothing was written: Calendar permission revoked");
+      assert.equal(error.cause, failure);
+      assert.equal(Object.keys(error).includes("cause"), false);
+      return true;
+    });
+    assert.equal(writes, failure instanceof CalendarSnapshotChangedError ? 1 : 0);
+  }
+});
+
+
+test("issue diagnostics keep the safe outer message without serializing private causes", () => {
+  for (const cause of [new Error("/Users/synthetic/private-note.md token=qa_synthetic_secret"), "/Users/synthetic/private-note.md token=qa_synthetic_secret"]) {
+    const plugin = loadMethods("src/main.ts", ["recordIssue"]);
+    plugin.issueSequence = 0;
+    const safeMessage = "Calendar could not be checked safely. Nothing was written.";
+    assert.equal(plugin.recordIssue("calendar", new Error(safeMessage, { cause })), 1);
+    assert.equal(plugin.lastError, safeMessage);
+    assert.equal(plugin.lastErrorContext, "calendar");
+    const diagnosticFields = JSON.stringify(plugin);
+    assert.doesNotMatch(diagnosticFields, /private-note|qa_synthetic_secret|\/Users\/synthetic|"cause"/u);
+  }
 });

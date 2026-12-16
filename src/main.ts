@@ -2205,9 +2205,8 @@ export default class OmdHomePlugin extends Plugin {
       if (this.unloaded) return;
       void this.improveNoteFormatting(file);
     };
-    let decision: Promise<boolean> | null = null;
-    let preview = "";
-    let previewReady = false;
+    let decision: Promise<boolean>;
+    let preview: string;
     let formattingSnapshot: LocalAiSnapshot | undefined;
 
     try {
@@ -2246,7 +2245,6 @@ export default class OmdHomePlugin extends Plugin {
         });
         return;
       }
-      previewReady = true;
       modal.showPreview(formatted);
       this.processingEvents.push({
         v: 1,
@@ -2307,7 +2305,6 @@ export default class OmdHomePlugin extends Plugin {
       this.refreshHomeViews();
     }
 
-    if (!previewReady || decision === null) return;
     if (!await decision) return;
     if (this.unloaded) return;
     try {
@@ -3566,7 +3563,7 @@ export default class OmdHomePlugin extends Plugin {
       freshOutside = await this.readFreshExternalEvent(snapshot.event, event.conflictExternal);
     } catch (error) {
       this.recordIssue("calendar", error);
-      throw new Error(`Calendar could not be rechecked safely. Nothing was written: ${message(error)}`);
+      throw new Error(`Calendar could not be rechecked safely. Nothing was written: ${message(error)}`, { cause: error });
     }
     if (
       !freshOutside
@@ -3585,7 +3582,7 @@ export default class OmdHomePlugin extends Plugin {
       } catch (error) {
         if (!(error instanceof CalendarSnapshotChangedError)) throw error;
         await this.refreshCalendarEvents();
-        throw new Error("The note changed while the conflict was being resolved. Nothing was overwritten. Review the refreshed versions and choose again.");
+        throw new Error("The note changed while the conflict was being resolved. Nothing was overwritten. Review the refreshed versions and choose again.", { cause: error });
       }
     } else {
       const resolved = await this.pushLinkedEventToCalendar({
@@ -3698,7 +3695,7 @@ export default class OmdHomePlugin extends Plugin {
           pendingDirection: undefined,
         }, undefined, error);
         if (!recovery.notePath) {
-          throw new Error(`Calendar may have created the event, but OMD Home could not save a recovery note. Do not retry Save; check Calendar first. ${message(error)}`);
+          throw new Error(`Calendar may have created the event, but OMD Home could not save a recovery note. Do not retry Save; check Calendar first. ${message(error)}`, { cause: error });
         }
         await this.refreshCalendarEvents();
         return;
@@ -3970,7 +3967,7 @@ export default class OmdHomePlugin extends Plugin {
       recovered = await this.readFreshExternalEvent(snapshot.event, event, true);
     } catch (error) {
       this.recordIssue("calendar", error);
-      throw new Error(`Calendar could not be checked safely. Nothing was recreated: ${message(error)}`);
+      throw new Error(`Calendar could not be checked safely. Nothing was recreated: ${message(error)}`, { cause: error });
     }
     if (this.unloaded) {
       throw new Error("OMD Home was disabled. Nothing was recreated; reopen Calendar and try again.");
@@ -4174,7 +4171,7 @@ export default class OmdHomePlugin extends Plugin {
           }
           if (discarded) {
             if (createKey) this.calendarCreatedNotePaths?.delete(createKey);
-            throw new Error(`Calendar rejected the event before saving it. The temporary note was removed safely and your draft remains open; retry Save. ${message(error)}`);
+            throw new Error(`Calendar rejected the event before saving it. The temporary note was removed safely and your draft remains open; retry Save. ${message(error)}`, { cause: error });
           }
         } else if (staged.notePath && expectedMarkdown !== undefined) {
           const restored = await this.restoreCalendarNoteMarkdown(
@@ -4183,7 +4180,7 @@ export default class OmdHomePlugin extends Plugin {
             expectedMarkdown,
           );
           if (restored) {
-            throw new Error(`Calendar rejected the event before saving it. The note was restored exactly; retry Save after fixing Calendar setup. ${message(error)}`);
+            throw new Error(`Calendar rejected the event before saving it. The note was restored exactly; retry Save after fixing Calendar setup. ${message(error)}`, { cause: error });
           }
         }
       }
@@ -4236,13 +4233,13 @@ export default class OmdHomePlugin extends Plugin {
           }
         }
         if (!hadExternalIdentity) this.ambiguousCalendarCreateIds?.add(event.id);
-        throw new Error("Calendar was updated, but the note changed before finalization. The note was preserved; run Sync to review the conflict.");
+        throw new Error("Calendar was updated, but the note changed before finalization. The note was preserved; run Sync to review the conflict.", { cause: firstError });
       }
       if (!hadExternalIdentity && savedOutside.appleItemId) {
         this.ambiguousCalendarCreateIds?.add(event.id);
-        throw new Error(`Calendar saved the new event, while the note remains safely marked pending. Run Sync to finalize it before trying another create: ${message(firstError)}`);
+        throw new Error(`Calendar saved the new event, while the note remains safely marked pending. Run Sync to finalize it before trying another create: ${message(firstError)}`, { cause: firstError });
       }
-      throw new Error(`Calendar was updated, while the note remains safely marked pending. Run Sync to finalize it: ${message(firstError)}`);
+      throw new Error(`Calendar was updated, while the note remains safely marked pending. Run Sync to finalize it: ${message(firstError)}`, { cause: firstError });
     }
   }
 
