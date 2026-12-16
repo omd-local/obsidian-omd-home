@@ -76,6 +76,9 @@ Keep changes focused and reuse existing components and styles. For UI changes,
 record which native Obsidian interactions you checked; label anything untested
 explicitly. Passing source checks alone does not establish native UI acceptance.
 
+Read the [module and data-flow map](docs/architecture.md) before changing a
+source, Calendar, AI or process boundary.
+
 Preserve the independent installation boundary: users install OMD, Python,
 Ollama, helpers and models outside Obsidian. Plugin changes may guide users or copy
 commands for them to run; they must not install or update those dependencies.

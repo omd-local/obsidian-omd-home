@@ -4,7 +4,7 @@
 
 # OMD Home
 
-将来源保存为 Markdown，审阅 Inbox，并在 Obsidian 中安排一天。
+将网页和文件保存为 Markdown，在 Obsidian 的同一个 Inbox 中逐篇审阅。
 
 <sub>OMD HOME // 0.2.5 · 仅支持桌面端</sub>
 
@@ -12,11 +12,24 @@
 
 ## 关于
 
-将文件和网页保存到自己的仓库，审阅建议的链接和标签，并根据笔记中的依据回答问题。Capture（采集）需要单独安装 OMD 引擎；本地 AI、云端回答和 Apple 日历同步均为可选功能。下文保留界面的英文设置和按钮名称，方便对照操作。
+如果你经常保存资料，却还没来得及读完和整理，OMD Home 可以将 Capture（采集）接到待审阅的 Markdown 笔记 Inbox。逐篇阅读，再决定是否添加链接和标签、标记为已审阅。笔记保存在自己的仓库中。Capture 需要单独安装 OMD 引擎；AI 和日历均为可选功能。下文保留界面的英文名称，方便对照操作。
 
 <a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="Obsidian 中的 OMD Home：采集操作、近期日程和 Inbox 中的 Markdown 采集笔记。" width="960" /></a>
 
 <sub>经过编辑的 Home 演示预览，私人标题已替换；点击图片可查看完整尺寸。</sub>
+
+<a id="从网页到-markdown-笔记"></a>
+
+## 从 Capture 到 Inbox
+
+[安装插件并连接 OMD](#install) 后，先走完这条流程：
+
+1. **采集一个来源。** 在 Home 选择 **Capture**，打开 **Capture URL or file**。粘贴 `https://example.com/`，关闭 **Polish Markdown** 和 **Review links and tags**，再选择 **Capture**。在 **Current task** 查看进度。
+2. **找到保存的笔记。** 采集完成后，笔记会出现在 **OMD Inbox**。示例网页保存在仓库的 `Sources/Web/`。Inbox 是待审阅视图，不会把所有笔记移进 `Inbox/` 文件夹。
+3. **阅读并决定要改什么。** 在 **OMD Inbox** 选择 **Review**，打开笔记和审阅面板。打开 Review 不会运行 AI。配置本地 AI 后，可按需选择 **Generate suggestions**，检查建议，再选择 **Apply suggestions** 应用。
+4. **完成审阅或留待以后。** 选择 **Done reviewing**；如果没有应用过建议，再确认 **Mark reviewed anyway**。笔记将离开 Inbox，仍可在 **Recent notes** 找到。暂时没处理完时，选择 **Keep in Inbox**。
+
+Capture 会先写入 Markdown 笔记；可选的链接和标签建议仅在你选择 **Apply suggestions** 后应用。整条流程无需 AI 也能完成。
 
 <a id="install"></a>
 
@@ -138,11 +151,7 @@ Home、Omnibox、Calendar 和 Inbox 是进入仓库后的四个空间，分别�
 <details>
 <summary>采集来源并审阅修改</summary>
 
-### 从网页到 Markdown 笔记
-
-将文章网址粘贴到 **Capture URL or file**。OMD 会把 Markdown 笔记保存到仓库，并在 **Inbox** 中列出。配置本地 AI 后，可以审阅建议的链接和标签，再选择 **Apply** 应用。
-
-<img src="docs/assets/omd-home-capture-flow.svg" alt="将网址或文件保存为 Markdown，再审阅可选的本地 AI 建议，决定是否应用链接和标签。" />
+<img src="docs/assets/omd-home-capture-flow.svg" alt="将网址或文件采集为 Markdown，在 Inbox 找到笔记，并在应用修改前审阅可选的 AI 建议。" />
 
 ### 采集来源，决定要应用的修改
 
@@ -169,7 +178,7 @@ OMD 不会绕过付费墙、登录限制、验证码、访问控制或平台限�
 
 #### 改善笔记，保留来源
 
-- **Review links and tags** 只生成建议。只有明确点击 **Apply** 才会写入。建议的笔记主题仅是想法，新标签默认不勾选，建议摘要也可选择是否加入。应用建议后，笔记仍留在 Inbox；只有 **Done reviewing** 会将其标记为 Reviewed。
+- **Review links and tags** 只生成建议。只有明确点击 **Apply suggestions** 才会写入。建议的笔记主题仅是想法，新标签默认不勾选，建议摘要也可选择是否加入。应用建议后，笔记仍留在 Inbox；只有 **Done reviewing** 会将其标记为 Reviewed。
 - **Polish Markdown** 与 **Review links and tags** 采集开关只出现在 Capture 弹窗中。新采集会记住上次提交的选择；取消弹窗不会改变它们。Polish Markdown 默认关闭。
 
 打开笔记的 **AI tools > Improve formatting**，或运行 **OMD Home: Improve note formatting**，可预览一次本地格式整理并决定是否应用。对于内容丰富的采集笔记，处理仅限 Body 或 Transcript，来源元数据、图片和 OCR 内容仍受保护。拒绝输出时笔记不变。此功能需要后端声明支持本地写作接口。
@@ -556,9 +565,15 @@ GitHub Release 文件必须且仅包含 `main.js`、`manifest.json` 和 `styles.
 
 ## 作者
 
-OMD Home 由 [shion92](https://github.com/shion92) 和 OMD Local 贡献者维护。
+OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建并维护，OMD Local 贡献者共同参与。项目专注于把来源采集和笔记审阅接到自己的 Markdown 仓库，可选工具由你按需启用。
 
-[在 GitHub 上为项目点 Star](https://github.com/omd-local/obsidian-omd-home) · [在 LinkedIn 关注开发者](https://www.linkedin.com/in/jacquelin-r-915655123/)
+[在 LinkedIn 关注开发者](https://www.linkedin.com/in/jacquelin-r-915655123/) · [反馈问题或建议](https://github.com/omd-local/obsidian-omd-home/issues) · [参与贡献](CONTRIBUTING.md)
+
+## 支持开发
+
+如果 OMD Home 对你的工作流有帮助，欢迎分享反馈、报告问题，或[在 GitHub 上为项目点 Star](https://github.com/omd-local/obsidian-omd-home)。
+
+计划中的可选赞助将用于维护、兼容性修复和更清楚的设置指南。赞助不会解锁功能；开通后再添加支持链接。可选的云端 AI 服务仍可能另行收取使用费。
 
 ## 许可
 
