@@ -15,8 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      candidate-artifact-id: ${{ steps.candidate-upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
 
@@ -44,6 +46,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Use minimum supported Obsidian Node.js runtime
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22.21.1"
+
+      - name: Test minimum supported Obsidian Node.js runtime
+        run: npm test
+
       - name: Prepare plugin test package
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -70,6 +80,7 @@ jobs:
           )
 
       - name: Upload plugin test package
+        id: candidate-upload
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.event_name == 'pull_request' && 'omd-home-pr-candidate' || 'omd-home-main-candidate' }}
@@ -77,10 +88,31 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  verify:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      candidate-artifact-id: ${{ needs.build.outputs.candidate-artifact-id }}
+    steps:
+      - name: Require a successful build and candidate identity
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          CANDIDATE_ARTIFACT_ID: ${{ needs.build.outputs.candidate-artifact-id }}
+        run: |
+          if [ "$BUILD_RESULT" != success ]; then
+            echo "::error::Build and test checks did not succeed."
+            exit 1
+          fi
+          if ! [[ "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Build did not produce a valid candidate artifact ID."
+            exit 1
+          fi
+
       - name: Download plugin test package for verification
         uses: actions/download-artifact@v8
         with:
-          name: ${{ github.event_name == 'pull_request' && 'omd-home-pr-candidate' || 'omd-home-main-candidate' }}
+          artifact-ids: ${{ needs.build.outputs.candidate-artifact-id }}
           path: dist/downloaded-candidate
 
       - name: Verify downloaded plugin test package
@@ -102,7 +134,7 @@ jobs:
       - name: Download verified candidate from this run
         uses: actions/download-artifact@v8
         with:
-          name: omd-home-main-candidate
+          artifact-ids: ${{ needs.verify.outputs.candidate-artifact-id }}
           path: dist/pr-candidate
 
       - name: Check package integrity
