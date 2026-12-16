@@ -491,7 +491,7 @@ export class EnrichmentReviewView extends ItemView {
       if (selectable) {
         row.addEventListener("click", (event) => {
           const target = event.target as Node | null;
-          if (target?.instanceOf(HTMLInputElement) || target?.instanceOf(HTMLButtonElement)) return;
+          if (isHtmlElement(target) && (target.tagName === "INPUT" || target.tagName === "BUTTON")) return;
           if (checkbox) toggle(!checkbox.checked);
         });
       }
@@ -679,7 +679,7 @@ export class EnrichmentReviewView extends ItemView {
 
   private currentFocusKey(): string | null {
     const active = this.contentEl.ownerDocument.activeElement;
-    if (!active?.instanceOf(HTMLElement) || !this.contentEl.contains(active)) return null;
+    if (!isHtmlElement(active) || !this.contentEl.contains(active)) return null;
     return active.dataset.omdFocusKey ?? null;
   }
 
@@ -906,7 +906,10 @@ function modelInstallRecovery(text: string): { intro: string; command: string; n
 }
 
 function focusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll("[data-omd-focus-key]")).filter(
-    (element): element is HTMLElement => element.instanceOf(HTMLElement),
-  );
+  return Array.from(container.querySelectorAll("[data-omd-focus-key]")).filter(isHtmlElement);
+}
+
+function isHtmlElement(node: Node | null): node is HTMLElement {
+  // Avoid realm constructors: pre-1.16 pop-outs can contain nodes created in another window.
+  return node?.nodeType === 1 && (node as Element).namespaceURI === "http://www.w3.org/1999/xhtml";
 }
