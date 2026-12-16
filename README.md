@@ -4,26 +4,50 @@
 
 # OMD Home
 
-Capture sources as Markdown, review your Inbox, and plan your day in Obsidian.
+Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
 
-<sub>OMD HOME // 0.2.4 · Desktop only</sub>
+<sub>OMD HOME // 0.2.5 · Desktop only</sub>
 
 **[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
 
 ## About
 
-Save webpages and files in your own vault, review suggested links and tags, and
-ask questions with answers grounded in your notes. The separately installed OMD
-engine handles Capture; local AI, cloud answers and Apple Calendar sync are optional.
+For readers and researchers who save sources but still need to work through them,
+OMD Home connects Capture to an Inbox of Markdown notes in your own vault.
+Read each note, decide whether to add links and tags, then mark it reviewed.
+Capture needs the separately installed OMD engine; AI and Calendar are optional.
 
 <a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="OMD Home in Obsidian with capture actions, upcoming events, and Markdown captures in Inbox." width="960" /></a>
 
 <sub>Edited Home preview with illustrative demo content. Personal titles have been replaced; click to view the full image.</sub>
 
+<a id="from-a-web-page-to-a-markdown-note"></a>
+
+## From Capture to Inbox
+
+After [installing the plugin and connecting OMD](#install), try this workflow:
+
+1. **Capture a source.** On Home, select **Capture** to open **Capture URL or file**.
+   Paste `https://example.com/`, leave **Polish Markdown** and **Review links and tags**
+   off, then select **Capture**. Watch **Current task** for progress.
+2. **Find the saved note.** When Capture completes, the note appears in **OMD Inbox**.
+   This example is saved in your vault under `Sources/Web/`. Inbox is a review view;
+   it does not move every note into an `Inbox/` folder.
+3. **Review the content.** In **OMD Inbox**, select **Review** to open the note and
+   review panel. Opening Review does not run AI. With local AI configured, you can
+   choose **Generate suggestions**, inspect the proposals, then **Apply suggestions**.
+4. **Finish or keep it for later.** Select **Done reviewing**; if you have not applied
+   suggestions, confirm **Mark reviewed anyway**. The note leaves Inbox and remains
+   available in **Recent notes**. Select **Keep in Inbox** if it still needs attention.
+
+Capture writes the Markdown note before review. Optional link and tag proposals
+are applied only when you choose **Apply suggestions**. You can complete the whole
+workflow without AI.
+
 ## Install
 
 Start with the Community plugins search below. If OMD Home does not appear in
-your app, [install the published 0.2.4 Release manually](#from-a-github-release).
+your app, [install the published 0.2.5 Release manually](#from-a-github-release).
 The [public listing](https://community.obsidian.md/plugins/omd-home) provides
 project details. Neither route needs a GitHub account, Git or Node.js; BRAT is
 another optional installation method.
@@ -41,7 +65,7 @@ You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
 
 1. In your target vault, open **Settings > Community plugins**. In Obsidian 1.15.1, read the notice and select **Exit Restricted mode** if shown. Older versions may show **Turn on community plugins** instead.
-2. Select **Browse**, search for `OMD Home`, and open only the result for `omd-local/obsidian-omd-home`. **No matching result?** [Install the published 0.2.4 Release manually](#from-a-github-release), then continue with backend setup below. Do not install a similarly named plugin.
+2. Select **Browse**, search for `OMD Home`, and open only the result for `omd-local/obsidian-omd-home`. **No matching result?** [Install the published 0.2.5 Release manually](#from-a-github-release), then continue with backend setup below. Do not install a similarly named plugin.
 3. Select **Install**, wait for it to finish, then select **Enable**.
 4. Close Settings, press **Command–P**, and run **OMD Home: Open home**. The first-use setup guide opens once; you can return to it with **OMD Home: Open setup guide**.
 
@@ -55,7 +79,7 @@ OMD performs conversion on your computer. OMD Home does not install, update,
 or bundle OMD, Python, Ollama, or the EventKit helper.
 
 On macOS, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
-Use **OMD 0.3.0b6** with Home 0.2.4. If Homebrew is already installed
+Use **OMD 0.3.0b6** with Home 0.2.5. If Homebrew is already installed
 and its prerequisites are ready, run in Terminal:
 
 ```bash
@@ -101,7 +125,8 @@ Calendar are configured separately according to the features you use.
 
 
 **Upgrading:** back up your vault and stop captures. For a directory installation,
-use **Settings > Community plugins > Check for updates**, then **Update** beside OMD Home.
+use **Settings > Community plugins > Check for updates**, then **Update** beside OMD Home
+when offered. Confirm the installed version is **0.2.5**.
 For a manual installation, disable the plugin before replacing its three files. Preserve `data.json`, your notes and any
 separately installed helper. Upgrade the external CLI through its existing
 Homebrew or source/Python environment route; the plugin does not update it.
@@ -127,10 +152,10 @@ Home provides the Obsidian interface.
 
 ### Install a specific GitHub Release
 
-1. Download the three assets for [OMD Home **0.2.4**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.4) from its public Release:
-   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/main.js),
-   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/manifest.json), and
-   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.4/styles.css).
+1. Download the three assets for [OMD Home **0.2.5**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.5) from its public Release:
+   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.5/main.js),
+   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.5/manifest.json), and
+   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.5/styles.css).
 2. In the target vault, open **Settings > Community plugins** and read the notice. If shown in Obsidian 1.15.1, select **Exit Restricted mode**; older versions may show **Turn on community plugins**. Then
    select the **folder icon** beside Installed plugins. This opens the current vault's plugin folder.
 3. Create an ordinary folder named `omd-home` there; on Mac use **Command–Shift–N**.
@@ -152,11 +177,11 @@ plugin by **TfTHacker** that downloads and places the release files for you.
 1. In **Settings > Community plugins > Browse**, search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
 2. In **Settings > BRAT**, select **Add beta plugin** and paste
    `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
-3. Choose **0.2.4**, leave GitHub token blank for this public repository,
+3. Choose **0.2.5**, leave GitHub token blank for this public repository,
    check **Enable after installing the plugin**, and select **Add plugin**.
 4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
 
-Choosing **0.2.4** pins that plugin version. BRAT does not install the backend,
+Choosing **0.2.5** pins that plugin version. BRAT does not install the backend,
 models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
 or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click.
 
@@ -202,13 +227,7 @@ widget menu, so a desktop layout does not have to fit a different screen.
 <details>
 <summary>Capture sources and review changes</summary>
 
-### From a web page to a Markdown note
-
-Paste an article URL into **Capture URL or file**. OMD saves a Markdown note
-in your vault and lists it in **Inbox**. With local AI configured, review its
-suggested links and tags before choosing **Apply**.
-
-<img src="docs/assets/omd-home-capture-flow.svg" alt="Save a URL or file as Markdown, then review optional local AI suggestions before applying links and tags." />
+<img src="docs/assets/omd-home-capture-flow.svg" alt="Capture a URL or file as Markdown, find it in Inbox, and review optional AI suggestions before applying changes." />
 
 ### Bring sources in. Decide what changes.
 
@@ -244,7 +263,7 @@ for local cookie paths and readiness checks.
 
 #### Improve a note without losing the source
 
-- **Review links and tags** is proposal-only. Nothing is written until you explicitly press **Apply**.
+- **Review links and tags** is proposal-only. Nothing is written until you explicitly press **Apply suggestions**.
   Suggested note topics remain ideas only, new tags start unchecked, and adding the proposal summary is optional.
   Applying suggestions keeps the note in Inbox; **Done reviewing** is the only action that marks it Reviewed.
 - The **Polish Markdown** and **Review links and tags** capture toggles appear
@@ -361,7 +380,7 @@ preset fails, install the named Tesseract language pack and check
 `tesseract --list-langs` before retrying.
 
 The [audio transcription steps](docs/getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon)
-cover the separate Whisper tools and model setup. In Home 0.2.4,
+cover the separate Whisper tools and model setup. In Home 0.2.4 and later,
 Capture uses cached model files only. If the model is missing, follow the guide
 to install it independently in Terminal, then retry Capture. The older 0.2.3
 release permits Whisper’s first-use download; it does not include this safeguard.
@@ -501,7 +520,7 @@ it never writes the file for you.
 
 Apple Calendar integration needs macOS 14+ and a separately built EventKit helper.
 Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-to clone the pinned 0.2.4 source, build with Swift 6+ and Xcode Command Line
+to clone the pinned 0.2.5 source, build with Swift 6+ and Xcode Command Line
 Tools, and copy `omd-eventkit` through Finder into the actual plugin folder.
 The helper build uses `sh scripts/build-eventkit.sh`; it needs neither Node.js
 nor npm dependencies. Markdown-only events need no helper.
@@ -805,7 +824,8 @@ more than one URL, or a non-HTTP(S) scheme is rejected instead of guessing.
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
 | [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
-| [Product changes](docs/update-log.md) | User-facing changes in 0.2.4 |
+| [Contributing guide](CONTRIBUTING.md) | Report issues, set up source checks, and prepare a small pull request |
+| [Product changes](docs/update-log.md) | User-facing changes in 0.2.5 |
 | [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
 | [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
@@ -830,7 +850,7 @@ npm run build
 
 This builds current `main`, which changes over time. For a candidate artifact,
 check out its exact `build-info.json` `source_commit` before building. To reproduce
-the public Release instead, check out the `0.2.4` tag.
+the public Release instead, check out the `0.2.5` tag.
 
 If you also want to test Apple Calendar integration from source on macOS, build
 the helper before installing into the repository test vault:
@@ -880,10 +900,21 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 
 ## Author
 
-OMD Home is maintained by [shion92](https://github.com/shion92) and OMD Local
-contributors.
+OMD Home is created and maintained by **Jacquelin Ruan**
+([shion92](https://github.com/shion92)), with OMD Local contributors.
+The project focuses on bringing source capture and note review into your own
+Markdown vault, with optional tools you choose to enable.
 
-[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
+[Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/) · [Report a bug or suggest an improvement](https://github.com/omd-local/obsidian-omd-home/issues) · [Contribute](CONTRIBUTING.md)
+
+## Support development
+
+If OMD Home helps your workflow, you can support it by sharing feedback,
+reporting bugs, or [starring the repository](https://github.com/omd-local/obsidian-omd-home).
+
+Optional sponsorship is planned to support maintenance, compatibility fixes,
+and clearer setup guides. It will not unlock features; a support link will be
+added when available. Optional hosted AI services may charge their own usage fees.
 
 ## License
 

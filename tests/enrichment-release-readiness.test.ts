@@ -93,7 +93,7 @@ test("README keeps privacy, dependency, and local and hosted AI disclosures alig
   assert.match(readme, /Model installation commands are copied for you to run independently in Terminal/iu);
   assert.match(readme, /OMD Home does not require that setting for local model use, and\s*it never writes the file for you/iu);
   assert.doesNotMatch(readme, /Phase 1a local AI allows only the default local Ollama endpoints|requires Ollama Cloud to be disabled/iu);
-  assert.match(readme, /Nothing is written until you explicitly press \*\*Apply\*\*/u);
+  assert.match(readme, /Nothing is written until you explicitly press \*\*Apply suggestions\*\*/u);
 });
 
 
