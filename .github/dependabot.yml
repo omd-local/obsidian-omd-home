@@ -8,6 +8,12 @@ updates:
       time: "09:00"
       timezone: Pacific/Auckland
     open-pull-requests-limit: 5
+    ignore:
+      # Match the minimum supported Obsidian installer's Node 22 host APIs.
+      # Review host compatibility before any Node type major, including security fixes.
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
     groups:
       npm-development:
         applies-to: version-updates
