@@ -90,7 +90,7 @@ jobs:
       artifact-metadata: write
     steps:
       - name: Download verified candidate from this run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: omd-home-main-candidate
           path: dist/pr-candidate
