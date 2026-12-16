@@ -3,11 +3,12 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the 0.2.4 release, pair Home **0.2.4** with OMD CLI
+For the 0.2.5 release, pair Home **0.2.5** with OMD CLI
 **0.3.0b6** for basic Capture and optional DeepSeek. Use the same backend for both
 features through Homebrew or the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel;
-there is no separate DeepSeek installation. Public installation starts with [Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home).
-Versioned Home Release assets and BRAT remain optional alternatives. The complete beginner installation route is available in
+there is no separate DeepSeek installation. Start with [Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home)
+and check the installed version. If 0.2.5 is not offered, use its published Home
+Release assets; BRAT is another optional route. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 
 Use the exact final release build for each applicable desktop gate. PR artifacts expire
@@ -39,7 +40,7 @@ and experimental answer-verification prototypes are outside this release.
 
 ## Desktop behavior
 
-- [ ] Optional transcription: with an isolated empty model cache, both Capture and transcript repair fail with specific manual-setup guidance and make no model-download request; with a complete independently installed cache, both work without Hub access. Include a partial cache/missing tokenizer and preserve cancellation, drafts and notes. This gate applies to Home 0.2.4; the older 0.2.3 release predates it.
+- [ ] Optional transcription: with an isolated empty model cache, both Capture and transcript repair fail with specific manual-setup guidance and make no model-download request; with a complete independently installed cache, both work without Hub access. Include a partial cache/missing tokenizer and preserve cancellation, drafts and notes. This gate applies to Home 0.2.4 and later; the older 0.2.3 release predates it.
 
 - [ ] OMD Home loads with OMD, Python, Ollama, and EventKit absent; unrelated modules remain usable.
 - [ ] First-use OMD setup checks documented common CLI locations automatically; a manual executable is available only under **Advanced OMD paths**.
