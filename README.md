@@ -529,10 +529,11 @@ macOS requires **Full Access** for the helper to read Calendar events. OMD Home
 lists calendar names and sources so you can choose calendars for normal display
 and sync. This selection is enforced by OMD Home, not a per-calendar macOS permission.
 
-In **Settings > OMD Home > Calendar**, select **Refresh calendars**, grant the
-requested macOS permission, select the calendars to use, and choose a writable
-**Default calendar**. Create a test event in OMD Home with **Destination** set to
-**Vault + [your calendar]** and check both copies. A system Calendar event alone
+In **Settings > OMD Home > Calendar**, select **Check helper** (**Refresh calendars**
+if already checked). **Check helper** checks the helper protocol, then reads calendar
+names and sources and may request macOS Calendar access. Grant access when asked,
+select the calendars to use, and choose a writable **Default calendar**. Create a test
+event in OMD Home with **Destination** set to **Vault + [your calendar]** and check both copies. A system Calendar event alone
 does not automatically become a vault note.
 
 If access is denied or revoked, allow the helper in **System Settings > Privacy

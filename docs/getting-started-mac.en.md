@@ -439,7 +439,7 @@ On success, Terminal prints the helper's version and Finder opens `dist` contain
 1. Select **omd-eventkit** in `dist` and press **⌘C**.
 2. In Obsidian, open **Settings → Community plugins**, select the folder icon, then open **omd-home** in Finder.
 3. Press **⌘V** to copy the helper beside `main.js`, `manifest.json`, and `styles.css`, preserving executable permission. For a helper update, disable OMD Home before replacing only `omd-eventkit`, keep `data.json` and your notes, then enable the plugin again. Changes to the helper's macOS permission message require rebuilding it from the matching source in 11A and replacing it here; updating the three plugin files alone does not update the helper.
-4. Return to **Settings → OMD Home → Calendar**, select **Refresh calendars**, and grant access when macOS asks.
+4. Return to **Settings → OMD Home → Calendar** and select **Check helper** (**Refresh calendars** if already checked). **Check helper** checks the helper protocol, then reads calendar names and sources and may request macOS Calendar access. Grant access when asked.
 5. Select the calendars for normal display and sync, then choose a writable test calendar as **Default calendar**. A calendar marked **Read only** can be viewed but cannot be a write destination.
 6. Close Settings, press **⌘P**, and run **OMD Home: Create event**. Enter a test title, Start and End; set **Destination** to **Vault + your test calendar name**, then select **Save**.
 7. Check the event in OMD Home Calendar and the system Calendar app, and open its vault note. Creating an ordinary event only in the system Calendar does not automatically create a vault note.
@@ -485,7 +485,7 @@ Enable the plugin again, reopen Obsidian, and recheck OMD and the AI / Calendar 
 | AI setup fails | Keep Ollama running and check the model finished downloading; use Check setup under AI answers and check text/embedding models separately. |
 | Current task disappears after completion | It shows active work only; open the result in Inbox. |
 | A webpage rejects access or requires login | Try a public page needing no login, or capture a local copy you may save; use section 10 for platform-specific setup. |
-| Calendar has no results | Check the helper's folder or executable override, system permission, then Refresh calendars and select calendars. |
+| Calendar has no results | Check the helper's folder or executable override and system permission. Select **Check helper** (**Refresh calendars** if already checked), grant access if asked, then select calendars. |
 
 Report plugin and OMD versions, Mac chip, the failed step, and error text; include diagnostics if needed after removing personal paths. Do not attach your whole vault, API keys, or cookie contents.
 

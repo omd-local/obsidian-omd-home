@@ -407,7 +407,7 @@ open dist
 1. 在 `dist` 选中 **omd-eventkit**，按 **⌘C**。
 2. 回 Obsidian 的 **Settings → Community plugins**，点文件夹图标，再在 Finder 打开 **omd-home**。
 3. 按 **⌘V** 复制 helper，与 `main.js`、`manifest.json`、`styles.css` 放在同一层；保留可执行权限。更新 helper 时先停用 OMD Home，只替换 `omd-eventkit`，保留 `data.json` 和笔记，再启用插件。helper 的 macOS 权限提示改动需要按 11A 从匹配源码重新构建，再在这里替换；只更新三个插件文件不会更新 helper。
-4. 回 **Settings → OMD Home → Calendar**，点 **Refresh calendars**，系统询问时授予日历访问权限。
+4. 回 **Settings → OMD Home → Calendar**，首次点 **Check helper**（已检查后为 **Refresh calendars**）。**Check helper** 会先检查辅助程序协议，再读取日历名称和来源，并可能触发 macOS 日历授权提示。系统询问时授予访问权限。
 5. 选择用于常规展示和同步的日历，并把一个可写的测试日历设为 **Default calendar**。标为 **Read only** 的日历可以查看，但不能作为写入目标。
 6. 关闭设置，按 **⌘P** 运行 **OMD Home: Create event**。填测试标题、Start 和 End，在 **Destination** 选 **Vault + 你的测试日历名称**，点 **Save**。
 7. 在 OMD Home 的 Calendar 和系统 Calendar app 核对这个事件，并打开它的 Vault 笔记。只在系统 Calendar 新建一个普通事件，不会自动生成 Vault 笔记。
@@ -453,7 +453,7 @@ open dist
 | AI 检查失败 | 保持 Ollama 运行，确认模型已下载；在 AI answers 点 Check setup，文本和 embedding 分别检查。 |
 | 完成后 Current task 消失 | 卡片只显示执行中工作，到 Inbox 打开结果。 |
 | 网页拒绝访问或需登录 | 换无需登录的公开页，或 Capture 自己获准保存的本地副本；特定平台按第 10 节配置。 |
-| Calendar 没有结果 | 看 helper 是否放对目录或 override 是否指向文件，检查系统权限，再 Refresh calendars 并选择日历。 |
+| Calendar 没有结果 | 看 helper 是否放对目录或 override 是否指向文件，检查系统权限。点 **Check helper**（已检查后为 **Refresh calendars**），系统询问时授予访问权限，再选择日历。 |
 
 反馈提供插件和 OMD 版本、Mac 芯片、失败步骤、错误文字；需要时附诊断输出，先移除个人路径。不要附整个 Vault、API key 或 cookie 内容。
 

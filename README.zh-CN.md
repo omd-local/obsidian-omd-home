@@ -335,7 +335,7 @@ Apple 日历集成需要 macOS 14+ 和单独构建的 EventKit 辅助程序。�
 
 macOS 要求辅助程序获得日历事件的 **Full Access** 才能读取事件。OMD Home 先读取日历名称和来源供你选择，常规展示和同步使用选中的日历。这个筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。
 
-在 **Settings > OMD Home > Calendar** 中选择 **Refresh calendars**，授予请求的 macOS 权限，选择要使用的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
+在 **Settings > OMD Home > Calendar** 中首次选择 **Check helper**（已检查后为 **Refresh calendars**）。**Check helper** 会先检查辅助程序协议，再读取日历名称和来源，并可能触发 macOS 日历授权提示。系统询问时授予访问权限，选择要使用的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
 
 拒绝或撤回权限后，在 **System Settings > Privacy & Security > Calendars** 中允许辅助程序，再返回选择 **Refresh calendars**。更新已有辅助程序或排查权限问题时，按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)操作。
 
