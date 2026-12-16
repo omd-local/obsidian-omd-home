@@ -4514,3 +4514,38 @@ test("Reddit automatic recovery respects rate limits, unrelated failures and can
     }
   });
 });
+
+
+test("process wrappers retain original causes while sanitizing messages and passing cancellation through", async () => {
+  await withNodeRequire(async () => {
+    for (const operation of ["capture", "formatting", "python"] as const) {
+      for (const failure of [new Error("private /Users/example/cookies.txt diagnostic"), "private /Users/example/cookies.txt diagnostic", Object.assign(new Error("Cancelled"), { name: "AbortError" })]) {
+        const bridge = new OmdBridge(() => "omd", () => "python3", () => "/bridge.py");
+        const managed = bridge as unknown as {
+          spawnManagedProcess: (command: string, args: string[]) => Promise<{ stdout: string; stderr: string; code: number }>;
+        };
+        managed.spawnManagedProcess = async (_command, args) => {
+          if (args[0] === "inspect") return { stdout: JSON.stringify({ detected_type: "generic_url" }), stderr: "", code: 0 };
+          throw failure;
+        };
+        const run = operation === "capture"
+          ? () => bridge.capture("omd", createCaptureRequest({ source: "https://example.com/article" }), "/vault", { enabled: false, model: "", host: "" }, { douyinCookiesPath: "", xhsCookiesPath: "" }, () => {})
+          : operation === "formatting"
+            ? () => bridge.previewMarkdownFormatting("omd", "# Note\n\nraw\n", "local:model", "http://localhost:11434")
+            : () => bridge.search("/vault", "example");
+        try {
+          await assert.rejects(run(), (error: unknown) => {
+            assert.ok(error instanceof Error);
+            if (failure instanceof Error && failure.name === "AbortError") assert.equal(error, failure);
+            else {
+              assert.equal(error.cause, failure);
+              assert.doesNotMatch(error.message, /Users\/example|cookies\.txt/u);
+              assert.equal(Object.keys(error).includes("cause"), false, "causes must not become enumerable diagnostic fields");
+            }
+            return true;
+          });
+        } finally { bridge.dispose(); }
+      }
+    }
+  });
+});

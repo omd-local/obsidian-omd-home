@@ -34,24 +34,70 @@ release records. Public listing screenshots should use synthetic demonstration d
 | Category suggestions | Capture, dashboard, calendar and AI; choose the closest options actually offered by the directory. These are suggestions, not verified category labels. |
 | Owner | The responsible individual or an existing Community directory organization. The directory owner need not match the GitHub owner `omd-local`. |
 
+### Proposed directory introduction
+
+This is reviewed copy for the existing listing, not a record of a live update.
+Merging this file updates the repository only. To publish the descriptions, open
+**Plugins → Your entries → OMD Home → Edit listing**, paste the English copy below,
+then select **Save** and check **View listing**. See the
+[official listing-edit instructions](https://docs.obsidian.md/community-directory/manage-entry#update-your-listing).
+No plugin release is needed just to edit these directory fields. The current
+release's manifest description remains unchanged in this documentation PR.
+
 Short description:
 
-> Capture sources as Markdown, review your Inbox, and plan your day in a local-first workspace.
+> Capture webpages and files as Markdown, then review the saved notes in one Inbox.
 
 Long description:
 
-> OMD Home brings capture, Inbox review, a calendar and vault questions into one
-> Obsidian workspace. Capture supported webpages and local files as Markdown
-> through the separately installed OMD engine, then review the resulting notes
-> in your vault. Start with Capture; local AI, audio transcription and Apple
-> Calendar integration are optional setups.
+> Turn saved sources into notes you have actually reviewed. OMD Home connects
+> Capture, an Inbox and a review panel inside Obsidian, with Markdown files
+> stored in your own vault.
 >
-> Your Markdown remains the source of truth. Local AI uses Ollama on your
-> computer. Optional hosted answers require provider setup and approval of the
-> selected evidence for each question. Source conversion can access the network;
-> audio features can create temporary files and a local transcript-repair cache.
-> Read the installation and privacy guidance before enabling optional services.
-> Desktop only. Distributed under the source-available PolyForm Shield license.
+> Start with a supported webpage or local file. Capture saves a Markdown note
+> through the separately installed OMD engine and adds it to OMD Inbox. Select
+> Review to read the note; this does not start AI. When you are finished, choose
+> Done reviewing. The note leaves Inbox and remains available in your vault.
+>
+> Local AI can suggest links and tags when you request it. Inspect those
+> proposals before choosing Apply suggestions. Audio transcription, vault
+> questions and Apple Calendar integration are optional setups. Basic Capture
+> does not require AI. URL Capture contacts the source website; optional hosted
+> answers require provider setup and approval of the selected evidence for each
+> question. Audio can create temporary files and a local transcript-repair cache.
+>
+> Created and maintained by Jacquelin Ruan (shion92), with OMD Local contributors.
+> Optional sponsorship is planned for maintenance and compatibility fixes; it
+> will not unlock features. A support link will be added when available.
+> Optional hosted AI services may charge their own usage fees.
+>
+> Desktop only; Obsidian 1.11.4 or newer. Source-available under PolyForm Shield.
+> Follow the installation and privacy guides before enabling optional tools.
+
+<details>
+<summary>Chinese translation for reuse</summary>
+
+This translation is for Chinese introductions and does not imply the directory
+offers separate locale fields.
+
+**简短介绍：** 将网页和文件保存为 Markdown，再在同一个 Inbox 中逐篇审阅。
+
+**详细介绍：** OMD Home 将 Capture（采集）、Inbox 和审阅面板连接到 Obsidian，帮助你从保存资料走到读完和整理。Markdown 笔记保存在自己的仓库中。
+
+从支持的网页或本地文件开始。Capture 通过独立安装的 OMD 引擎保存 Markdown 笔记，并将它列入 OMD Inbox。选择 Review 阅读笔记，这一步不会启动 AI；处理完后选择 Done reviewing，笔记离开 Inbox，仍保留在仓库中。
+
+按需配置本地 AI 后，可以请求链接和标签建议，检查后再选择 Apply suggestions 应用。音频转录、仓库问答和 Apple 日历均需单独配置，基础 Capture 不需要 AI。网址采集会连接来源网站；可选云端回答需要配置服务商，并逐次批准所选依据。音频功能可能生成临时文件和本地转录修复缓存。
+
+由 Jacquelin Ruan（shion92）创建并维护，OMD Local 贡献者共同参与。计划中的可选赞助用于维护和兼容性修复，不会解锁功能；开通后再添加链接。可选云端 AI 服务仍可能另行收取使用费。
+
+仅支持 Obsidian 桌面版 1.11.4 或更新版本。采用 source-available 的 PolyForm Shield 许可。启用可选工具前，请先阅读安装与隐私指南。
+
+</details>
+
+The README contains the author introduction and support wording. Keep funding
+links absent from the listing profile, `manifest.json` and `.github/FUNDING.yml`
+until an actual support destination has been set up and confirmed. Existing
+GitHub and LinkedIn author links can be used now.
 
 Listing/support links:
 

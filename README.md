@@ -4,7 +4,7 @@
 
 # OMD Home
 
-Capture sources as Markdown, review your Inbox, and plan your day in Obsidian.
+Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
 
 <sub>OMD HOME // 0.2.5 · Desktop only</sub>
 
@@ -12,13 +12,37 @@ Capture sources as Markdown, review your Inbox, and plan your day in Obsidian.
 
 ## About
 
-Save webpages and files in your own vault, review suggested links and tags, and
-ask questions with answers grounded in your notes. The separately installed OMD
-engine handles Capture; local AI, cloud answers and Apple Calendar sync are optional.
+For readers and researchers who save sources but still need to work through them,
+OMD Home connects Capture to an Inbox of Markdown notes in your own vault.
+Read each note, decide whether to add links and tags, then mark it reviewed.
+Capture needs the separately installed OMD engine; AI and Calendar are optional.
 
 <a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="OMD Home in Obsidian with capture actions, upcoming events, and Markdown captures in Inbox." width="960" /></a>
 
 <sub>Edited Home preview with illustrative demo content. Personal titles have been replaced; click to view the full image.</sub>
+
+<a id="from-a-web-page-to-a-markdown-note"></a>
+
+## From Capture to Inbox
+
+After [installing the plugin and connecting OMD](#install), try this workflow:
+
+1. **Capture a source.** On Home, select **Capture** to open **Capture URL or file**.
+   Paste `https://example.com/`, leave **Polish Markdown** and **Review links and tags**
+   off, then select **Capture**. Watch **Current task** for progress.
+2. **Find the saved note.** When Capture completes, the note appears in **OMD Inbox**.
+   This example is saved in your vault under `Sources/Web/`. Inbox is a review view;
+   it does not move every note into an `Inbox/` folder.
+3. **Review the content.** In **OMD Inbox**, select **Review** to open the note and
+   review panel. Opening Review does not run AI. With local AI configured, you can
+   choose **Generate suggestions**, inspect the proposals, then **Apply suggestions**.
+4. **Finish or keep it for later.** Select **Done reviewing**; if you have not applied
+   suggestions, confirm **Mark reviewed anyway**. The note leaves Inbox and remains
+   available in **Recent notes**. Select **Keep in Inbox** if it still needs attention.
+
+Capture writes the Markdown note before review. Optional link and tag proposals
+are applied only when you choose **Apply suggestions**. You can complete the whole
+workflow without AI.
 
 ## Install
 
@@ -203,13 +227,7 @@ widget menu, so a desktop layout does not have to fit a different screen.
 <details>
 <summary>Capture sources and review changes</summary>
 
-### From a web page to a Markdown note
-
-Paste an article URL into **Capture URL or file**. OMD saves a Markdown note
-in your vault and lists it in **Inbox**. With local AI configured, review its
-suggested links and tags before choosing **Apply**.
-
-<img src="docs/assets/omd-home-capture-flow.svg" alt="Save a URL or file as Markdown, then review optional local AI suggestions before applying links and tags." />
+<img src="docs/assets/omd-home-capture-flow.svg" alt="Capture a URL or file as Markdown, find it in Inbox, and review optional AI suggestions before applying changes." />
 
 ### Bring sources in. Decide what changes.
 
@@ -245,7 +263,7 @@ for local cookie paths and readiness checks.
 
 #### Improve a note without losing the source
 
-- **Review links and tags** is proposal-only. Nothing is written until you explicitly press **Apply**.
+- **Review links and tags** is proposal-only. Nothing is written until you explicitly press **Apply suggestions**.
   Suggested note topics remain ideas only, new tags start unchecked, and adding the proposal summary is optional.
   Applying suggestions keeps the note in Inbox; **Done reviewing** is the only action that marks it Reviewed.
 - The **Polish Markdown** and **Review links and tags** capture toggles appear
@@ -895,10 +913,21 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 
 ## Author
 
-OMD Home is maintained by [shion92](https://github.com/shion92) and OMD Local
-contributors.
+OMD Home is created and maintained by **Jacquelin Ruan**
+([shion92](https://github.com/shion92)), with OMD Local contributors.
+The project focuses on bringing source capture and note review into your own
+Markdown vault, with optional tools you choose to enable.
 
-[Star this repository on GitHub](https://github.com/omd-local/obsidian-omd-home) · [Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/)
+[Follow the developer on LinkedIn](https://www.linkedin.com/in/jacquelin-r-915655123/) · [Report a bug or suggest an improvement](https://github.com/omd-local/obsidian-omd-home/issues) · [Contribute](CONTRIBUTING.md)
+
+## Support development
+
+If OMD Home helps your workflow, you can support it by sharing feedback,
+reporting bugs, or [starring the repository](https://github.com/omd-local/obsidian-omd-home).
+
+Optional sponsorship is planned to support maintenance, compatibility fixes,
+and clearer setup guides. It will not unlock features; a support link will be
+added when available. Optional hosted AI services may charge their own usage fees.
 
 ## License
 
