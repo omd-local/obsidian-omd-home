@@ -77,6 +77,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Download plugin test package for verification
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ github.event_name == 'pull_request' && 'omd-home-pr-candidate' || 'omd-home-main-candidate' }}
+          path: dist/downloaded-candidate
+
+      - name: Verify downloaded plugin test package
+        working-directory: dist/downloaded-candidate
+        run: sha256sum -c SHA256SUMS
+
   attest-candidate:
     name: Attest requested main candidate
     needs: verify
