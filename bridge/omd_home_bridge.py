@@ -19,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, is_dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -199,6 +200,8 @@ OLLAMA_RESPONSE_LIMIT = 1_000_000
 AI_OPERATION = "answer a vault question with cited evidence"
 AI_INPUT_TOKEN_LIMIT = 2_880
 MAX_QUERY_CHARS = 4_000
+MAX_FALLBACK_NOTE_CHARS = 1_000_000
+MAX_FALLBACK_SIDECAR_BYTES = 1_000_000
 QUESTION_INPUT_BUDGET_ERROR = (
     "The question is too long for the AI context budget. Shorten it and try again."
 )
@@ -1428,16 +1431,25 @@ def _unique_strings(values: list[Any]) -> list[str]:
     return result[:8]
 
 
+def _fallback_note_paths(vault: Path) -> Iterator[Path]:
+    for root, directories, files in os.walk(vault, followlinks=False):
+        directories[:] = [name for name in directories if not name.startswith(".") and name != "__MACOSX"]
+        for name in files:
+            if not name.startswith(".") and Path(name).match("*.md"):
+                yield Path(root, name)
+
+
 def _fallback_search(vault: Path, query: str, limit: int) -> list[SearchHit]:
     terms = _query_terms(query)
     hits_by_identity: dict[str, SearchHit] = {}
     if not vault.is_dir():
         raise ValueError("vault path does not exist")
-    for path in vault.rglob("*.md"):
-        if path.is_symlink() or any(part.startswith(".") for part in path.relative_to(vault).parts):
-            continue
+    for path in _fallback_note_paths(vault):
         try:
-            text = path.read_text(encoding="utf-8")[:1_000_000]
+            if path.is_symlink() or not path.is_file():
+                continue
+            with path.open("r", encoding="utf-8") as note:
+                text = note.read(MAX_FALLBACK_NOTE_CHARS)
         except (OSError, UnicodeError):
             continue
         body = _frontmatter_body(text)
@@ -1615,14 +1627,17 @@ def _no_evidence_preview(
 
 def _source_identity(path: Path, text: str) -> str:
     sidecar = path.with_suffix(".omd.json")
-    if not sidecar.is_symlink():
-        try:
-            value = json.loads(sidecar.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, json.JSONDecodeError):
-            value = None
-        source_id = value.get("source_id") if isinstance(value, dict) else None
-        if isinstance(source_id, str) and source_id:
-            return "source:" + source_id
+    try:
+        if not sidecar.is_symlink() and sidecar.is_file():
+            with sidecar.open("rb") as stream:
+                raw = stream.read(MAX_FALLBACK_SIDECAR_BYTES + 1)
+            if len(raw) <= MAX_FALLBACK_SIDECAR_BYTES:
+                value = json.loads(raw.decode("utf-8"))
+                source_id = value.get("source_id") if isinstance(value, dict) else None
+                if isinstance(source_id, str) and source_id:
+                    return "source:" + source_id
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        pass
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     return "content-sha256:" + hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 

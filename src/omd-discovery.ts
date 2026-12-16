@@ -1,5 +1,6 @@
 import { isEnrichmentError, OmdEnrichmentError } from "./enrichment/errors.ts";
 import { posix, win32 } from "node:path";
+import { homedir } from "node:os";
 import type { SpawnOptions, SpawnResult } from "./omd-bridge.ts";
 
 export const OMD_INSTALL_GUIDE_URL = "https://github.com/omd-local/markdown-everything#quick-start";
@@ -12,6 +13,15 @@ export interface OmdDiscoveryEnvironment {
   homeDirectory: string;
   condaPrefix?: string;
   virtualEnvironment?: string;
+}
+
+export function omdDiscoveryEnvironment(): OmdDiscoveryEnvironment {
+  return {
+    platform: process.platform,
+    homeDirectory: homedir(),
+    condaPrefix: process.env.CONDA_PREFIX,
+    virtualEnvironment: process.env.VIRTUAL_ENV,
+  };
 }
 
 export interface OmdDiscoveryResult {

@@ -380,17 +380,18 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 - **可选账号与费用：** Ollama Cloud、OpenAI API、Anthropic API 和 DeepSeek API 使用各自的服务商账号，并可能产生用量费用。Capture 会访问所提交的来源；云端回答只向所选服务商发送你明确批准的问题与证据内容。本地采集不需要 AI 账号。
 - 不安装辅助程序、不更新可执行文件，也不自动切换模型。Ollama 模型设置展示经过验证的命令；复制不会执行。Whisper Capture 和局部重转录要求事先独立安装完整的本地模型文件；缺失或不完整时显示手动设置指引。
 - OMD 设置操作只复制官方文字或打开外部指南，不执行安装器，也不修改 Python 环境。
-- **本地工具与环境：** OMD Home 根据操作系统、用户主目录、`PATH` 和 Conda/virtualenv 位置，查找独立安装的 OMD、Python 和 Ollama。这些工具及已配置的辅助程序（如 EventKit 和媒体工具）在本地以你的用户权限运行，并继承运行环境。
-- **剪贴板：** Copy 按钮将你选择复制的命令或结果写入剪贴板，替换原有内容。插件不会在后台自动读取剪贴板。
-- OMD Home 读取和写入当前仓库。本地文件采集只读取你明确提交的外部路径，不扫描相邻文件。
+- **启动与设置。** 启动时可能检查 OMD、通过本机回环地址查询 Ollama、检查所选服务商的本地凭据状态，以及刷新已配置的日历。点击 GitHub 安装指南会在浏览器打开 `github.com`。检查云端模型或加载模型列表时，可能在提问前访问所选服务商的 `api.openai.com`、`api.anthropic.com` 或 `api.deepseek.com`，这些检查不发送笔记片段。Ollama Cloud 通过本机 Ollama 服务访问 `ollama.com`。
+- **本地工具。** 插件根据操作系统、主目录、`PATH` 和 Conda/virtualenv 位置查找工具，直接启动程序，不经过 shell。程序拥有你的用户权限，请只选用可信的可执行文件和脚本。已发布的 0.2.5 会传递父进程的环境变量。当前开发版只传递列出的设置，只有凭据操作、模型检查和获批的回答才会收到对应服务商的环境变量密钥。依赖其他变量的自定义脚本可能需要调整。
+- **笔记库与文件。** Home、Inbox、日历、Omnibox 和建议功能会列出 Markdown 路径并使用元数据。检索和问答可在本地读取正文。当前开发版的备用检索会跳过隐藏目录，每篇 Markdown 最多读取 100 万个字符。采集会读取提交的文件或网址，将笔记和关联文件写入库中。插件还会检查库外工具，并可能读取 OMD 启动器的文件头。
+- **剪贴板。** 点击复制会用所选命令、摘要或答案覆盖剪贴板，答案可能包含笔记路径。OMD Home 不读取剪贴板。
+- **采集时的网络访问。** OMD 可能访问提交的网站、重定向目标和关联媒体主机。采集 Reddit 帖子时还可能请求 Reddit 的公开嵌入页和讨论内容。打开 **Review transcript** 即会读取笔记配套 `.omd.json` 记录的来源，可能在应用修改前就使用匹配站点已配置的 Cookie 重新下载音频。
 - 部分本地处理会在系统临时目录创建 Markdown 或音频副本，正常清理会删除；进程中断可能留下临时文件。此步骤不会上传这些文件。
 - **Review transcript** 还会将完整音频副本缓存到 `<vault>/<configDir>/plugins/omd-home/transcript-repair-cache/<session>/source.m4a`。`<configDir>` 是仓库配置目录，通常为 `.obsidian`；自定义配置目录会改变位置。关闭审阅会尝试删除对应会话缓存，崩溃或删除失败可能残留音频，启动时不会自动清扫旧会话。包含此目录的备份或同步工具可能复制音频。清理时先关闭转录审阅并停止音频处理，然后只删除本插件目录中残留的会话文件夹或 `transcript-repair-cache`，保留笔记、`data.json` 和插件文件夹的其他内容。
 - 可选社交采集分别保存本地 Cookie 路径。启用前请阅读 [Cookie 访问边界](#douyin-and-xiaohongshu--rednote-access)。
-- 可选 EventKit 集成使用本地 macOS 权限，仅访问 OMD Home 中选中的日历。
-- 网址转换优先在本地处理，但不是离线操作：OMD 会访问你提交的网址。
+- 可选的 EventKit 辅助程序会申请完整访问权限并列出日历供你选择。同步限于所选日历。[安全检查](docs/architecture.md#operation-boundaries)可能在其他日历查找已移动或重复的事件。
 - 先审阅再应用的笔记建议，只向检测到的本地 OMD 安装发送限定的笔记内容、已排序候选元数据及限定的仓库标签。
 - Polish Markdown 仅发送本次本地整理所需的采集笔记内容。
-- 检索、采集、内容建议和嵌入处理保留在本地。只有明确获批的云端回答请求才会向服务商发送选定证据。依赖生成的答案、链接和标签前，请先审阅。
+- 检索、内容建议和嵌入处理保留在本地。只有明确获批的云端回答请求才会向服务商发送选定证据。依赖生成的答案、链接和标签前，请先审阅。
 
 <details>
 <summary>本地 AI 端点与逐次云端授权</summary>
@@ -455,6 +456,8 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 Home 首先显示搜索和 Capture。**Needs attention** 位于下方，宽面板时在 **OMD Inbox** 左侧，窄面板时上下排列。找不到兼容安装时，**Needs attention** 提供 **Download OMD engine**，打开安装窗口：先检查已有引擎；连接成功可直接进入采集，否则在 macOS 检查当前安装路线所需的 Homebrew 和工具，按需链接官方安装器，并提供 `brew install omd-local/omd/omd` 供复制到 Terminal。安装后返回窗口底部的 **OMD connection**，选择 **Check OMD connection**；检查成功后启用 **Capture URL or file**。Settings 的 **Capture and processing** 仍提供 **Copy install steps** 与 **Check again**。安装在 Obsidian 外运行，插件只检查就绪状态和复制命令。
 
 多数用户无需打开 **Advanced OMD paths**。只有自动发现找不到正确环境、需要指定 OMD 或 Python 环境时才打开。清除 OMD override 会恢复自动发现。
+
+当前开发版要求自定义桥接脚本和 EventKit 辅助程序使用绝对路径。OMD 和 Python 可填写绝对路径或 `PATH` 中的命令名。插件会拒绝 `./bridge.py` 这类相对路径。
 
 如果 Terminal 和 OMD Home 看起来使用不同安装，请用 OMD Home 显示的可执行文件路径运行 `omd --version` 和 `omd capabilities --json`。就绪状态由能力检查决定，版本号本身不能验证所有可选工具或模型。
 

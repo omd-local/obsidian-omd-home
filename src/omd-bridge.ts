@@ -1,5 +1,5 @@
-import { mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { constants, lstat, mkdtemp, open, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import type { OmdProgressEvent, OmdSearchHit } from "./model.ts";
@@ -24,6 +24,11 @@ import type { MarkdownFormattingMode } from "./markdown-formatting.ts";
 import type { ReplacementTranscriptSegment } from "./transcript-repair.ts";
 import { isXhsShortlinkSource, socialCaptureProvider } from "./omnibox-utils.ts";
 import { redditCaptureFailureMessage, redditCaptureUrl } from "./reddit-capture.ts";
+import { isHostedApiProvider, isStoredAiProvider, type HostedApiProvider } from "./ai-provider.ts";
+import { omdProcessEnvironment } from "./process-environment.ts";
+import { resolveOmdExecutablePath } from "./omd-discovery.ts";
+import { capturedOutputVaultPath } from "./inbox.ts";
+import { inspectVaultRelativeMarkdownPath, isContainedPath, normalizeRelativeMarkdownPath } from "./enrichment/path-safety.ts";
 
 export interface SpawnResult {
   stdout: string;
@@ -42,6 +47,8 @@ export interface SpawnOptions {
   maxStderrBytes?: number;
   shell?: false;
   localWhisperModelsOnly?: boolean;
+  networkSettings?: boolean;
+  credentialProvider?: HostedApiProvider;
 }
 
 const DEFAULT_MAX_STDOUT_CHARS = 1_000_000;
@@ -402,11 +409,38 @@ const BUNDLED_BRIDGE_BOOTSTRAP = "import json,sys\ns=json.loads(sys.stdin.readli
 
 export function pythonBridgeArgs(configuredPath: string, embeddedSource: string): string[] {
   const configured = configuredPath.trim();
-  if (configured) return [configured];
+  if (configured) {
+    if (!path.isAbsolute(configured)) throw new Error("Choose an absolute path to the custom Python bridge in settings.");
+    return [configured];
+  }
   if (!embeddedSource.trim()) {
     throw new Error("The OMD Home Python bridge is unavailable. Choose a custom bridge path in settings.");
   }
   return ["-c", BUNDLED_BRIDGE_BOOTSTRAP];
+}
+
+function bridgeEnvironmentOptions(payload: Record<string, unknown>): Pick<SpawnOptions, "credentialProvider" | "networkSettings"> {
+  const { action, provider } = payload;
+  if (action === "capture_reddit_embed" || action === "prepare_transcript_repair_media") {
+    return { networkSettings: typeof payload.source === "string" && /^https?:\/\//iu.test(payload.source) };
+  }
+  if (!isStoredAiProvider(provider) || !isHostedApiProvider(provider)) return {};
+  switch (action) {
+    case "hosted_credential_state":
+    case "store_hosted_api_key":
+    case "delete_hosted_api_key":
+      return { credentialProvider: provider };
+    case "discover_provider_models":
+    case "check_provider_model":
+      return { credentialProvider: provider, networkSettings: true };
+    case "execute_ai":
+      // The bridge still verifies the grant against the question and evidence.
+      return payload.consent_granted === true && isPlainRecord(payload.consent_grant)
+        ? { credentialProvider: provider, networkSettings: true }
+        : {};
+    default:
+      return {};
+  }
 }
 
 export function pythonBridgeStdin(
@@ -530,6 +564,7 @@ export class OmdBridge {
     if (isFasterWhisperBackend()) {
       const inspection = await this.spawnManagedProcess(executable, ["inspect", request.source, "--json"], {
         signal,
+        networkSettings: /^https?:\/\//iu.test(request.source),
         timeoutMs: CAPTURE_INSPECT_TIMEOUT_MS,
         maxStdoutBytes: MAX_CAPTURE_INSPECT_BYTES,
         maxStderrBytes: 16 * 1024,
@@ -555,6 +590,7 @@ export class OmdBridge {
         {
           signal,
           localWhisperModelsOnly: true,
+          networkSettings: /^https?:\/\//iu.test(request.source),
           timeoutMs: CAPTURE_TIMEOUT_MS,
           maxStdoutChars: 32_000,
           maxStderrChars: 1_000_000,
@@ -684,6 +720,7 @@ export class OmdBridge {
     if (cookiesPath.trim()) args.push("--cookies", cookiesPath.trim());
     const result = await this.spawnManagedProcess(executable, args, {
       signal,
+      networkSettings: true,
       shell: false,
       timeoutMs: CAPTURE_INSPECT_TIMEOUT_MS,
       maxStdoutBytes: MAX_CAPTURE_INSPECT_BYTES,
@@ -910,6 +947,7 @@ export class OmdBridge {
     try {
       const python = await this.resolvePythonExecutable(options.signal, options.engineExecutable);
       result = await this.spawnManagedProcess(python.executable, python.isolated ? ["-I", "-B", ...args] : args, {
+        ...bridgeEnvironmentOptions(payload),
         stdin: pythonBridgeStdin(configuredBridgePath, embeddedBridgeSource, payload),
         timeoutMs: bridgeTimeoutMs(payload),
         signal: options.signal,
@@ -935,18 +973,16 @@ export class OmdBridge {
 
   private async resolvePythonExecutable(signal?: AbortSignal, engineExecutable?: string): Promise<{ executable: string; isolated: boolean }> {
     const configured = engineExecutable === undefined ? this.pythonExecutable().trim() : "";
+    if (/[\\/]/u.test(configured) && !path.isAbsolute(configured)) {
+      throw new Error("Choose an absolute path to the Python interpreter in settings.");
+    }
     if (configured) return { executable: configured, isolated: false };
-    const omd = engineExecutable ?? this.omdExecutable().trim();
-    const locator = process.platform === "win32" ? "where.exe" : "which";
-    const executable = /[\\/]/u.test(omd)
-      ? omd
-      : (await this.spawnManagedProcess(locator, [omd], {
-        signal,
-        timeoutMs: WHICH_TIMEOUT_MS,
-        maxStdoutChars: 16_000,
-        maxStderrChars: 16_000,
-      })).stdout.trim().split(/\r?\n/u).find(Boolean) ?? "";
-    if (!executable) throw new Error("Could not find the detected OMD executable");
+    const executable = await resolveOmdExecutablePath(
+      engineExecutable ?? this.omdExecutable(),
+      process.platform,
+      async (command, args, options = {}) => await this.spawnManagedProcess(command, args, options),
+      signal,
+    );
     if (process.platform === "win32") {
       const interpreter = await firstVerifiedWindowsPython(executable, async (candidate) => {
         try {
@@ -980,10 +1016,7 @@ export class OmdBridge {
       }
       return { executable: interpreter, isolated: true };
     }
-    const runtimeWindow = window as Window & { require?: (id: string) => typeof import("node:fs") };
-    if (!runtimeWindow.require) throw new Error("Desktop file APIs are unavailable");
-    const firstLine = runtimeWindow.require("node:fs").readFileSync(executable, "utf8").slice(0, 256);
-    const interpreter = parsePythonShebang(firstLine);
+    const interpreter = await readLauncherInterpreter(executable);
     if (!interpreter) throw new Error("Could not determine OMD's Python interpreter. Open Advanced OMD paths to choose it.");
     return { executable: interpreter, isolated: false };
   }
@@ -1044,6 +1077,21 @@ function markdownFormattingFailureMessage(stderr: string): string | null {
   return failed ? "OMD could not improve formatting. The note was not changed." : null;
 }
 
+async function readLauncherInterpreter(executable: string): Promise<string | null> {
+  const file = await open(executable, constants.O_RDONLY | constants.O_NONBLOCK);
+  try {
+    const info = await file.stat();
+    if (!info.isFile()) return null;
+    const buffer = Buffer.alloc(256);
+    const { bytesRead } = await file.read(buffer, 0, buffer.length, 0);
+    const header = buffer.toString("utf8", 0, bytesRead);
+    if (bytesRead < info.size && !header.includes("\n")) return null;
+    return parsePythonShebang(header);
+  } finally {
+    await file.close();
+  }
+}
+
 export async function resolveOmdCaptureOutput(
   reportedOutput: string | null,
   source: string,
@@ -1051,52 +1099,79 @@ export async function resolveOmdCaptureOutput(
   captureStartedAt: number,
 ): Promise<string | null> {
   if (!reportedOutput) return null;
-  if (!path.isAbsolute(reportedOutput)) return reportedOutput;
-  if (!OMD_PLANNED_OUTPUT_NAME.test(path.basename(reportedOutput)) && await isRegularFile(reportedOutput)) {
-    return reportedOutput;
-  }
+  const root = await realpath(vaultRoot).catch(() => null);
+  if (!root) return null;
+  // Both the launcher and the sidecar can report a path. Validate each
+  // against the configured vault or its canonical name before touching it.
+  const relative = capturedOutputVaultPath(reportedOutput, vaultRoot) ?? capturedOutputVaultPath(reportedOutput, root);
+  if (!relative || !normalizeRelativeMarkdownPath(relative)) return null;
+  const result = path.isAbsolute(reportedOutput) ? path.join(vaultRoot, relative) : relative;
+  if (!OMD_PLANNED_OUTPUT_NAME.test(path.basename(relative))
+    && (await inspectVaultRelativeMarkdownPath(root, relative)).ok) return result;
 
   for (const delayMs of CAPTURE_MANIFEST_RETRY_DELAYS_MS) {
     if (delayMs > 0) await pause(delayMs);
-    const resolved = await matchingCaptureManifestOutput(reportedOutput, source, vaultRoot, captureStartedAt);
+    const resolved = await matchingCaptureManifestOutput(relative, source, vaultRoot, root, captureStartedAt);
     if (resolved) return resolved;
   }
-  return await isRegularFile(reportedOutput) ? reportedOutput : null;
+  return (await inspectVaultRelativeMarkdownPath(root, relative)).ok ? result : null;
 }
 
 async function matchingCaptureManifestOutput(
-  reportedOutput: string,
+  relative: string,
   source: string,
   vaultRoot: string,
+  realVaultRoot: string,
   captureStartedAt: number,
 ): Promise<string | null> {
   try {
-    const realVaultRoot = await realpath(vaultRoot);
-    const realReportedDirectory = await realpath(path.dirname(reportedOutput));
-    if (!isContainedPath(realVaultRoot, realReportedDirectory)) return null;
+    // The planned file may already have been renamed. Check the parent
+    // components separately so even an absent note cannot redirect the scan.
+    let directory = realVaultRoot;
+    for (const component of relative.split("/").slice(0, -1)) {
+      directory = path.join(directory, component);
+      if (!(await lstat(directory)).isDirectory()) return null;
+    }
 
-    const entries = (await readdir(realReportedDirectory, { withFileTypes: true }))
+    const entries = (await readdir(directory, { withFileTypes: true }))
       .filter((entry) => entry.isFile() && !entry.name.startsWith(".") && entry.name.endsWith(".omd.json"))
       .slice(0, MAX_CAPTURE_MANIFESTS);
     let best: { output: string; updatedAt: number } | null = null;
     for (const entry of entries) {
-      const manifestPath = path.join(realReportedDirectory, entry.name);
-      const manifestStats = await stat(manifestPath);
-      if (manifestStats.size <= 0 || manifestStats.size > MAX_CAPTURE_MANIFEST_BYTES) continue;
-      const manifest = parseCaptureManifest(await readFile(manifestPath, "utf8"));
+      const manifestPath = path.join(directory, entry.name);
+      const data = await readCaptureManifest(manifestPath).catch(() => null);
+      if (!data) continue;
+      const { manifest, mtimeMs } = data;
       if (!manifest || !captureManifestMatchesSource(manifest, source)) continue;
-      const updatedAt = captureManifestTimestamp(manifest, manifestStats.mtimeMs);
+      const updatedAt = captureManifestTimestamp(manifest, mtimeMs);
       if (updatedAt < captureStartedAt - CAPTURE_MANIFEST_CLOCK_SKEW_MS) continue;
 
       const output = typeof manifest.output === "string" ? manifest.output : "";
-      if (!path.isAbsolute(output) || path.extname(output).toLowerCase() !== ".md") continue;
-      const realOutput = await realpath(output);
-      if (path.dirname(realOutput) !== realReportedDirectory || !await isRegularFile(realOutput)) continue;
-      if (!best || updatedAt > best.updatedAt) best = { output: realOutput, updatedAt };
+      if (!path.isAbsolute(output)) continue;
+      const candidate = capturedOutputVaultPath(output, vaultRoot) ?? capturedOutputVaultPath(output, realVaultRoot);
+      if (!candidate || path.relative(path.dirname(relative), path.dirname(candidate))) continue;
+      const checked = await inspectVaultRelativeMarkdownPath(realVaultRoot, candidate);
+      if (!checked.ok || !checked.absolutePath || path.relative(directory, path.dirname(checked.absolutePath))) continue;
+      if (!best || updatedAt > best.updatedAt) best = { output: path.join(vaultRoot, candidate), updatedAt };
     }
     return best?.output ?? null;
   } catch {
     return null;
+  }
+}
+
+async function readCaptureManifest(filename: string) {
+  const file = await open(filename, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = await file.stat();
+    const { size, mtimeMs } = info;
+    if (!info.isFile() || size <= 0 || size > MAX_CAPTURE_MANIFEST_BYTES) return null;
+    const buffer = Buffer.alloc(size);
+    const { bytesRead } = await file.read(buffer, 0, size, 0);
+    if (bytesRead !== size) return null;
+    return { manifest: parseCaptureManifest(buffer.toString("utf8")), mtimeMs };
+  } finally {
+    await file.close();
   }
 }
 
@@ -1139,19 +1214,6 @@ function captureManifestTimestamp(manifest: Record<string, unknown>, fallback: n
   return fallback;
 }
 
-async function isRegularFile(candidate: string): Promise<boolean> {
-  try {
-    return (await stat(candidate)).isFile();
-  } catch {
-    return false;
-  }
-}
-
-function isContainedPath(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return !relative || (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
-}
-
 export function bridgeTimeoutMs(payload: Record<string, unknown>): number {
   const action = typeof payload.action === "string" ? payload.action : "";
   if (action === "capture_reddit_embed") return CAPTURE_TIMEOUT_MS;
@@ -1175,21 +1237,14 @@ export async function spawnProcess(
   if (!runtimeWindow.require) throw new Error("Desktop process APIs are unavailable");
   const { spawn } = runtimeWindow.require("node:child_process");
   const delimiter = process.platform === "win32" ? ";" : ":";
-  const configuredPath = prependExecutableDirectoryToPath(command, process.env.PATH ?? "", delimiter);
-  const env = {
-    ...process.env,
-    ...(options.localWhisperModelsOnly ? {
-      HF_HUB_OFFLINE: "1",
-      HF_HUB_DISABLE_TELEMETRY: "1",
-      TRANSFORMERS_OFFLINE: "1",
-    } : {}),
-    PATH: appendCommonExecutableDirectoriesToPath(
-      configuredPath,
-      process.env.HOME ?? "",
-      delimiter,
-      process.platform,
-    ),
-  };
+  const env = omdProcessEnvironment(options.networkSettings === true, options.credentialProvider);
+  const configuredPath = prependExecutableDirectoryToPath(command, env.PATH ?? "", delimiter);
+  env.PATH = appendCommonExecutableDirectoriesToPath(configuredPath, homedir(), delimiter, process.platform);
+  if (options.localWhisperModelsOnly) {
+    env.HF_HUB_OFFLINE = "1";
+    env.HF_HUB_DISABLE_TELEMETRY = "1";
+    env.TRANSFORMERS_OFFLINE = "1";
+  }
   return await new Promise((resolve, reject) => {
     const {
       onStderrLine,

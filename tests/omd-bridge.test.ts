@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -36,6 +36,7 @@ import {
   windowsPythonCandidatesForOmd,
 } from "../src/omd-bridge.ts";
 import { createCaptureRequest } from "../src/capture-request.ts";
+import { capturedOutputVaultPath } from "../src/inbox.ts";
 import type { OmdProgressEvent } from "../src/model.ts";
 
 const bridgeScript = new URL("../bridge/omd_home_bridge.py", import.meta.url);
@@ -51,6 +52,8 @@ function spawnPython(
 
 test("Python bridge prefers an override and otherwise runs the bundled bootstrap", () => {
   assert.deepEqual(pythonBridgeArgs(" /custom/bridge.py ", "embedded"), ["/custom/bridge.py"]);
+  assert.throws(() => pythonBridgeArgs("-m", "embedded"), /absolute path/iu);
+  assert.throws(() => pythonBridgeArgs("./bridge.py", "embedded"), /absolute path/iu);
   const bundled = pythonBridgeArgs("", "print('embedded')");
   assert.equal(bundled[0], "-c");
   assert.match(bundled[1] ?? "", /json\.loads\(sys\.stdin\.readline\(\)\)/u);
@@ -884,6 +887,67 @@ test("Markdown formatting permits an informational size warning and a true uncha
   });
 });
 
+test("capture output rejects outside, hidden and non-Markdown paths before accepting a result", async () => {
+  const root = await mkdtemp(join(tmpdir(), "omd-output-boundary-"));
+  try {
+    const vault = join(root, "Vault");
+    await mkdir(join(vault, ".private"), { recursive: true });
+    const valid = join(vault, "Note.md");
+    await writeFile(valid, "saved");
+    assert.equal(await resolveOmdCaptureOutput(valid, "source", vault, 0), valid);
+    assert.equal(await resolveOmdCaptureOutput("Note.md", "source", vault, 0), "Note.md");
+    for (const file of [join(root, "Outside.md"), join(vault, ".private", "hidden.md"), join(vault, "Data.txt")]) {
+      await writeFile(file, "ignored");
+      assert.equal(await resolveOmdCaptureOutput(file, "source", vault, 0), null);
+    }
+    for (const relative of ["../Outside.md", ".private/hidden.md", "Data.txt"]) {
+      assert.equal(await resolveOmdCaptureOutput(relative, "source", vault, 0), null);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("capture output cannot follow linked notes or linked directories", { skip: process.platform === "win32" }, async () => {
+  const root = await mkdtemp(join(tmpdir(), "omd-output-link-"));
+  try {
+    const vault = join(root, "Vault");
+    await mkdir(vault);
+    await writeFile(join(root, "Outside.md"), "private");
+    await symlink(join(root, "Outside.md"), join(vault, "Linked.md"));
+    await symlink(root, join(vault, "Linked"));
+    for (const file of ["Linked.md", "Linked/Outside.md"]) {
+      assert.equal(await resolveOmdCaptureOutput(join(vault, file), "source", vault, 0), null);
+      assert.equal(await resolveOmdCaptureOutput(file, "source", vault, 0), null);
+    }
+    const hidden = join(vault, ".hidden.md");
+    await writeFile(hidden, "ignored");
+    await writeFile(join(vault, "Result.omd.json"), JSON.stringify({ source: "source", output: hidden }));
+    assert.equal(await resolveOmdCaptureOutput(join(vault, "planned.md"), "source", vault, 0), null);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("capture output stays usable by Inbox when the vault root is a symlink", { skip: process.platform === "win32" }, async () => {
+  const root = await mkdtemp(join(tmpdir(), "omd-output-alias-"));
+  try {
+    const vault = join(root, "Alias");
+    await mkdir(join(root, "Vault"));
+    await symlink(join(root, "Vault"), vault);
+    const canonical = await realpath(vault);
+    const output = join(canonical, "Final.md");
+    await writeFile(output, "saved");
+    await writeFile(join(vault, "Final.omd.json"), JSON.stringify({ source: "source", output }));
+    for (const reported of [output, join(vault, "planned.md")]) {
+      const result = await resolveOmdCaptureOutput(reported, "source", vault, 0);
+      assert.equal(capturedOutputVaultPath(result, vault), "Final.md");
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("capture output reconciliation follows the current OMD sidecar when done reports a stale planned filename", async () => {
   const root = await mkdtemp(join(tmpdir(), "omd-home-capture-output-"));
   const outputDirectory = join(root, "Sources", "Documents");
@@ -903,7 +967,7 @@ test("capture output reconciliation follows the current OMD sidecar when done re
     }));
     assert.equal(
       await resolveOmdCaptureOutput(reportedOutput, source, root, captureStartedAt),
-      await realpath(actualOutput),
+      actualOutput,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -932,7 +996,7 @@ test("capture output reconciliation matches sanitized Xiaohongshu and Rednote so
 
       assert.equal(
         await resolveOmdCaptureOutput(reportedOutput, submittedSource, vault, captureStartedAt),
-        await realpath(actualOutput),
+        actualOutput,
         host,
       );
     }
@@ -1015,7 +1079,7 @@ test("capture output reconciliation waits briefly for OMD to finish its title-ba
     }, 20);
     assert.equal(
       await resolveOmdCaptureOutput(reportedOutput, source, root, captureStartedAt),
-      await realpath(actualOutput),
+      actualOutput,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -1032,6 +1096,33 @@ test("capture output reconciliation rejects a vanished planned output instead of
       await resolveOmdCaptureOutput(reportedOutput, join(root, "fixtures", "source.html"), root, Date.now()),
       null,
     );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("launcher discovery rejects relative executable paths and keeps Python command names", async () => {
+  const resolve = (omd: string, python: string) => (new OmdBridge(() => omd, () => python, () => "") as unknown as {
+    resolvePythonExecutable(): Promise<{ executable: string }>;
+  }).resolvePythonExecutable();
+  assert.equal((await resolve("omd", "python3")).executable, "python3");
+  await assert.rejects(resolve("omd", "./python3"), /absolute/iu);
+  await assert.rejects(resolve("./omd", ""), /absolute/iu);
+});
+
+test("launcher discovery requires a complete first line within the read limit", { skip: process.platform === "win32" }, async () => {
+  const root = await mkdtemp(join(tmpdir(), "omd-launcher-header-"));
+  try {
+    const launcher = join(root, "omd");
+    const bridge = new OmdBridge(() => launcher, () => "", () => "") as unknown as {
+      resolvePythonExecutable(): Promise<{ executable: string }>;
+    };
+    await withNodeRequire(async () => {
+      await writeFile(launcher, "#!/local/bin/python3\n" + "x".repeat(100_000));
+      assert.equal((await bridge.resolvePythonExecutable()).executable, "/local/bin/python3");
+      await writeFile(launcher, "#!/bin/python".padEnd(256, " ") + "unexpected\n");
+      await assert.rejects(bridge.resolvePythonExecutable(), /Could not determine/u);
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -1473,6 +1564,55 @@ test("parses JSON bridge responses from stdout", () => {
     ok: false,
     error: { message: "boom" },
   });
+});
+
+test("fallback bridge search limits note reads and ignores oversized metadata", async () => {
+  const vault = await mkdtemp(join(tmpdir(), "omd-bounded-search-"));
+  try {
+    const note = join(vault, "First.md");
+    await writeFile(note, Buffer.concat([Buffer.from("sapphire\n" + "text\n".repeat(210_000)), Buffer.from([0xff])]));
+    await writeFile(join(vault, "Second.md"), "sapphire topic");
+    const oversized = JSON.stringify({ source_id: "same", extra: "x".repeat(1_000_000) });
+    for (const name of ["First", "Second"]) await writeFile(join(vault, name + ".omd.json"), oversized);
+    const result = spawnPython(["-c", [
+      "import sys, json, pathlib",
+      "import bridge.omd_home_bridge as bridge",
+      "notes = bridge._fallback_search(pathlib.Path(sys.argv[1]), 'sapphire', 5)",
+      "print(json.dumps(sorted(hit.path for hit in notes)))",
+    ].join("\n"), vault], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), ["First.md", "Second.md"]);
+  } finally {
+    await rm(vault, { recursive: true, force: true });
+  }
+});
+
+test("fallback bridge search limits traversal to visible note directories", async () => {
+  const vault = await mkdtemp(join(tmpdir(), "omd-visible-search-"));
+  try {
+    for (const folder of ["Notes", ".obsidian", "Notes/.private", "__MACOSX"]) {
+      await mkdir(join(vault, folder), { recursive: true });
+      await writeFile(join(vault, folder, "Test.md"), "sapphire " + folder);
+    }
+    if (process.platform !== "win32") await symlink(join(vault, ".obsidian"), join(vault, "Alias"));
+    const result = spawnPython(["-c", [
+      "import sys, json, pathlib",
+      "import bridge.omd_home_bridge as bridge",
+      "vault = pathlib.Path(sys.argv[1])",
+      "scanned = set()",
+      "def audit(event, args):",
+      "    if event == 'os.scandir' and isinstance(args[0], (str, pathlib.Path)):",
+      "        directory = pathlib.Path(args[0])",
+      "        if directory.is_relative_to(vault): scanned.add(directory.relative_to(vault).as_posix())",
+      "sys.addaudithook(audit)",
+      "hits = bridge._fallback_search(vault, 'sapphire', 10)",
+      "print(json.dumps([sorted(scanned), [hit.path for hit in hits]]))",
+    ].join("\n"), vault], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), [[".", "Notes"], ["Notes/Test.md"]]);
+  } finally {
+    await rm(vault, { recursive: true, force: true });
+  }
 });
 
 test("fallback bridge search keeps common short acronyms", async () => {
@@ -4237,6 +4377,78 @@ test("social runtime errors use exact provider-aware Home copy without leaking b
       "OMD capture failed. Check the OMD setup and try again.",
       kind,
     );
+  }
+});
+
+test("local tools and Python actions receive only the environment needed for that operation", async () => {
+  const root = await mkdtemp(join(tmpdir(), "omd-child-env-"));
+  const keys = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "OMD_UNRELATED_SECRET", "UNRELATED_TOKEN",
+    "HF_HOME", "OMD_WHISPER_BACKEND", "HTTPS_PROXY", "SSL_CERT_FILE"];
+  const previous = new Map(keys.map((key) => [key, process.env[key]]));
+  const script = `process.stdin.resume(); process.stdout.write(JSON.stringify({
+    ok: true, visible: ${JSON.stringify(keys)}.filter(k => process.env[k] === "synthetic-" + k)
+  }))`;
+  try {
+    for (const key of keys) process.env[key] = "synthetic-" + key;
+    const fixture = join(root, "test-bridge.cjs");
+    await writeFile(fixture, script);
+    await withNodeRequire(async () => {
+      const expected = ["HF_HOME", "OMD_WHISPER_BACKEND"];
+      const local = await spawnProcess(process.execPath, ["-e", script]);
+      assert.deepEqual(JSON.parse(local.stdout).visible, expected);
+      const bridge = new OmdBridge(() => "omd", () => process.execPath, () => fixture) as unknown as {
+        callPythonBridge(payload: Record<string, unknown>): Promise<{ visible: string[] }>;
+      };
+      const check = async (payload: Record<string, unknown>, key?: string, network = false) => {
+        const response = await bridge.callPythonBridge(payload);
+        const allowed = key ? [key, ...expected] : [...expected];
+        if (network) allowed.push("HTTPS_PROXY", "SSL_CERT_FILE");
+        assert.deepEqual(response.visible, allowed, JSON.stringify(payload));
+      };
+      await check({ action: "search" });
+      await check({ action: "prepare_transcript_repair_media", source: "/local/audio.mp3" });
+      await check({ action: "prepare_transcript_repair_media", source: "https://example.org/audio" }, undefined, true);
+      await check({ action: "capture_reddit_embed", source: "https://www.reddit.com/" }, undefined, true);
+      await check({ action: "preview_ai", provider: "openai" });
+      await check({ action: "execute_ai", provider: "openai", consent_granted: false });
+      await check({ action: "execute_ai", provider: "openai", consent_granted: true, consent_grant: null });
+      await check({ action: "execute_ai", provider: "ollama", consent_granted: true, consent_grant: {} });
+      await check({ action: "unsupported", provider: "deepseek" });
+      for (const action of ["hosted_credential_state", "store_hosted_api_key", "delete_hosted_api_key"]) {
+        await check({ action, provider: "openai" }, "OPENAI_API_KEY");
+      }
+      await check({ action: "discover_provider_models", provider: "anthropic" }, "ANTHROPIC_API_KEY", true);
+      await check({ action: "check_provider_model", provider: "deepseek" }, "DEEPSEEK_API_KEY", true);
+      await check({ action: "execute_ai", provider: "openai", consent_granted: true, consent_grant: { id: "fixture" } }, "OPENAI_API_KEY", true);
+      for (const key of keys) assert.equal(process.env[key], "synthetic-" + key);
+    });
+  } finally {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("OMD JSON pipes preserve non-ASCII text even with a legacy parent encoding", async () => {
+  const previous = { LC_ALL: process.env.LC_ALL, PYTHONIOENCODING: process.env.PYTHONIOENCODING };
+  try {
+    process.env.LC_ALL = "en_US.ISO8859-1";
+    process.env.PYTHONIOENCODING = "utf-8";
+    await withNodeRequire(async () => {
+      const value = "测试Ü";
+      const result = await spawnProcess("python3", ["-c", "import sys,json; print(json.dumps(json.load(sys.stdin)))"], {
+        stdin: JSON.stringify(value),
+      });
+      assert.equal(result.code, 0, result.stderr);
+      assert.equal(JSON.parse(result.stdout), value);
+    });
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });
 
