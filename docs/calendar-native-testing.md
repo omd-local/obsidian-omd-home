@@ -26,7 +26,10 @@ passing native matrix row.
 1. Use a dedicated macOS test account or disposable Mac with **no personal,
    work, Google or Outlook accounts**. A separate vault alone does not isolate
    the system Calendar database or its authorization. Do not reset TCC or change
-   the primary user's Calendar permissions for this test.
+   the primary user's Calendar permissions for this test. Separate macOS users
+   do **not** isolate the machine-wide time zone. Change zones only on a dedicated
+   test Mac in an explicitly managed session; record the original zone and
+   restore it afterward. Otherwise leave that zone's cases **NOT RUN**.
 2. Install the candidate into a new vault, following
    [candidate identity and checksum checks](first-install-beta.md#optional-test-a-ci-candidate).
    Save its `build-info.json`, checksums, source/tested commit, plugin/Obsidian/macOS
@@ -52,11 +55,21 @@ passing native matrix row.
    Check the destination before confirming each import. Import each file once;
    an imported duplicate invalidates the duplicate-count checks.
 6. In Obsidian open **Settings → OMD Home → Calendar**. Check the installed
-   helper (or **Advanced Calendar helper → Helper override**), then select
-   **Refresh calendars**. Read the permission explanation and grant access only
-   in this test account. Enable **OMD QA A**, leave **OMD QA B** disabled, and
-   set **Default calendar** to **OMD QA A**.
-7. Run **OMD Home: Open calendar** from **⌘P**. Use **Sync**, or the command
+   helper (or **Advanced Calendar helper → Helper override**) and read the
+   permission explanation. **Before granting access for the first time**, select
+   **Check helper** (**Refresh calendars** if the helper is already checked).
+   This checks the protocol, then attempts to read calendars and may show the
+   system authorization prompt. Decline that prompt (CAL-N06 initial denial).
+   Record actionable guidance, no success message or Calendar write, and that
+   vault-only Create event still works. If this account is already approved,
+   mark initial denial **NOT RUN** and use a fresh unapproved test account; do
+   not reset existing permissions.
+7. Only after recording initial denial, open the test account's **System Settings
+   → Privacy & Security → Calendars** and allow the entry actually shown for the
+   tested app/helper. Record its displayed identity. Return to **Refresh calendars**,
+   enable **OMD QA A**, leave **OMD QA B** disabled, and set **Default calendar**
+   to **OMD QA A**.
+8. Run **OMD Home: Open calendar** from **⌘P**. Use **Sync**, or the command
    **OMD Home: Sync linked calendar events**. Use the date navigation arrows to
    reach a fixture's month; use the week/day view to inspect times. Normal event
    queries cover three months before today through one year ahead, extended for
@@ -108,10 +121,13 @@ is **NOT RUN**, not PASS. Keep native and automated evidence separate.
 
 ## CAL-N02: timed events across DST
 
-Do not change the primary Mac's time zone. These fixtures have fixed UTC instants;
-inspect their offsets in the test note/helper output. For a local wall-clock UI
-check, use a disposable environment configured for **America/Los_Angeles** and
-record that configuration. On another zone, compare the equivalent local times.
+Do not change the primary Mac's time zone; a separate macOS user does not isolate
+that machine-wide setting. These fixtures have fixed UTC instants; inspect their
+offsets in the test note/helper output. For a local wall-clock UI check, use a
+dedicated test Mac explicitly managed for **America/Los_Angeles**, recording its
+original zone and restoring it afterward. Without that environment, mark the
+zone-specific native case **NOT RUN**. Comparing equivalent local instants in
+another zone does not replace that zone's persisted acceptance.
 
 | Fixture title | Start | End | Elapsed |
 | --- | --- | --- | --- |
@@ -137,8 +153,10 @@ record that configuration. On another zone, compare the equivalent local times.
 | OMD QA NZ fall all-day | `2027-04-04` | `2027-04-05` | Pacific/Auckland (25h) |
 | OMD QA NZ spring all-day | `2027-09-26` | `2027-09-27` | Pacific/Auckland (23h) |
 
-1. In each relevant zone's isolated environment, open the fixture. Confirm **All
-   day** is on, it occupies exactly the intended day, and **End** is the next date.
+1. On the dedicated test Mac configured for each relevant zone, open the fixture.
+   Record/restore the machine's original zone; without that managed environment,
+   leave the zone's case **NOT RUN**. Confirm **All day** is on, it occupies exactly
+   the intended day, and **End** is the next date.
 2. Change only its title and **Save**. Sync/restart; verify Apple Calendar still
    shows one day and any linked Markdown uses the exact date-only strings above,
    with `all-day: true`. Never expect a fixed 24-hour duration for these days.
@@ -221,9 +239,10 @@ overlay repeated series imports. Record both subchecks independently. Do not run
 
 ## CAL-N06: permission denial, revocation and restoration
 
-1. In an unapproved disposable macOS account, select **Refresh calendars** and
-   decline the system prompt. Expect actionable Calendar guidance, no success
-   message and no Calendar write. Vault-only Create event must still work.
+1. Preserve the initial denial result from preparation step 6, which must run
+   **before** the first grant. If it was skipped and the account is already
+   approved, mark this subcheck **NOT RUN** and use a fresh unapproved test
+   account; do not reset permissions to manufacture a first-run state.
 2. In that same test account's **System Settings → Privacy & Security → Calendars**,
    allow the entry macOS actually shows for the tested app/helper. Record its
    displayed identity; do not assume it is always named OMD Home. Return to
@@ -334,7 +353,8 @@ personal calendars or blindly repeat a Save whose result is unknown.
 
 Stop the loopback server with **Ctrl+C**. Delete only the disposable subscription,
 QA calendars and test vault in the isolated account after preserving private
-results. Restore any helper override and test-account permission/time-zone
-changes. Never delete or edit Calendar's SQLite files and never reset the main
-account's TCC permissions. Record the native matrix, exact build/helper identities,
+results. Restore any helper override and test-account permission changes. Restore
+the original machine time zone only if changed during the managed dedicated-Mac
+session; a separate test user did not isolate that setting. Never delete or edit
+Calendar's SQLite files and never reset the main account's TCC permissions. Record the native matrix, exact build/helper identities,
 tested account type/zone and any remaining **NOT RUN** rows with the release review.
