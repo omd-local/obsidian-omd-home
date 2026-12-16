@@ -30,7 +30,7 @@
     "jiti": "^2.6.1",
     "obsidian": "1.16.0",
     "tsx": "^4.23.16",
-    "typescript": "^5.8.0",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.75.0"
   },
   "overrides": {
