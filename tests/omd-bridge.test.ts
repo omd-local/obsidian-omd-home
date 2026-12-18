@@ -908,6 +908,25 @@ test("capture output rejects outside, hidden and non-Markdown paths before accep
   }
 });
 
+test("capture output never redirects a misspelled path to an existing note", async () => {
+  const vault = await mkdtemp(join(tmpdir(), "omd-output-identity-"));
+  try {
+    const note = join(vault, "Note.md");
+    await writeFile(note, "existing note");
+    await mkdir(join(vault, "Docs"));
+    await writeFile(join(vault, "Docs", "Title.md"), "another note");
+    const invalid = [" Note.md", join(vault, " Note.md"), note + " ", note + "\t"];
+    if (process.platform !== "win32") invalid.push("Docs\\Title.md", join(vault, "Docs\\Title.md"));
+    for (const reported of invalid) {
+      assert.equal(await resolveOmdCaptureOutput(reported, "source", vault, 0), null, reported);
+    }
+    await writeFile(join(vault, "Note.omd.json"), JSON.stringify({ source: "source", output: note + " " }));
+    assert.equal(await resolveOmdCaptureOutput(join(vault, "planned.md"), "source", vault, 0), null);
+  } finally {
+    await rm(vault, { recursive: true, force: true });
+  }
+});
+
 test("capture output cannot follow linked notes or linked directories", { skip: process.platform === "win32" }, async () => {
   const root = await mkdtemp(join(tmpdir(), "omd-output-link-"));
   try {
@@ -1566,7 +1585,7 @@ test("parses JSON bridge responses from stdout", () => {
   });
 });
 
-test("fallback bridge search limits note reads and ignores oversized metadata", async () => {
+test("fallback bridge search limits note reads and ignores oversized or unreadable metadata", async () => {
   const vault = await mkdtemp(join(tmpdir(), "omd-bounded-search-"));
   try {
     const note = join(vault, "First.md");
@@ -1574,6 +1593,10 @@ test("fallback bridge search limits note reads and ignores oversized metadata", 
     await writeFile(join(vault, "Second.md"), "sapphire topic");
     const oversized = JSON.stringify({ source_id: "same", extra: "x".repeat(1_000_000) });
     for (const name of ["First", "Second"]) await writeFile(join(vault, name + ".omd.json"), oversized);
+    await writeFile(join(vault, "Number.md"), "sapphire blue");
+    await writeFile(join(vault, "Number.omd.json"), '{"count":' + "9".repeat(5_000) + "}");
+    await writeFile(join(vault, "Nested.md"), "sapphire ring");
+    await writeFile(join(vault, "Nested.omd.json"), "[".repeat(5_000) + "]".repeat(5_000));
     const result = spawnPython(["-c", [
       "import sys, json, pathlib",
       "import bridge.omd_home_bridge as bridge",
@@ -1581,7 +1604,7 @@ test("fallback bridge search limits note reads and ignores oversized metadata", 
       "print(json.dumps(sorted(hit.path for hit in notes)))",
     ].join("\n"), vault], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), ["First.md", "Second.md"]);
+    assert.deepEqual(JSON.parse(result.stdout), ["First.md", "Nested.md", "Number.md", "Second.md"]);
   } finally {
     await rm(vault, { recursive: true, force: true });
   }
@@ -1594,7 +1617,7 @@ test("fallback bridge search limits traversal to visible note directories", asyn
       await mkdir(join(vault, folder), { recursive: true });
       await writeFile(join(vault, folder, "Test.md"), "sapphire " + folder);
     }
-    if (process.platform !== "win32") await symlink(join(vault, ".obsidian"), join(vault, "Alias"));
+    await symlink(join(vault, ".obsidian"), join(vault, "Alias"), process.platform === "win32" ? "junction" : "dir");
     const result = spawnPython(["-c", [
       "import sys, json, pathlib",
       "import bridge.omd_home_bridge as bridge",

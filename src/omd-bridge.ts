@@ -1092,6 +1092,14 @@ async function readLauncherInterpreter(executable: string): Promise<string | nul
   }
 }
 
+function captureMarkdownPath(output: string, vaultRoot: string, realVaultRoot: string): string | null {
+  // Inbox writes to this file. Never let normalization select a different note.
+  if (typeof output !== "string" || output !== output.trim()) return null;
+  if (path.sep === "/" && output.includes("\\")) return null;
+  const relative = capturedOutputVaultPath(output, vaultRoot) ?? capturedOutputVaultPath(output, realVaultRoot);
+  return relative && normalizeRelativeMarkdownPath(relative) === relative ? relative : null;
+}
+
 export async function resolveOmdCaptureOutput(
   reportedOutput: string | null,
   source: string,
@@ -1103,8 +1111,8 @@ export async function resolveOmdCaptureOutput(
   if (!root) return null;
   // Both the launcher and the sidecar can report a path. Validate each
   // against the configured vault or its canonical name before touching it.
-  const relative = capturedOutputVaultPath(reportedOutput, vaultRoot) ?? capturedOutputVaultPath(reportedOutput, root);
-  if (!relative || !normalizeRelativeMarkdownPath(relative)) return null;
+  const relative = captureMarkdownPath(reportedOutput, vaultRoot, root);
+  if (!relative) return null;
   const result = path.isAbsolute(reportedOutput) ? path.join(vaultRoot, relative) : relative;
   if (!OMD_PLANNED_OUTPUT_NAME.test(path.basename(relative))
     && (await inspectVaultRelativeMarkdownPath(root, relative)).ok) return result;
@@ -1148,7 +1156,7 @@ async function matchingCaptureManifestOutput(
 
       const output = typeof manifest.output === "string" ? manifest.output : "";
       if (!path.isAbsolute(output)) continue;
-      const candidate = capturedOutputVaultPath(output, vaultRoot) ?? capturedOutputVaultPath(output, realVaultRoot);
+      const candidate = captureMarkdownPath(output, vaultRoot, realVaultRoot);
       if (!candidate || path.relative(path.dirname(relative), path.dirname(candidate))) continue;
       const checked = await inspectVaultRelativeMarkdownPath(realVaultRoot, candidate);
       if (!checked.ok || !checked.absolutePath || path.relative(directory, path.dirname(checked.absolutePath))) continue;

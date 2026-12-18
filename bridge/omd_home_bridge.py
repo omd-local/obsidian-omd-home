@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -1431,9 +1432,22 @@ def _unique_strings(values: list[Any]) -> list[str]:
     return result[:8]
 
 
+def _fallback_directory(root: str, name: str) -> bool:
+    if name.startswith(".") or name == "__MACOSX":
+        return False
+    if sys.platform != "win32":
+        return True
+    # os.walk skips symlinks, but a Windows junction can also redirect a search.
+    # Check the specific tag so that cloud-synced folders stay searchable.
+    try:
+        return os.lstat(os.path.join(root, name)).st_reparse_tag != stat.IO_REPARSE_TAG_MOUNT_POINT
+    except OSError:
+        return False
+
+
 def _fallback_note_paths(vault: Path) -> Iterator[Path]:
     for root, directories, files in os.walk(vault, followlinks=False):
-        directories[:] = [name for name in directories if not name.startswith(".") and name != "__MACOSX"]
+        directories[:] = [name for name in directories if _fallback_directory(root, name)]
         for name in files:
             if not name.startswith(".") and Path(name).match("*.md"):
                 yield Path(root, name)
@@ -1636,7 +1650,7 @@ def _source_identity(path: Path, text: str) -> str:
                 source_id = value.get("source_id") if isinstance(value, dict) else None
                 if isinstance(source_id, str) and source_id:
                     return "source:" + source_id
-    except (OSError, UnicodeError, json.JSONDecodeError):
+    except (OSError, ValueError, RecursionError):
         pass
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     return "content-sha256:" + hashlib.sha256(normalized.encode("utf-8")).hexdigest()
