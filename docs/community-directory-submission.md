@@ -43,6 +43,7 @@ then select **Save** and check **View listing**. See the
 [official listing-edit instructions](https://docs.obsidian.md/community-directory/manage-entry#update-your-listing).
 Listing edits can be published independently of a plugin release. Users receive
 the manifest funding link when they install or update to a release containing it.
+The long description accepts up to 1,000 characters, including the sponsor URL.
 
 Short description:
 
@@ -50,32 +51,24 @@ Short description:
 
 Long description:
 
-> Turn saved sources into notes you have actually reviewed. OMD Home connects
-> Capture, an Inbox and a review panel inside Obsidian, with Markdown files
-> stored in your own vault.
+> Install the OMD engine to capture supported webpages or local files as
+> Markdown. In OMD Inbox, choose Review, then Done reviewing. The note leaves
+> the Inbox and stays in your vault.
 >
-> Start with a supported webpage or local file. Capture saves a Markdown note
-> through the separately installed OMD engine and adds it to OMD Inbox. Select
-> Review to read the note; this does not start AI. When you are finished, choose
-> Done reviewing. The note leaves Inbox and remains available in your vault.
+> Basic capture and review need no AI. Web capture contacts source sites. Ask
+> local AI for links or tags and choose what to apply. Audio transcription,
+> vault questions and Apple Calendar need separate setup. Audio may leave
+> temporary files and a local repair cache. Cloud answers require provider
+> setup and your approval to share selected evidence. Hosted AI may incur
+> usage fees.
 >
-> Local AI can suggest links and tags when you request it. Inspect those
-> proposals before choosing Apply suggestions. Audio transcription, vault
-> questions and Apple Calendar integration are optional setups. Basic Capture
-> does not require AI. URL Capture contacts the source website; optional hosted
-> answers require provider setup and approval of the selected evidence for each
-> question. Audio can create temporary files and a local transcript-repair cache.
->
-> Created and maintained by Jacquelin Ruan (shion92), with OMD Local contributors.
->
-> Sponsorship helps fund maintenance, compatibility fixes, and better setup
-> guides. It’s optional, and everyone gets the same features under the same
-> license. Optional hosted AI services may charge their own usage fees.
+> Jacquelin Ruan (shion92) built OMD Home and maintains it with OMD Local
+> contributors. Optional sponsorship funds maintenance, compatibility fixes
+> and setup guides. All users get the same features and license terms.
 >
 > [Sponsor on GitHub Sponsors](https://github.com/sponsors/shion92)
 >
-> Desktop only; Obsidian 1.11.4 or newer. Source-available under PolyForm Shield.
-> Follow the installation and privacy guides before enabling optional tools.
+> Obsidian desktop 1.11.4 or newer. Source-available under PolyForm Shield.
 
 <details>
 <summary>Chinese translation for reuse</summary>
@@ -85,19 +78,15 @@ offers separate locale fields.
 
 **简短介绍：** 将网页和文件保存为 Markdown，再在同一个 Inbox 中逐篇审阅。
 
-**详细介绍：** OMD Home 将 Capture（采集）、Inbox 和审阅面板连接到 Obsidian，帮助你从保存资料走到读完和整理。Markdown 笔记保存在自己的仓库中。
+**详细介绍：** 安装 OMD 引擎后，可将支持的网页或本地文件保存为 Markdown。在 OMD Inbox 中选择 Review 阅读笔记，读完后选择 Done reviewing。笔记会移出 Inbox，仍保留在你的仓库中。
 
-从支持的网页或本地文件开始。Capture 通过独立安装的 OMD 引擎保存 Markdown 笔记，并将它列入 OMD Inbox。选择 Review 阅读笔记，这一步不会启动 AI；处理完后选择 Done reviewing，笔记离开 Inbox，仍保留在仓库中。
+基础采集和审阅无需 AI。采集网页会访问来源网站。你可以让本地 AI 建议链接或标签，再决定是否应用。音频转录、仓库问答和 Apple 日历均需单独配置。音频处理可能留下临时文件和本地转录修复缓存。云端回答需要配置服务商，每次发送所选依据前都需经你确认。云端 AI 服务可能另收使用费。
 
-按需配置本地 AI 后，可以请求链接和标签建议，检查后再选择 Apply suggestions 应用。音频转录、仓库问答和 Apple 日历均需单独配置，基础 Capture 不需要 AI。网址采集会连接来源网站；可选云端回答需要配置服务商，并逐次批准所选依据。音频功能可能生成临时文件和本地转录修复缓存。
-
-由 Jacquelin Ruan（shion92）创建并维护，OMD Local 贡献者共同参与。
-
-赞助完全自愿，用于维护 OMD Home、修复兼容性问题和改进设置指南。是否赞助都不影响插件功能和许可条件。可选的云端 AI 服务仍可能另行收取使用费。
+Jacquelin Ruan（shion92）创建了 OMD Home，并与 OMD Local 贡献者共同维护。赞助完全自愿，用于维护项目、修复兼容性问题和改进设置指南。是否赞助都不影响插件功能和许可条件。
 
 [通过 GitHub Sponsors 赞助项目](https://github.com/sponsors/shion92)
 
-仅支持 Obsidian 桌面版 1.11.4 或更新版本。采用 source-available 的 PolyForm Shield 许可。启用可选工具前，请先阅读安装与隐私指南。
+仅支持 Obsidian 桌面版 1.11.4 或更新版本。项目采用 PolyForm Shield 许可，源代码可供查阅。
 
 </details>
 

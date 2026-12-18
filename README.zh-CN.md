@@ -564,7 +564,7 @@ GitHub Release 文件必须且仅包含 `main.js`、`manifest.json` 和 `styles.
 
 ## 作者
 
-OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建并维护，OMD Local 贡献者共同参与。项目专注于把来源采集和笔记审阅接到自己的 Markdown 仓库，可选工具由你按需启用。
+**Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建了 OMD Home，并与 OMD Local 贡献者共同维护。你可以在自己的 Markdown 仓库中采集资料、审阅笔记，并按需启用其他工具。
 
 [在 LinkedIn 关注开发者](https://www.linkedin.com/in/jacquelin-r-915655123/) · [反馈问题或建议](https://github.com/omd-local/obsidian-omd-home/issues) · [参与贡献](CONTRIBUTING.md)
 
