@@ -5,5 +5,6 @@
   "minAppVersion": "1.11.4",
   "description": "Open a local-first dashboard, calendar, Inbox, and omnibox for OMD.",
   "author": "OMD Local contributors",
+  "fundingUrl": "https://github.com/sponsors/shion92",
   "isDesktopOnly": true
 }
