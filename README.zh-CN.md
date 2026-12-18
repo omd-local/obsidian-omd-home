@@ -572,7 +572,9 @@ OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建
 
 如果 OMD Home 对你的工作流有帮助，欢迎分享反馈、报告问题，或[在 GitHub 上为项目点 Star](https://github.com/omd-local/obsidian-omd-home)。
 
-欢迎[通过 GitHub Sponsors 赞助 Jacquelin Ruan](https://github.com/sponsors/shion92)，支持 OMD Home 的持续维护、兼容性修复和设置指南改进。赞助完全自愿，不会解锁功能，也不会改变项目的许可条件。可选的云端 AI 服务仍可能另行收取使用费。
+赞助完全自愿，用于维护 OMD Home、修复兼容性问题和改进设置指南。是否赞助都不影响插件功能和许可条件。可选的云端 AI 服务仍可能另行收取使用费。
+
+[通过 GitHub Sponsors 赞助项目](https://github.com/sponsors/shion92)
 
 ## 许可
 

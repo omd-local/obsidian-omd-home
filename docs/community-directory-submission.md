@@ -67,10 +67,12 @@ Long description:
 > question. Audio can create temporary files and a local transcript-repair cache.
 >
 > Created and maintained by Jacquelin Ruan (shion92), with OMD Local contributors.
-> Optional [sponsorship through GitHub Sponsors](https://github.com/sponsors/shion92)
-> supports maintenance, compatibility fixes, and clearer setup guides. It does
-> not unlock features or change the project's license.
-> Optional hosted AI services may charge their own usage fees.
+>
+> Sponsorship helps fund maintenance, compatibility fixes, and better setup
+> guides. It’s optional, and everyone gets the same features under the same
+> license. Optional hosted AI services may charge their own usage fees.
+>
+> [Sponsor on GitHub Sponsors](https://github.com/sponsors/shion92)
 >
 > Desktop only; Obsidian 1.11.4 or newer. Source-available under PolyForm Shield.
 > Follow the installation and privacy guides before enabling optional tools.
@@ -89,19 +91,22 @@ offers separate locale fields.
 
 按需配置本地 AI 后，可以请求链接和标签建议，检查后再选择 Apply suggestions 应用。音频转录、仓库问答和 Apple 日历均需单独配置，基础 Capture 不需要 AI。网址采集会连接来源网站；可选云端回答需要配置服务商，并逐次批准所选依据。音频功能可能生成临时文件和本地转录修复缓存。
 
-由 Jacquelin Ruan（shion92）创建并维护，OMD Local 贡献者共同参与。欢迎[通过 GitHub Sponsors 赞助开发者](https://github.com/sponsors/shion92)，支持维护、兼容性修复和设置指南改进。赞助完全自愿，不会解锁功能，也不会改变项目的许可条件。可选云端 AI 服务仍可能另行收取使用费。
+由 Jacquelin Ruan（shion92）创建并维护，OMD Local 贡献者共同参与。
+
+赞助完全自愿，用于维护 OMD Home、修复兼容性问题和改进设置指南。是否赞助都不影响插件功能和许可条件。可选的云端 AI 服务仍可能另行收取使用费。
+
+[通过 GitHub Sponsors 赞助项目](https://github.com/sponsors/shion92)
 
 仅支持 Obsidian 桌面版 1.11.4 或更新版本。采用 source-available 的 PolyForm Shield 许可。启用可选工具前，请先阅读安装与隐私指南。
 
 </details>
 
-Both READMEs, `.github/FUNDING.yml`, and `fundingUrl` in `manifest.json` use
-Jacquelin Ruan's personal GitHub Sponsors account, `shion92`. Use the same
-recipient when publishing the listing copy through **Edit listing → Save**.
+Use the same GitHub Sponsors account (`shion92`) for the directory listing,
+both READMEs, `.github/FUNDING.yml`, and `fundingUrl` in `manifest.json`.
 
 Listing/support links:
 
-- [Sponsor OMD Home maintenance](https://github.com/sponsors/shion92)
+- [Sponsor on GitHub Sponsors](https://github.com/sponsors/shion92)
 - [English installation guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md)
   / [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md)
 - [Privacy and failure boundaries](https://github.com/omd-local/obsidian-omd-home#privacy-and-failure-boundaries)
