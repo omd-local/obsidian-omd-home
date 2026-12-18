@@ -8,7 +8,7 @@
 
 <sub>OMD HOME // 0.2.5 · 仅支持桌面端</sub>
 
-**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
+**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
 
 ## 关于
 
@@ -575,7 +575,7 @@ OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建
 
 如果 OMD Home 对你的工作流有帮助，欢迎分享反馈、报告问题，或[在 GitHub 上为项目点 Star](https://github.com/omd-local/obsidian-omd-home)。
 
-计划中的可选赞助将用于维护、兼容性修复和更清楚的设置指南。赞助不会解锁功能；开通后再添加支持链接。可选的云端 AI 服务仍可能另行收取使用费。
+欢迎[通过 GitHub Sponsors 赞助 Jacquelin Ruan](https://github.com/sponsors/shion92)，支持 OMD Home 的持续维护、兼容性修复和设置指南改进。赞助完全自愿，不会解锁功能，也不会改变项目的许可条件。可选的云端 AI 服务仍可能另行收取使用费。
 
 ## 许可
 

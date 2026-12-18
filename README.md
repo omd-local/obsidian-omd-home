@@ -8,7 +8,7 @@ Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
 
 <sub>OMD HOME // 0.2.5 · Desktop only</sub>
 
-**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
+**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
 
 ## About
 
@@ -938,9 +938,10 @@ Markdown vault, with optional tools you choose to enable.
 If OMD Home helps your workflow, you can support it by sharing feedback,
 reporting bugs, or [starring the repository](https://github.com/omd-local/obsidian-omd-home).
 
-Optional sponsorship is planned to support maintenance, compatibility fixes,
-and clearer setup guides. It will not unlock features; a support link will be
-added when available. Optional hosted AI services may charge their own usage fees.
+[Sponsor Jacquelin Ruan on GitHub Sponsors](https://github.com/sponsors/shion92) to help maintain
+OMD Home, fix compatibility issues, and improve setup guides. Sponsorship is
+optional and does not unlock features or change the project's license. Optional
+hosted AI services may charge their own usage fees.
 
 ## License
 

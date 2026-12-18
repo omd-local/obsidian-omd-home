@@ -616,7 +616,7 @@ export class OmdBridge {
       );
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") throw error;
-      throw new Error(captureProcessErrorMessage(error), { cause: error as Error });
+      throw new Error(captureProcessErrorMessage(error), { cause: error });
     }
     signal?.throwIfAborted();
     if (result.code !== 0) {
@@ -702,7 +702,7 @@ export class OmdBridge {
         /note was not changed/u.test(error.message)
         || error.message === MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE
       )) throw error;
-      throw new Error("OMD could not improve formatting. The note was not changed.", { cause: error as Error });
+      throw new Error("OMD could not improve formatting. The note was not changed.", { cause: error });
     } finally {
       await rm(temporaryDirectory, { recursive: true, force: true });
     }
@@ -958,7 +958,7 @@ export class OmdBridge {
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") throw error;
-      throw new Error(bridgeProcessErrorMessage(error), { cause: error as Error });
+      throw new Error(bridgeProcessErrorMessage(error), { cause: error });
     }
     options.signal?.throwIfAborted();
     const response = parseBridgeResponse(result.stdout);
