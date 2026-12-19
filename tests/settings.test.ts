@@ -810,7 +810,7 @@ test("OMD setup makes automatic discovery primary and keeps path overrides advan
   assert.match(source, /OMD check needed/u);
   assert.match(source, /inputEl\.addEventListener\("blur"/u);
   assert.match(source, /checkEnrichmentCapability\(true\)/u);
-  assert.match(stylesSource, /\.omd-settings-omd-status::before/u);
+  assert.match(stylesSource, /\.omd-settings-omd-status::after/u);
   assert.match(stylesSource, /--omd-status-accent/u);
   assert.match(stylesSource, /\.omd-settings-omd-status\s*\{[^}]*display:\s*grid[^}]*min-height:\s*0/su);
   assert.match(stylesSource, /\.omd-settings-omd-status \.setting-item-control\s*\{[^}]*align-self:\s*start/su);
