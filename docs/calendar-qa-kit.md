@@ -35,7 +35,7 @@ start as **NOT RUN**.
    | 插件 / helper `source_commit` | `0d9153c544b1a381ca990665e370f574182a8735` |
    | 插件 `tested_commit` | `022befe6aec71ea05aa5050d766dae297b1b4caf` |
    | helper 协议 | `3` |
-   
+
    helper 的 `workflow_source_commit`、运行地址及二进制 hash 属于新打包运行，
    不应冒充原插件的构建。源码身份不符、缺文件或校验失败时停止，不混用或手动修包。
 4. 在专用 macOS 测试账户中使用空 Obsidian vault，不连接个人或公司日历账户。
