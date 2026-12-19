@@ -376,7 +376,7 @@ OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享
 
 ### 11A. 获取匹配的 helper
 
-测试 `source_commit` 为 **0d9153c544b1a381ca990665e370f574182a8735** 的 Calendar QA 候选时，先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 自行下载、校验和解压。此路线无需安装 Swift、Xcode 或 Command Line Tools；这个测试包尚未经过 Apple 公证。
+测试 Calendar QA 候选时，先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 自行下载、校验和解压，并确认 helper 的 `source_commit` 与插件候选一致。此路线无需安装 Swift、Xcode 或 Command Line Tools；这个测试包尚未经过 Apple 公证。
 
 公开的 **0.2.5 Release 目前仍只有三个插件文件**。版本号相同不代表源码相同，不要把候选 helper 用于其他提交。插件和 Obsidian 社区目录都不会安装或更新 helper。
 

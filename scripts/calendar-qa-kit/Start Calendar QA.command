@@ -71,11 +71,12 @@ print(p)') || { echo 'Python unavailable. Case NOT RUN; no Calendar access occur
 }
 
 require_test_account() {
-  printf '\nUse only the isolated macOS test account and disposable OMD QA A calendar.\n'
+  qa_test_calendar=${1:-OMD QA A}
+  printf '\nUse only the isolated macOS test account and disposable %s calendar.\n' "$qa_test_calendar"
   printf 'First-denial testing in Obsidian must already be recorded; this action may read Calendar.\n'
-  printf 'Type OMD QA A to confirm that setup (anything else cancels): '
+  printf 'Type %s to confirm that setup (anything else cancels): ' "$qa_test_calendar"
   IFS= read -r qa_confirm
-  [ "$qa_confirm" = 'OMD QA A' ] || { echo 'Cancelled; Calendar was not accessed.'; return 1; }
+  [ "$qa_confirm" = "$qa_test_calendar" ] || { echo 'Cancelled; Calendar was not accessed.'; return 1; }
 }
 
 private_work() {
@@ -98,6 +99,7 @@ while :; do
   printf '2  N05 — Future-series protocol write / 后续重复事件协议写入\n'
   printf '3  N09 — Prepare one response-drop / 准备单次响应丢失\n'
   printf '4  N08 — Serve read-only fixture / 只读订阅本机服务\n'
+  printf '5  N05-B — Read-only snapshots / 外部重复事件只读快照\n'
   printf 'q  Quit / 退出\nChoose / 选择: '
   IFS= read -r qa_choice || break
   case "$qa_choice" in
@@ -121,7 +123,22 @@ while :; do
       if require_python; then
         "$OMD_QA_PYTHON" -m http.server 8765 --bind 127.0.0.1 --directory "$qa_kit/fixtures"
       fi ;;
+    5)
+      printf '\nN05-B reads only; it never changes or recreates Calendar events.\n'
+      printf '1 Before editing / 修改前\n2 After editing in Calendar / Calendar 修改后\n3 After OMD Sync / OMD 同步后\nSnapshot stage: '
+      IFS= read -r qa_stage_choice
+      case "$qa_stage_choice" in
+        1) qa_stage=before-edit ;;
+        2) qa_stage=after-edit ;;
+        3) qa_stage=after-sync ;;
+        *) echo 'Cancelled; choose a valid snapshot stage next time.'; continue ;;
+      esac
+      if require_test_account 'OMD QA Future External' && require_python && private_work; then
+        if ! /bin/sh "$qa_kit/tools/n05-external-snapshot.sh" "$qa_stage"; then
+          printf '\nN05-B stopped. Preserve the private snapshot; inspect Calendar before continuing. No repair was attempted.\n' >&2
+        fi
+      fi ;;
     q|Q) break ;;
-    *) echo 'Choose 1, 2, 3, 4 or q.' ;;
+    *) echo 'Choose 1, 2, 3, 4, 5 or q.' ;;
   esac
 done

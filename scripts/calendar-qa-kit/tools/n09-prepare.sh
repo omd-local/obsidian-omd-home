@@ -18,12 +18,25 @@ print(runtime)
 PY
 )
 qa_fault_dir="$OMD_QA_WORK/fault"
-mkdir -m 700 "$qa_fault_dir"
-"$OMD_CALENDAR_HELPER" calendars > "$qa_fault_dir/calendars.json"
-qa_calendar_id=$("$qa_python" - "$qa_fault_dir/calendars.json" <<'PY'
+[ ! -e "$qa_fault_dir" ] && [ ! -L "$qa_fault_dir" ] || {
+    echo 'Stop: existing N09 evidence is retained. Restore the real helper; use a fresh QA attempt instead of rearming this one.' >&2
+    exit 1
+}
+qa_preflight=$(mktemp "$OMD_QA_WORK/.n09-calendars.XXXXXX")
+trap 'rm -f "$qa_preflight"' EXIT HUP INT TERM
+if ! "$OMD_CALENDAR_HELPER" calendars > "$qa_preflight"; then
+    echo 'Stop: Calendar access could not be checked. Restore access, restart the requesting app if required, then run preparation again.' >&2
+    exit 1
+fi
+qa_calendar_id=$("$qa_python" - "$qa_preflight" <<'PY'
 import json, sys
 from pathlib import Path
-response = json.loads(Path(sys.argv[1]).read_text())
+try:
+    response = json.loads(Path(sys.argv[1]).read_text())
+except (ValueError, OSError):
+    raise SystemExit("Stop: the Calendar helper returned invalid data; restore the real helper and check its connection")
+if not isinstance(response, dict) or not isinstance(response.get("calendars"), list):
+    raise SystemExit("Stop: the Calendar helper returned an invalid calendar list")
 calendars = [c for c in response.get("calendars", []) if c.get("title") == "OMD QA A"]
 if response.get("ok") is not True or len(calendars) != 1:
     raise SystemExit("Stop: expected exactly one OMD QA A calendar")
@@ -33,6 +46,8 @@ if not calendar.get("allowsModifications") or not calendar.get("id"):
 print(calendar["id"])
 PY
 )
+mkdir -m 700 "$qa_fault_dir"
+mv "$qa_preflight" "$qa_fault_dir/calendars.json"
 mkdir "$qa_fault_dir/python-bin"
 ln -s "$qa_python" "$qa_fault_dir/python-bin/python3"
 cp "$OMD_QA_KIT/tools/calendar-native-drop-response.sh" "$qa_fault_dir/omd-eventkit-qa-transport"

@@ -161,7 +161,7 @@ status separately from **Task** activity; an idle task does not mean OMD is read
   choose an available model and run **Check setup**. Inspect and approve each
   request preview. Missing, unverified or expired disclosures still block requests.
 - Calendar QA: use the [matching precompiled helper guide](calendar-helper-download.md)
-  for candidate `0d9153c544b1a381ca990665e370f574182a8735`. Download, verify and
+  and compare the helper and plugin `source_commit` values. Download, verify and
   extract it manually; no Swift or Xcode is needed. This is a non-notarized test
   helper, not an addition to the public 0.2.5 Release. Plugin installation and
   updates do not install or update it. Basic Capture and Markdown events do not need it.

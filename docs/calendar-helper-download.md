@@ -12,12 +12,11 @@ release. The published plugin **0.2.5** Release and the Obsidian directory insta
 contain only the three plugin files. The plugin does not download, install or
 update the helper.
 
-**Keep the already accepted plugin package.** A manually dispatched helper run
-also builds a newer plugin artifact from its workflow branch. That plugin is a
-different candidate, even if its version is still 0.2.5; download **only the helper
-artifact** for this acceptance.
+Use the **paired plugin and helper artifacts identified by the maintainer**.
+A version such as `0.2.5` can identify several unreleased candidates. Replacing
+only the plugin leaves Calendar behavior in the older helper unchanged.
 
-1. Keep the plugin package already being tested. Open its `build-info.json` and
+1. Open the plugin candidate's `build-info.json` and
    copy **source_commit**. A version such as `0.2.5` is insufficient to identify
    an unreleased candidate.
 2. Open the maintainer-provided [CI run](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml).
@@ -54,11 +53,9 @@ artifact** for this acceptance.
    ./omd-eventkit version
    ```
 
-For the already distributed PR #30 acceptance candidate, the exact source is
-`0d9153c544b1a381ca990665e370f574182a8735` (plugin run
-[49775215462](https://github.com/omd-local/obsidian-omd-home/actions/runs/49775215462)).
-A separately built helper records its own workflow revision and run URL; it does
-not change that plugin package or claim it was part of the earlier CI run.
+The helper records its source, workflow and QA kit commits separately. For a
+paired repair candidate, check that all three equal the plugin's `source_commit`.
+An older package from a previous acceptance run does not include later repairs.
 
 **macOS security:** this test helper is ad hoc signed and **not Apple notarized**.
 Checksums and GitHub build metadata are not Apple approval or a security review.
@@ -69,10 +66,11 @@ launch is not a fresh-machine Gatekeeper acceptance result.
 
 ## Included Calendar QA kit
 
-The same helper archive includes `calendar-qa/README.md`, four synthetic `.ics`
+The same helper archive includes `calendar-qa/README.md`, five synthetic `.ics`
 files, and `calendar-qa/Start Calendar QA.command`. After checking package identity
 and both checksum layers, double-click the command for a menu: verify, guarded
-**N05**, prepare **N09**, or serve the **N08** read-only fixture on loopback.
+**N05-A**, take the **N05-B** read-only snapshots, prepare **N09**, or serve the
+**N08** read-only fixture on loopback.
 See the [offline QA guide](calendar-qa-kit.md) for the nine-case result table.
 No commands need copying for N05/N09. The ICS files are already generated;
 importing them needs no Python. Advanced scripts and the optional local server
@@ -84,7 +82,7 @@ can request access. N05 makes a confirmed test-series write; N09 preparation
 makes no event write, then requires one explicit Save in Obsidian and immediate
 restoration of the real helper before recovery. Private results stay outside the
 published kit. QA tooling records the workflow commit separately from the
-accepted helper source; do not replace the accepted plugin candidate.
+helper source; use the paired candidate rather than mixing earlier runs.
 
 同包附带合成日历资料、双击测试菜单及离线说明；完成校验后按 README 操作，
 无需复制 N05/N09 的大段命令。所有实际验收结果仍从 **NOT RUN** 开始。
@@ -131,6 +129,10 @@ workflow**. Set **calendar_helper_source** to the plugin candidate's full
 40-character **source_commit**, then run. The ordinary build and required
 **verify** must pass before the macOS job runs. An empty input leaves ordinary
 plugin CI unchanged.
+
+This repair workflow requires the new Calendar date-boundary source and Swift
+regression tests. Rebuild historical candidates using their matching historical
+workflow and tooling; an older source SHA is not compatible with this test job.
 
 The job checks out that immutable source separately, builds with SwiftPM for
 `arm64` and `x86_64`, embeds that source's permission descriptions, combines and

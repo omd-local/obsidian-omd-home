@@ -33,6 +33,8 @@ test("helper artifact is opt-in, follows required verify and is verified after d
   assert.match(helperJob, /test -x omd-eventkit/u);
   assert.match(helperJob, /Start Calendar QA\.command" --verify-only/u);
   assert.match(helperJob, /info\.qa_kit_source_commit/u);
+  assert.match(helperJob, /swift test --package-path helper-source\/eventkit-helper/u);
+  assert.ok(helperJob.indexOf("swift test") < helperJob.indexOf("node packaging-tools/scripts/package-calendar-helper.mjs"));
   assert.match(helperJob, /lipo omd-eventkit -verify_arch arm64 x86_64/u);
   assert.match(helperJob, /codesign --verify --strict omd-eventkit/u);
   assert.doesNotMatch(helperJob, /continue-on-error|pull_request_target|omd-eventkit (?:calendars|events|lookup|upsert|delete)/u);

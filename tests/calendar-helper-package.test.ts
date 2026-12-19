@@ -26,6 +26,7 @@ function fixture(t: { after: (callback: () => void) => void }) {
     "eventkit-helper/Info.plist": "<plist>synthetic metadata</plist>\n",
     "eventkit-helper/omd-eventkit.entitlements": "<plist>synthetic entitlements</plist>\n",
     "eventkit-helper/Sources/omd-eventkit/main.swift": "struct VersionResponse: Encodable { let ok = true; let version = 3 }\n",
+    "eventkit-helper/Sources/omd-eventkit/CalendarDateBoundaries.swift": "// Synthetic date boundary fixture\n",
   };
   for (const [file, content] of Object.entries(sourceFiles)) {
     mkdirSync(dirname(join(sourceDir, file)), { recursive: true });
@@ -80,11 +81,14 @@ test("download archive preserves executable mode, both checksum layers, and dist
     "calendar-qa/README.md", "calendar-qa/Start Calendar QA.command",
     "calendar-qa/fixtures/boundaries.ics", "calendar-qa/fixtures/read-only.ics",
     "calendar-qa/fixtures/recurrence.ics", "calendar-qa/fixtures/scope-b.ics",
+    "calendar-qa/fixtures/future-external.ics", "calendar-qa/tools/n05-external-snapshot.sh",
     "calendar-qa/tools/calendar-native-drop-response.sh", "calendar-qa/tools/n05-future.sh",
     "calendar-qa/tools/n09-prepare.sh",
   ].sort());
   const sourceFile = "eventkit-helper/Info.plist";
   assert.equal(info.source_file_sha256[sourceFile], digest(join(setup.sourceDir, sourceFile)));
+  const dateSource = "eventkit-helper/Sources/omd-eventkit/CalendarDateBoundaries.swift";
+  assert.equal(info.source_file_sha256[dateSource], digest(join(setup.sourceDir, dateSource)));
   assert.equal(info.workflow_run_url, "https://github.com/omd-local/obsidian-omd-home/actions/runs/12345");
   const archive = join(setup.outputDir, archiveName);
   assert.equal(readFileSync(join(setup.outputDir, "SHA256SUMS"), "utf8"), `${digest(archive)}  ${archiveName}\n`);

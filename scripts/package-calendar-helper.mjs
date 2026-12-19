@@ -10,6 +10,7 @@ const ARCHIVE = "omd-calendar-helper-macos-universal.tar.gz";
 const PACKAGING_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE_FILES = [
   "eventkit-helper/Sources/omd-eventkit/main.swift",
+  "eventkit-helper/Sources/omd-eventkit/CalendarDateBoundaries.swift",
   "eventkit-helper/Package.swift",
   "eventkit-helper/Info.plist",
   "eventkit-helper/omd-eventkit.entitlements",
@@ -55,13 +56,13 @@ function qaKitFiles() {
       const file = relative(root, path).replaceAll("\\", "/");
       if (info.isSymbolicLink()) throw new Error(`QA kit must not contain symlinks: ${file}`);
       if (info.isDirectory() && ["tools", "fixtures"].includes(file)) visit(path);
-      else if (info.isFile() && /^(?:Start Calendar QA\.command|tools\/(?:n05-future|n09-prepare|calendar-native-drop-response)\.sh|fixtures\/(?:boundaries|recurrence|read-only|scope-b)\.ics)$/u.test(file)) {
+      else if (info.isFile() && /^(?:Start Calendar QA\.command|tools\/(?:n05-future|n05-external-snapshot|n09-prepare|calendar-native-drop-response)\.sh|fixtures\/(?:boundaries|recurrence|future-external|read-only|scope-b)\.ics)$/u.test(file)) {
         files.push({ file: `calendar-qa/${file}`, source: path });
       } else throw new Error(`Unexpected file in the public synthetic QA kit: ${file}`);
     }
   }
   visit(root);
-  for (const required of ["Start Calendar QA.command", "tools/n05-future.sh", "tools/n09-prepare.sh", "tools/calendar-native-drop-response.sh", "fixtures/boundaries.ics", "fixtures/recurrence.ics", "fixtures/read-only.ics", "fixtures/scope-b.ics"]) {
+  for (const required of ["Start Calendar QA.command", "tools/n05-future.sh", "tools/n05-external-snapshot.sh", "tools/n09-prepare.sh", "tools/calendar-native-drop-response.sh", "fixtures/boundaries.ics", "fixtures/recurrence.ics", "fixtures/future-external.ics", "fixtures/read-only.ics", "fixtures/scope-b.ics"]) {
     if (!files.some(entry => entry.file === `calendar-qa/${required}`)) throw new Error(`Missing QA kit file: ${required}`);
   }
   files.push({ file: "calendar-qa/README.md", source: join(PACKAGING_ROOT, "docs/calendar-qa-kit.md") });
@@ -103,8 +104,8 @@ are not needed on the test computer.
    \`\`\`
 
    Expected: every checksum is OK. Compare build-info.json's source_commit with
-   the already accepted plugin package before running the helper. Keep that plugin
-   package: a plugin artifact in this helper's newer run has a different identity.
+   the paired plugin candidate before running the helper. Both source_commit
+   values must match; do not mix earlier candidates with this repair package.
    Then, in the extracted omd-calendar-helper folder, run \`./omd-eventkit version\`.
    The version result is
    \`{"ok":true,"version":${info.protocol_version}}\`.
@@ -133,19 +134,20 @@ are not needed on the test computer.
 ## Ready-to-use Calendar QA / 免复制测试工具
 
 After verifying both checksum layers and matching the plugin source, open
-\`calendar-qa/README.md\`. The same download now contains four ready-made synthetic
+\`calendar-qa/README.md\`. The same download now contains five ready-made synthetic
 ICS files and \`calendar-qa/Start Calendar QA.command\`. Double-click the launcher
-for verification, guarded N05, N09 preparation and the optional read-only server.
+for verification, guarded N05-A, N05-B read-only snapshots, N09 preparation and
+the optional read-only server.
 No file is imported automatically and no write runs on opening the menu. Complete
 initial permission denial/grant in Obsidian before choosing a Calendar test.
 Only the advanced tests/server need an existing Python 3.7+ runtime; the launcher
 never installs it. Stop if unavailable; do not install developer tools for QA.
 
-同包提供四份合成日历资料、N05/N09 测试入口和离线说明，无需复制大段命令。
+同包提供五份合成日历资料、N05/N09 测试入口和离线说明，无需复制大段命令。
 完成校验、首次拒绝和授权后，按 README 双击菜单；N05 需要明确确认才写入测试日历，
 N09 只准备故障 wrapper，随后在 Obsidian 手动 Save 一次并立即恢复真实 helper。
 测试记录仅留在本机私有目录，不会上传。工具来自 workflow/qa_kit_source_commit，
-helper 来自 source_commit；两者身份分别记录，不替换已验收插件。
+helper 来自 source_commit；核对配对候选的身份，不要混用旧包。
 
 ## Signing / 签名状态
 

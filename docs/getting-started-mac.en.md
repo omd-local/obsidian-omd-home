@@ -408,7 +408,7 @@ Under **Settings → OMD Home → Capture and processing → Social capture acce
 
 ### 11A. Get a matching helper
 
-For the Calendar QA candidate with `source_commit` **0d9153c544b1a381ca990665e370f574182a8735**, use the **[precompiled Calendar helper download and verification guide](calendar-helper-download.md)**. Download, verify and extract the helper package yourself; this route needs no Swift, Xcode or Command Line Tools. The package is a test build, not an Apple-notarized release.
+For a Calendar QA candidate, use the **[precompiled Calendar helper download and verification guide](calendar-helper-download.md)** and match its `source_commit` to the plugin candidate. Download, verify and extract the helper package yourself; this route needs no Swift, Xcode or Command Line Tools. The package is a test build, not an Apple-notarized release.
 
 The public **0.2.5 Release currently contains only the three plugin files**. Its version number alone does not identify this candidate. Do not use the candidate helper for a different source commit. The plugin and Obsidian's directory do not install or update the helper.
 

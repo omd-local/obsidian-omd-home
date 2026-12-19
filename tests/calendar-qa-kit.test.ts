@@ -29,7 +29,11 @@ const args = process.argv.slice(2);
 fs.appendFileSync(log, JSON.stringify(args) + '\\n');
 const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
 if (args[0] === 'version') console.log(JSON.stringify(state.mode==='reverse-version'?{version:3,ok:true}:{ok:true,version:3}));
-else if (args[0] === 'calendars') console.log(JSON.stringify({ok:true,calendars:state.calendars}));
+else if (args[0] === 'calendars') {
+  if(state.mode==='denied') { console.error('Calendar access unavailable'); process.exit(1); }
+  if(state.mode==='invalid-calendars') console.log('invalid JSON');
+  else console.log(JSON.stringify({ok:true,calendars:state.calendars}));
+}
 else if (args[0] === 'events') console.log(JSON.stringify({ok:true,events:state.events}));
 else if (args[0] === 'upsert') {
   const event = JSON.parse(fs.readFileSync(0,'utf8'));
@@ -174,4 +178,39 @@ test("N09 preparation only reads; wrapper rejects wrong target, drops one succes
   assert.equal(s.writes().length, 1);
   assert.notEqual(s.run("tools/n09-prepare.sh").status, 0);
   assert.match(prepared.stdout, /Restore real helper override immediately after ONE Save/u);
+});
+
+test("N09 failed preflight leaves no fault directory and can be retried after restoring access", (t) => {
+  for (const mode of ["denied", "invalid-calendars", "missing-calendar"]) {
+    const s = setup(t, mode);
+    if (mode === "missing-calendar") {
+      s.state.calendars = [];
+      writeFileSync(s.statePath, JSON.stringify(s.state));
+    }
+    const failed = s.run("tools/n09-prepare.sh");
+    assert.notEqual(failed.status, 0, mode);
+    assert.match(failed.stderr, /Stop:/u, mode);
+    assert.equal(existsSync(join(s.work, "fault")), false, mode);
+    assert.equal(readdirSync(s.work).some(name => name.startsWith(".n09-calendars.")), false, mode);
+    s.state.mode = "normal";
+    s.state.calendars = [{ id: "qa-a", title: "OMD QA A", allowsModifications: true }];
+    writeFileSync(s.statePath, JSON.stringify(s.state));
+    const retry = s.run("tools/n09-prepare.sh");
+    assert.equal(retry.status, 0, retry.stderr);
+    assert.equal(s.writes().length, 0);
+  }
+});
+
+test("N09 existing evidence is preserved before any preflight or rearming", (t) => {
+  const s = setup(t);
+  mkdirSync(join(s.work, "fault"));
+  const evidence = join(s.work, "fault", "keep.txt");
+  writeFileSync(evidence, "retain this evidence");
+  const failed = s.run("tools/n09-prepare.sh");
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /Restore the real helper/u);
+  assert.match(failed.stderr, /fresh QA attempt/u);
+  assert.equal(readFileSync(evidence, "utf8"), "retain this evidence");
+  assert.deepEqual(s.calls(), []);
+  assert.equal(existsSync(join(s.work, "fault/calendar-native-drop-next-upsert")), false);
 });
