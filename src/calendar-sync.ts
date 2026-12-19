@@ -33,6 +33,8 @@ export class CalendarPartialActionError extends Error {
   }
 }
 
+export const CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE = "Calendar did not confirm whether this write completed. Calendar may already contain this event. Open the recovery note from Calendar and choose “Retry sync” to check the result. Do not use ordinary Save or Recreate before the result is verified.";
+
 export function isCalendarNoteErrorRecord(
   event: Pick<CalendarEventRecord, "id" | "notePath" | "syncState">,
 ): boolean {
@@ -234,6 +236,9 @@ export function linkedEventSaveBlockReason(event: CalendarEventRecord): string |
     return "Calendar access failed. Check Calendar setup and Retry Sync before editing this linked event";
   }
   if (event.syncState === "unavailable") {
+    if (event.unavailableReason === "write-result-unknown") {
+      return CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE;
+    }
     if (event.unavailableReason === "calendar-deselected") {
       return "Select this calendar in OMD Home settings and Retry Sync, or Detach the note";
     }
@@ -300,6 +305,7 @@ const STORED_CALENDAR_FIELDS = [
   "lastSyncedAt",
   "syncHash",
   "syncState",
+  "unavailableReason",
   "pendingDirection",
   "readOnly",
 ] as const;

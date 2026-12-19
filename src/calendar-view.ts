@@ -234,6 +234,9 @@ export class OmdCalendarView extends ItemView {
       this.openTrackedModal(new EventConflictModal(this.app, record, async (choice) => {
         await this.plugin.resolveCalendarConflict(record, choice);
         this.render();
+      }, async () => {
+        await this.plugin.detachCalendarEvent(record, CALENDAR_DETACH_CONFIRMATION);
+        this.render();
       }));
       return;
     }
@@ -422,38 +425,57 @@ export class OmdCalendarView extends ItemView {
 class EventConflictModal extends Modal {
   private readonly event: CalendarEventRecord;
   private readonly onResolve: (choice: "vault" | "external") => Promise<void>;
+  private readonly onDetach?: () => Promise<void>;
 
   constructor(
     app: App,
     event: CalendarEventRecord,
     onResolve: (choice: "vault" | "external") => Promise<void>,
+    onDetach?: () => Promise<void>,
   ) {
     super(app);
     this.event = event;
     this.onResolve = onResolve;
+    this.onDetach = onDetach;
   }
 
   onOpen(): void {
     this.modalEl.addClass("omd-event-conflict-modal");
-    this.titleEl.setText("Calendar conflict");
-    this.contentEl.createEl("p", { text: "This linked event changed in both its note and calendar." });
+    const readOnly = (this.event.conflictExternal ?? this.event).readOnly;
+    this.titleEl.setText(readOnly ? "Read-only Calendar event" : "Calendar conflict");
+    this.contentEl.createEl("p", { text: readOnly
+      ? "This Calendar is read-only. Note changes cannot be written back to it."
+      : "This linked event changed in both its note and calendar." });
     this.contentEl.createEl("p", {
       cls: "omd-conflict-help",
-      text: "Nothing has been overwritten. Compare both versions, then choose which one should become the linked event.",
+      text: readOnly
+        ? "Nothing has been overwritten. Use the Calendar version to update the event fields in this note, or Detach to keep your note changes without syncing. Your note body is kept."
+        : "Nothing has been overwritten. Compare both versions, then choose which one should become the linked event.",
     });
     const versions = this.contentEl.createDiv({ cls: "omd-conflict-versions" });
     this.renderVersion(versions, "Note version", this.event);
     this.renderVersion(versions, "Calendar version", this.event.conflictExternal ?? this.event);
     const actions = new Setting(this.contentEl)
-      .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()))
-      .addButton((button) => button.setButtonText("Use note version").onClick(async () => this.resolve("vault")))
-      .addButton((button) => button.setButtonText("Use calendar version").onClick(async () => this.resolve("external")));
+      .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()));
+    if (readOnly) {
+      const detach = this.onDetach;
+      if (detach) actions.addButton((button) => button.setButtonText("Detach").onClick(async () => {
+        await runCalendarModalAction(this, detach, "Could not detach Calendar event");
+      }));
+    } else {
+      actions.addButton((button) => button.setButtonText("Use note version").onClick(async () => this.resolve("vault")));
+    }
+    actions.addButton((button) => button.setButtonText("Use calendar version").onClick(async () => this.resolve("external")));
     actions.settingEl.addClass("omd-modal-actions");
   }
 
   onClose(): void { this.contentEl.empty(); }
 
   private async resolve(choice: "vault" | "external"): Promise<void> {
+    if (choice === "vault" && (this.event.conflictExternal ?? this.event).readOnly) {
+      new Notice("This calendar is read-only. Import its version into the note, or detach the link to keep your note changes.");
+      return;
+    }
     await runCalendarModalAction(this, () => this.onResolve(choice), "Could not resolve Calendar conflict");
   }
 
@@ -478,15 +500,18 @@ class SyncRequiredModal extends Modal {
   onOpen(): void {
     this.modalEl.addClass("omd-sync-required-modal");
     const failed = this.event.syncState === "error";
-    this.titleEl.setText(failed ? "Calendar sync paused" : "Calendar has newer changes");
+    const contentChanged = Boolean(this.event.conflictExternal);
+    this.titleEl.setText(failed ? "Calendar sync paused" : contentChanged ? "Calendar has newer changes" : "Verify Calendar link");
     this.contentEl.createEl("p", {
       text: failed
         ? "OMD Home could not safely read Calendar. Check Calendar setup in OMD Home settings, then retry Sync. The event has not been treated as missing."
-        : "Import the newer Calendar version before editing this linked note, so the external change is not overwritten.",
+        : contentChanged
+          ? "Import the newer Calendar version before editing this linked note, so the external change is not overwritten."
+          : "The note and Calendar event fields agree. Retry sync to verify the Calendar identifiers before editing this linked note.",
     });
     const actions = new Setting(this.contentEl)
       .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()))
-      .addButton((button) => button.setCta().setButtonText(failed ? "Retry sync" : "Import Calendar change").onClick(async () => {
+      .addButton((button) => button.setCta().setButtonText(!failed && contentChanged ? "Import Calendar change" : "Retry sync").onClick(async () => {
         await runCalendarModalAction(this, this.onSync, "Could not sync Calendar");
       }));
     actions.settingEl.addClass("omd-modal-actions");
@@ -875,7 +900,7 @@ class EventEditorModal extends Modal {
         new Setting(this.contentEl)
           .setName("Check calendar again")
           .setDesc("Sync all linked events and recheck this event before making a copy.")
-          .addButton((button) => button.setCta().setButtonText("Retry full sync").onClick(async () => {
+          .addButton((button) => button.setCta().setButtonText("Retry sync").onClick(async () => {
             await this.retryCalendarSync();
           }));
       }
@@ -1093,6 +1118,7 @@ export function calendarEditorCapabilities(event: CalendarEventRecord): Calendar
 export function calendarEditorSaveBlockReason(event: CalendarEventRecord): string | undefined {
   if (event.source === "linked" && (event.syncState === "unavailable" || event.syncState === "error")) {
     const recovery = calendarRecoveryPresentation(event);
+    if (event.unavailableReason === "write-result-unknown" && recovery) return recovery.description;
     if (event.syncState === "error") {
       if (isCalendarNoteErrorRecord(event)) {
         return "Fix the event note and Retry Sync, or Delete event note";

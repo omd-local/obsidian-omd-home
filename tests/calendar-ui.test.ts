@@ -142,6 +142,16 @@ test("Calendar recovery keeps Recreate behind an explicit duplicate-risk confirm
   assert.equal(calendarRecoveryPresentation({ syncState: "clean" }), null);
 });
 
+test("unknown Calendar write outcomes require Sync without offering another create", () => {
+  const presentation = calendarRecoveryPresentation({
+    syncState: "unavailable", unavailableReason: "write-result-unknown",
+  });
+  assert.equal(presentation?.label, "Calendar write not confirmed");
+  assert.match(presentation?.description ?? "", /may already contain.*Retry Sync.*Do not.*Save/i);
+  assert.equal(presentation?.showRecreate, false);
+  assert.equal(presentation?.showRetrySync, true);
+});
+
 test("Calendar recovery summary includes only linked notes with actionable recovery states", () => {
   const base = {
     start: "2026-10-08T10:00:00.000Z",
