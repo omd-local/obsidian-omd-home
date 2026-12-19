@@ -8,7 +8,7 @@ Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
 
 <sub>OMD HOME // 0.2.5 · Desktop only</sub>
 
-**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
+**[Get started](#install)** · [User guides](#guides-and-support) · [Reader feedback](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
 
 ## About
 
@@ -845,6 +845,10 @@ more than one URL, or a non-HTTP(S) scheme is rejected instead of guessing.
 ## Guides and support
 
 <a id="release-and-contributor-guides"></a>
+
+Could you get back to the original webpage after reviewing your note? [Tell us how it went](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform).
+
+[Manage the feedback form](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit) (Google Forms editors only).
 
 | Read this | When you need it |
 |---|---|
