@@ -370,11 +370,18 @@ OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享
 
 ## 11. 选装：Apple Calendar
 
-**这是进阶选装，不影响基础 Capture 或 Vault 内的 Markdown 日历。** 同步 Apple Calendar，以及已加入 macOS Calendar 的 Google / Outlook 账户，需要 **macOS 14+、独立 EventKit helper、Calendar 权限和明确选定的日历**。BRAT 和三个标准插件文件都不包含 helper。
+**这是选装，不影响基础 Capture 或 Vault 内的 Markdown 日历。** 同步 Apple Calendar，以及已加入 macOS Calendar 的 Google / Outlook 账户，需要 **macOS 14+、独立 EventKit helper、Calendar 权限和明确选定的日历**。BRAT 和三个标准插件文件都不包含 helper。
 
-### 11A. 编译 helper
+### 11A. 获取匹配的 helper
 
-目前需要在这台 Mac 上从匹配插件的源码编译。这个选装 helper 需要 Xcode Command Line Tools；Homebrew 后端安装也可能要求当前 CLT。缺少时用 `xcode-select --install` 发出请求，等系统安装真正完成后，再在 Terminal 检查：
+测试 `source_commit` 为 **0d9153c544b1a381ca990665e370f574182a8735** 的 Calendar QA 候选时，先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 自行下载、校验和解压。此路线无需安装 Swift、Xcode 或 Command Line Tools；这个测试包尚未经过 Apple 公证。
+
+公开的 **0.2.5 Release 目前仍只有三个插件文件**。版本号相同不代表源码相同，不要把候选 helper 用于其他提交。插件和 Obsidian 社区目录都不会安装或更新 helper。
+
+<details>
+<summary>开发者备用方式：从匹配源码编译</summary>
+
+没有匹配预编译包时，可在这台 Mac 上从匹配插件的源码编译。这个选装 helper 需要 Xcode Command Line Tools；Homebrew 后端安装也可能要求当前 CLT。缺少时用 `xcode-select --install` 发出请求，等系统安装真正完成后，再在 Terminal 检查：
 
 ```bash
 swift --version
@@ -400,9 +407,11 @@ open dist
 
 成功时 Terminal 会输出 helper 版本信息，Finder 打开 `dist` 并显示 **omd-eventkit** 可执行文件；不要双击这个文件。
 
+</details>
+
 ### 11B. 用 Finder 复制，不用输入隐藏路径
 
-1. 在 `dist` 选中 **omd-eventkit**，按 **⌘C**。
+1. 在已校验并解压的 helper 文件夹中（源码构建则在 `dist` 中）选中 **omd-eventkit**，按 **⌘C**。
 2. 回 Obsidian 的 **Settings → Community plugins**，点文件夹图标，再在 Finder 打开 **omd-home**。
 3. 按 **⌘V** 复制 helper，与 `main.js`、`manifest.json`、`styles.css` 放在同一层；保留可执行权限。更新 helper 时先停用 OMD Home，替换后再启用。
 4. 回 **Settings → OMD Home → Calendar**，点 **Refresh calendars**，系统询问时授予日历访问权限。
@@ -412,7 +421,7 @@ open dist
 
 **完成标志：选中的日历和测试事件能加载并核对。** 双方都修改时需要选择保留哪边。拒绝权限后可到 **System Settings → Privacy & Security → Calendars** 调整。
 
-如果希望 helper 保存在别处，复制实际可执行文件的路径，在 **Calendar → Advanced Calendar helper → Helper override** 中粘贴；不要选源码或 `dist` 文件夹。源码目录被移动后要更新 override。
+如果希望 helper 保存在别处，复制实际可执行文件的路径，在 **Calendar → Advanced Calendar helper → Helper override** 中粘贴；不要选源码或 `dist` 文件夹。可执行文件被移动后要更新 override。
 
 ## 12. 升级、备份与演示前检查
 
@@ -422,7 +431,7 @@ open dist
 - **BRAT 安装：** 第 2 节的备用方式固定在 0.2.5，后续版本不会自动替换它。准备升级时在 BRAT 的插件列表中修改该插件的版本选择；选择要用的新版本后再更新，不必改成 Latest version。
 - **手动安装：** 从目标 release 下载同版本三个文件，只替换 `main.js`、`manifest.json`、`styles.css`，保留 `data.json` 和 `omd-eventkit`。不要删除整个插件文件夹来更新。
 - **后端：** 按第 4 节通过原有 Homebrew 或源码／Python 环境路线升级；插件不代为更新。先停止任务，升级后重新检查版本和能力。
-- **Calendar helper：** 有更新时按第 11 节从匹配 tag 重新编译并替换。
+- **Calendar helper：** 有匹配的预编译包时，自行下载和校验，再按第 11 节替换。源码编译保留为开发者备用方式；插件不更新 helper。
 
 重新启用插件并重开 Obsidian，检查 OMD 及实际使用的 AI / Calendar。回退时停用插件，恢复备份文件和设置，不删除笔记。不要用演示 Vault 的设置覆盖自己的资料库。
 
