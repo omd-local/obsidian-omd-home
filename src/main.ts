@@ -471,7 +471,9 @@ export default class OmdHomePlugin extends Plugin {
       if (isHostedApiProvider(this.settings.aiProvider)) {
         void this.ensureHostedCredentialState(this.settings.aiProvider);
       }
-      if (Platform.isMacOS && this.hasEventKitHelper()) void this.refreshExternalCalendars(false);
+      if (Platform.isMacOS && this.settings.selectedCalendarIds.length > 0 && this.hasEventKitHelper()) {
+        void this.refreshExternalCalendars(false);
+      }
       void this.restoreHomeViews()
         .catch(() => {
           if (!this.unloaded) new Notice("OMD Home could not restore its tab. Use the ribbon button to try again.");

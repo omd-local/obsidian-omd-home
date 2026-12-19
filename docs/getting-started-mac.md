@@ -372,6 +372,8 @@ OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享
 
 **这是进阶选装，不影响基础 Capture 或 Vault 内的 Markdown 日历。** 同步 Apple Calendar，以及已加入 macOS Calendar 的 Google / Outlook 账户，需要 **macOS 14+、独立 EventKit helper、Calendar 权限和明确选定的日历**。BRAT 和三个标准插件文件都不包含 helper。
 
+**授权前请先了解：** macOS 要求 helper 获得日历事件的 **Full Access** 才能读取事件；EventKit 没有系统级只读权限。OMD Home 先读取日历名称和来源供你选择，常规展示和同步使用选中的日历。核对已有链接、移动后的事件，或执行用户明确确认的 **Recreate** 恢复时，可能查找其他日历中的事件，以免错改或重复创建。筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。写入仍要求日历可写，并通过相应的保存或同步操作进行。参见 [Apple 的日历访问说明](https://developer.apple.com/documentation/eventkit/accessing-the-event-store)。
+
 ### 11A. 编译 helper
 
 目前需要在这台 Mac 上从匹配插件的源码编译。这个选装 helper 需要 Xcode Command Line Tools；Homebrew 后端安装也可能要求当前 CLT。缺少时用 `xcode-select --install` 发出请求，等系统安装真正完成后，再在 Terminal 检查：
@@ -404,13 +406,15 @@ open dist
 
 1. 在 `dist` 选中 **omd-eventkit**，按 **⌘C**。
 2. 回 Obsidian 的 **Settings → Community plugins**，点文件夹图标，再在 Finder 打开 **omd-home**。
-3. 按 **⌘V** 复制 helper，与 `main.js`、`manifest.json`、`styles.css` 放在同一层；保留可执行权限。更新 helper 时先停用 OMD Home，替换后再启用。
-4. 回 **Settings → OMD Home → Calendar**，点 **Refresh calendars**，系统询问时授予日历访问权限。
-5. 只打开允许 OMD 访问的日历开关，并把一个可写的测试日历设为 **Default calendar**。
+3. 按 **⌘V** 复制 helper，与 `main.js`、`manifest.json`、`styles.css` 放在同一层；保留可执行权限。更新 helper 时先停用 OMD Home，只替换 `omd-eventkit`，保留 `data.json` 和笔记，再启用插件。helper 的 macOS 权限提示改动需要按 11A 从匹配源码重新构建，再在这里替换；只更新三个插件文件不会更新 helper。
+4. 回 **Settings → OMD Home → Calendar**，首次点 **Check helper**（已检查后为 **Refresh calendars**）。**Check helper** 会先检查辅助程序协议，再读取日历名称和来源，并可能触发 macOS 日历授权提示。系统询问时授予访问权限。
+5. 选择用于常规展示和同步的日历，并把一个可写的测试日历设为 **Default calendar**。标为 **Read only** 的日历可以查看，但不能作为写入目标。
 6. 关闭设置，按 **⌘P** 运行 **OMD Home: Create event**。填测试标题、Start 和 End，在 **Destination** 选 **Vault + 你的测试日历名称**，点 **Save**。
 7. 在 OMD Home 的 Calendar 和系统 Calendar app 核对这个事件，并打开它的 Vault 笔记。只在系统 Calendar 新建一个普通事件，不会自动生成 Vault 笔记。
 
-**完成标志：选中的日历和测试事件能加载并核对。** 双方都修改时需要选择保留哪边。拒绝权限后可到 **System Settings → Privacy & Security → Calendars** 调整。
+**完成标志：选中的日历和测试事件能加载并核对。** 双方都修改时需要选择保留哪边。
+
+**拒绝或撤回权限后：** 打开 **System Settings → Privacy & Security → Calendars**，允许 macOS 显示的对应 helper 或宿主条目。helper 名称是 **OMD Home Calendar Bridge**，系统也可能显示可执行文件或宿主名称。返回 **Settings → OMD Home → Calendar → Refresh calendars**，再检查选中的日历和可写的 **Default calendar**。仍不可用时，可以继续使用 Markdown 日历，先检查界面显示的 helper 错误再重试；同步失败不代表保存成功。
 
 如果希望 helper 保存在别处，复制实际可执行文件的路径，在 **Calendar → Advanced Calendar helper → Helper override** 中粘贴；不要选源码或 `dist` 文件夹。源码目录被移动后要更新 override。
 
@@ -449,7 +453,7 @@ open dist
 | AI 检查失败 | 保持 Ollama 运行，确认模型已下载；在 AI answers 点 Check setup，文本和 embedding 分别检查。 |
 | 完成后 Current task 消失 | 卡片只显示执行中工作，到 Inbox 打开结果。 |
 | 网页拒绝访问或需登录 | 换无需登录的公开页，或 Capture 自己获准保存的本地副本；特定平台按第 10 节配置。 |
-| Calendar 没有结果 | 看 helper 是否放对目录或 override 是否指向文件，检查系统权限，再 Refresh calendars 并选择日历。 |
+| Calendar 没有结果 | 看 helper 是否放对目录或 override 是否指向文件，检查系统权限。点 **Check helper**（已检查后为 **Refresh calendars**），系统询问时授予访问权限，再选择日历。 |
 
 反馈提供插件和 OMD 版本、Mac 芯片、失败步骤、错误文字；需要时附诊断输出，先移除个人路径。不要附整个 Vault、API key 或 cookie 内容。
 

@@ -267,6 +267,10 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       return;
     }
 
+    new Setting(container)
+      .setName("Calendar permission")
+      .setDesc("macOS requires full access to read events. OMD Home lists calendar names and sources so you can choose calendars for display and sync. Linked-event checks and recreate recovery may inspect other calendars to find moved events or avoid duplicates. Your selection is an OMD Home rule, not a macOS permission limit.");
+
     const initialHelper = calendarHelperPresentation(
       this.plugin.settings.eventKitHelperPath,
       this.plugin.resolvedEventKitHelperPath(),
