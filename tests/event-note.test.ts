@@ -63,6 +63,26 @@ test("pending linked writes survive an Obsidian reload for recovery", () => {
   assert.equal(parsed?.externalModifiedAt, "2026-07-22T21:31:00.000Z");
 });
 
+test("unknown write recovery survives frontmatter reload without enabling an ordinary retry", () => {
+  const markdown = serializeEventNote({
+    ...event, syncState: "unavailable", unavailableReason: "write-result-unknown",
+    clientRequestId: "once-only-request",
+  });
+  assert.match(markdown, /calendar-unavailable-reason: write-result-unknown/);
+  const frontmatter = Object.fromEntries(markdown.split("\n").slice(1, markdown.split("\n").indexOf("---", 1)).map((line) => {
+    const split = line.indexOf(":");
+    const raw = line.slice(split + 1).trim();
+    try { return [line.slice(0, split), JSON.parse(raw)]; } catch { return [line.slice(0, split), raw]; }
+  }));
+  const restored = recordFromFrontmatter("Calendar/Events/recovery.md", frontmatter);
+  assert.equal(restored?.unavailableReason, "write-result-unknown");
+  assert.equal(restored?.clientRequestId, "once-only-request");
+  assert.equal(restored?.syncState, "unavailable");
+  assert.equal(recordFromFrontmatter("Calendar/Events/recovery.md", {
+    ...frontmatter, "calendar-unavailable-reason": "unrecognized-value",
+  })?.unavailableReason, undefined);
+});
+
 test("frontmatter parser fails closed for non-events", () => {
   assert.equal(recordFromFrontmatter("Notes/a.md", { type: "note" }), null);
 });

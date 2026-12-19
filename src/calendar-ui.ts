@@ -1,5 +1,5 @@
 import type { CalendarEventRecord, CalendarUnavailableReason, EventSource } from "./model";
-import { isCalendarNoteErrorRecord } from "./calendar-sync.ts";
+import { CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE, isCalendarNoteErrorRecord } from "./calendar-sync.ts";
 
 export const EVENT_SOURCE_ORDER = ["vault", "external", "linked"] as const satisfies readonly EventSource[];
 
@@ -122,6 +122,12 @@ export interface CalendarRecoveryPresentation {
 }
 
 const UNAVAILABLE_PRESENTATIONS: Record<CalendarUnavailableReason, CalendarRecoveryPresentation> = {
+  "write-result-unknown": {
+    label: "Calendar write not confirmed",
+    description: CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE,
+    showRecreate: false,
+    showRetrySync: true,
+  },
   "confirmed-missing": {
     label: "Calendar event not verified",
     description: "The saved Calendar identifier may have changed after a move or full sync. Retry Sync, or use Recreate… only after checking that the event is gone in Calendar.",

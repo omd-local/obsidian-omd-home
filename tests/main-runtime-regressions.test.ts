@@ -41,6 +41,7 @@ import {
   CALENDAR_EVENT_DELETE_CONFIRMATION,
   CALENDAR_NOTE_DELETE_CONFIRMATION,
   CALENDAR_RECREATE_CONFIRMATION,
+  CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE,
   CalendarPartialActionError,
   calendarFetchWindow,
   calendarIdentityKeys,
@@ -93,6 +94,7 @@ function loadMethods(file: string, names: string[], dependencies: Record<string,
     CALENDAR_EVENT_DELETE_CONFIRMATION,
     CALENDAR_NOTE_DELETE_CONFIRMATION,
     CALENDAR_RECREATE_CONFIRMATION,
+    CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE,
     CalendarPartialActionError,
     eventKitMutationDefinitelyDidNotCommit,
     eventSyncHash,
@@ -2972,6 +2974,207 @@ function conflictResolverHarness(event: CalendarEventRecord, outside: CalendarEv
   };
 }
 
+test("linked Save reports a refreshed conflict or read failure instead of silently succeeding", async () => {
+  for (const syncState of ["conflict", "error", "unavailable"] as const) {
+    const { note } = conflictFixture();
+    const event = { ...note, syncState: "clean" as const, conflictExternal: undefined };
+    const plugin = loadMethods("src/main.ts", ["saveCalendarEvent"], { linkedEventSaveBlockReason });
+    let writes = 0;
+    let refreshes = 0;
+    Object.assign(plugin, {
+      settings: { defaultExternalCalendarId: "cal_1" },
+      calendarNoteSnapshotForAction: async () => ({ event, markdown: "exact markdown" }),
+      isSelectedWritableCalendar: () => true,
+      pushLinkedEventToCalendar: async () => { writes++; return { ...event, syncState }; },
+      refreshCalendarEvents: async () => { refreshes++; },
+    });
+    await assert.rejects(plugin.saveCalendarEvent(event), (error: unknown) => (
+      error instanceof CalendarPartialActionError && /Nothing was overwritten.*(?:Review|Sync)/.test(error.message)
+    ));
+    assert.equal(writes, 1);
+    assert.equal(refreshes, 1);
+  }
+});
+
+test("ambiguous Calendar-only create preserves one recovery note and requires Sync before another Save", async () => {
+  const { external } = conflictFixture();
+  const draft = { ...external, id: "draft-once", appleItemId: undefined, appleExternalId: undefined };
+  const plugin = loadMethods("src/main.ts", ["saveCalendarEvent", "preserveAmbiguousCalendarMutation"]);
+  let upserts = 0;
+  let persisted: CalendarEventRecord | undefined;
+  Object.assign(plugin, {
+    ambiguousCalendarCreateIds: new Set(),
+    eventKitBridge: { upsert: async () => { upserts++; throw new EventKitMutationError("response lost", "unknown"); } },
+    writeCalendarNote: async (event: CalendarEventRecord) => {
+      persisted = { ...event, notePath: "Calendar/Events/once-only.md" };
+      return persisted;
+    },
+    refreshCalendarEvents: async () => {},
+    recordIssue() {},
+  });
+  await assert.rejects(plugin.saveCalendarEvent(draft), (error: unknown) => (
+    error instanceof CalendarPartialActionError && /did not confirm.*Sync.*not.*Save/i.test(error.message)
+  ));
+  assert.equal(persisted?.unavailableReason, "write-result-unknown");
+  assert.equal(persisted?.clientRequestId, draft.id);
+  await assert.rejects(plugin.saveCalendarEvent(draft), /Ordinary Save is blocked/);
+  assert.equal(upserts, 1);
+});
+
+test("linked ambiguous Save reports its retained recovery note without repeating the write", async () => {
+  const { note } = conflictFixture();
+  const draft = {
+    ...note, id: "linked-once", notePath: undefined, appleItemId: undefined,
+    appleExternalId: undefined, syncState: "clean" as const, conflictExternal: undefined,
+  };
+  const plugin = loadMethods("src/main.ts", ["saveCalendarEvent", "preserveAmbiguousCalendarMutation"], { linkedEventSaveBlockReason });
+  let pushes = 0;
+  let persisted: CalendarEventRecord | undefined;
+  Object.assign(plugin, {
+    settings: { defaultExternalCalendarId: "cal_1" },
+    ambiguousCalendarCreateIds: new Set(),
+    calendarCreatedNotePaths: new Map(),
+    calendarNoteCreateInFlight: new Set(),
+    isSelectedWritableCalendar: () => true,
+    pushLinkedEventToCalendar: async (event: CalendarEventRecord) => {
+      pushes++;
+      plugin.ambiguousCalendarCreateIds.add(event.id);
+      return await plugin.preserveAmbiguousCalendarMutation({ ...event, clientRequestId: event.id }, undefined, new Error("response lost"));
+    },
+    writeCalendarNote: async (event: CalendarEventRecord) => {
+      persisted = { ...event, notePath: "Calendar/Events/linked-once.md" };
+      return persisted;
+    },
+    refreshCalendarEvents: async () => {},
+    recordIssue() {},
+  });
+  await assert.rejects(plugin.saveCalendarEvent(draft), (error: unknown) => (
+    error instanceof CalendarPartialActionError && /did not confirm.*Sync.*not.*Save/i.test(error.message)
+  ));
+  assert.equal(persisted?.unavailableReason, "write-result-unknown");
+  assert.equal(plugin.calendarCreatedNotePaths.get(draft.id), persisted?.notePath);
+  await assert.rejects(plugin.saveCalendarEvent(draft), /Ordinary Save is blocked/);
+  assert.equal(pushes, 1);
+});
+
+test("read-only conflicts reject note write-back even when a stale descriptor says writable", async () => {
+  const { note, external } = conflictFixture();
+  const readOnly = { ...external, readOnly: true };
+  const harness = conflictResolverHarness({ ...note, conflictExternal: readOnly }, readOnly);
+  let pushes = 0;
+  harness.plugin.pushLinkedEventToCalendar = async () => { pushes++; return note; };
+  await assert.rejects(harness.plugin.resolveCalendarConflict({ ...note, conflictExternal: readOnly }, "vault"), /read-only.*Detach/i);
+  assert.equal(pushes, 0);
+  assert.equal(harness.writes, 0);
+  await harness.plugin.resolveCalendarConflict({ ...note, conflictExternal: readOnly }, "external");
+  assert.equal(harness.writes, 1, "the Calendar version can still safely update its vault note");
+});
+
+test("Recreate refuses an unconfirmed write before reading or creating anything", async () => {
+  const { note } = conflictFixture();
+  const plugin = loadMethods("src/main.ts", ["recreateCalendarEvent"]);
+  plugin.calendarNoteSnapshotForAction = () => assert.fail("must not read or create from an unconfirmed write");
+  await assert.rejects(plugin.recreateCalendarEvent({
+    ...note, syncState: "unavailable", unavailableReason: "write-result-unknown",
+  }, CALENDAR_RECREATE_CONFIRMATION, "cal_1", ["cal_1"]), /write.*not.*confirmed.*Sync/i);
+});
+
+test("unconfirmed write recovery survives a reload and an empty Sync without offering Recreate", async () => {
+  const { note } = conflictFixture();
+  const stored = {
+    ...note, appleItemId: undefined, appleExternalId: undefined, clientRequestId: "pending-request",
+    syncState: "unavailable" as const, unavailableReason: "write-result-unknown" as const,
+    conflictExternal: undefined,
+  };
+  const plugin = loadMethods("src/main.ts", ["performCalendarRefresh"], {
+    Platform: { isMacOS: true }, calendarFetchWindow, calendarIdentityKeys,
+    classifyLinkedChange, mergeExternalIntoLinked, summarizeCalendarSync,
+  });
+  Object.assign(plugin, {
+    settings: { selectedCalendarIds: ["cal_1"] },
+    app: {
+      vault: { getMarkdownFiles: () => [{ path: stored.notePath, stat: { mtime: 100 } }] },
+      metadataCache: { getFileCache: () => ({ frontmatter: { type: "event" } }) },
+    },
+    readCalendarNoteSnapshot: async () => ({ event: stored, markdown: serializeEventNote(stored) }),
+    hasEventKitHelper: () => true,
+    eventKitBridge: { events: async () => [] },
+    calendarWriteOverrides: new Map(), calendarEvents: [],
+    clearIssue() {}, recordIssue() {}, refreshOpenViews() {},
+  });
+  await plugin.performCalendarRefresh(true);
+  assert.equal(plugin.calendarEvents[0].unavailableReason, "write-result-unknown");
+  assert.match(linkedEventSaveBlockReason(plugin.calendarEvents[0]) ?? "", /not.*Save or Recreate/i);
+});
+
+for (const identity of ["existing-item", "request-only"] as const) {
+test(`Sync persists verified unknown-write recovery after read-only startup verification (${identity})`, async () => {
+  const { note } = conflictFixture();
+  const stored = {
+    ...note, conflictExternal: undefined, syncState: "unavailable" as const,
+    unavailableReason: "write-result-unknown" as const, clientRequestId: "pending-noop",
+    appleItemId: identity === "request-only" ? undefined : note.appleItemId,
+    appleExternalId: identity === "request-only" ? undefined : note.appleExternalId,
+  };
+  stored.syncHash = eventSyncHash(stored);
+  const outside = {
+    ...stored, source: "external" as const, notePath: undefined, syncState: "clean" as const,
+    unavailableReason: undefined, appleItemId: "item_1", appleExternalId: "external_1",
+  };
+  const plugin = loadMethods("src/main.ts", ["performCalendarRefresh"], {
+    Platform: { isMacOS: true }, calendarFetchWindow, calendarIdentityKeys,
+    classifyLinkedChange, mergeExternalIntoLinked, summarizeCalendarSync,
+  });
+  const written: CalendarEventRecord[] = [];
+  Object.assign(plugin, {
+    settings: { selectedCalendarIds: ["cal_1"] },
+    app: {
+      vault: { getMarkdownFiles: () => [{ path: stored.notePath, stat: { mtime: 100 } }] },
+      metadataCache: { getFileCache: () => ({ frontmatter: { type: "event" } }) },
+    },
+    readCalendarNoteSnapshot: async () => ({ event: stored, markdown: "current note" }),
+    hasEventKitHelper: () => true,
+    eventKitBridge: { events: async () => [outside], upsert: () => assert.fail("verified no-op must not write to Calendar") },
+    calendarWriteOverrides: new Map(), calendarEvents: [],
+    revalidateCalendarWrite: async () => ({ event: stored, external: outside, expectedMarkdown: "current note", blocked: false }),
+    writeCalendarNote: async (next: CalendarEventRecord, expectedMarkdown: string) => {
+      assert.equal(expectedMarkdown, "current note");
+      written.push(next);
+      return next;
+    },
+    clearIssue() {}, recordIssue() {}, refreshOpenViews() {},
+  });
+  await plugin.performCalendarRefresh(false);
+  assert.equal(written.length, 0, "startup verification must not rewrite the note or Calendar");
+  assert.equal(plugin.calendarEvents.length, 1, "the recovered external event must not appear as a second entry");
+  assert.equal(plugin.calendarEvents[0].id, stored.id);
+  assert.equal(plugin.calendarEvents[0].syncState, "pending");
+  assert.equal(plugin.calendarEvents[0].pendingDirection, "external");
+  assert.equal(plugin.calendarEvents[0].conflictExternal, undefined, "matching fields need verification, not a newer-content warning");
+  await plugin.performCalendarRefresh(true);
+  assert.equal(written.length, 1);
+  assert.equal(written[0].syncState, "clean");
+  assert.equal(written[0].unavailableReason, undefined);
+});
+}
+
+test("importing a read-only Calendar conflict keeps the user's note body", async () => {
+  const { note, external } = conflictFixture();
+  const readOnly = { ...external, readOnly: true };
+  const event = { ...note, conflictExternal: readOnly };
+  let markdown = `${serializeEventNote(event)}\nUser notes and highlights must remain.\n==Important passage==\n`;
+  const harness = conflictResolverHarness(event, readOnly);
+  harness.plugin.writeCalendarNote = async (next: CalendarEventRecord) => {
+    markdown = updateEventNote(markdown, next);
+    return next;
+  };
+  await harness.plugin.resolveCalendarConflict(event, "external");
+  assert.match(markdown, /title: "Calendar version"/);
+  assert.match(markdown, /calendar-read-only: true/);
+  assert.match(markdown, /User notes and highlights must remain\./);
+  assert.match(markdown, /==Important passage==/);
+});
+
 test("a conflict choice is rejected when the note changed after the modal opened", async () => {
   const { note, external } = conflictFixture();
   const harness = conflictResolverHarness(note, external);
@@ -3126,6 +3329,65 @@ test("a newly created Calendar note returns the created file mtime", async () =>
   plugin.readCalendarNoteSnapshotByPath = async () => ({ event: { ...saved }, markdown: "created markdown" });
   await assert.doesNotReject(plugin.calendarNoteSnapshotForAction(saved));
   assert.equal(plugin.calendarWriteOverrides.get(file.path).event.vaultModifiedAt, saved.vaultModifiedAt);
+});
+
+test("a newly created Calendar note waits for its indexed file before verifying fresh bytes", async () => {
+  class TestFile { path = "Calendar/Events/index-lag.md"; stat = { mtime: 100 }; }
+  const file = new TestFile();
+  const { note } = conflictFixture();
+  let markdown = "";
+  let indexed = false;
+  let waits = 0;
+  const plugin = loadMethods("src/main.ts", ["writeCalendarNote", "readCalendarNoteSnapshotByPath"], {
+    normalizeEventKitEvent: (event: CalendarEventRecord) => event,
+    serializeEventNote, eventNotePath: () => file.path, TFile: TestFile,
+    window: { setTimeout(callback: () => void, delay: number) { waits++; assert.equal(delay, 25); indexed = true; callback(); } },
+  });
+  Object.assign(plugin, {
+    ensureFolder: async () => {}, uniquePath: async () => file.path,
+    calendarWriteOverrides: new Map(),
+    app: { vault: {
+      getFileByPath: () => indexed ? file : null,
+      create: async (_path: string, content: string) => { markdown = content; return file; },
+    } },
+    readCalendarNoteSnapshot: async (indexedFile: TestFile) => {
+      assert.equal(indexedFile, file);
+      return { event: { ...note, notePath: file.path }, markdown };
+    },
+  });
+  const saved = await plugin.writeCalendarNote({ ...note, notePath: undefined });
+  const snapshot = await plugin.readCalendarNoteSnapshotByPath(saved.notePath);
+  assert.equal(snapshot.error, undefined);
+  assert.equal(snapshot.markdown, markdown);
+  assert.equal(waits, 1);
+});
+
+test("a deleted staged Calendar note fails closed after bounded indexing retries", async () => {
+  class TestFile { path = "Calendar/Events/deleted-stage.md"; stat = { mtime: 100 }; }
+  const { note } = conflictFixture();
+  let waits = 0;
+  let upserts = 0;
+  const plugin = loadMethods("src/main.ts", ["pushLinkedEventToCalendar", "readCalendarNoteSnapshotByPath"], {
+    normalizeEventKitEvent, serializeEventNote, TFile: TestFile,
+    window: { setTimeout(callback: () => void, delay: number) { waits++; assert.equal(delay, 25); callback(); } },
+  });
+  const staged = { ...note, notePath: "Calendar/Events/deleted-stage.md", syncState: "pending" as const };
+  Object.assign(plugin, {
+    calendarWriteOverrides: new Map([[staged.notePath, { event: staged, modifiedAt: 100 }]]),
+    writeCalendarNote: async () => staged,
+    app: { vault: { getFileByPath: () => null } },
+    readCalendarNoteSnapshot: async () => assert.fail("missing indexed file must not reuse old bytes"),
+    eventKitBridge: { upsert: async () => { upserts++; return note; } },
+  });
+  await assert.rejects(plugin.pushLinkedEventToCalendar({ ...note, notePath: undefined }), /note no longer exists/);
+  assert.equal(waits, 3);
+  assert.equal(upserts, 0);
+
+  plugin.calendarWriteOverrides.clear();
+  waits = 0;
+  const missing = await plugin.readCalendarNoteSnapshotByPath("Calendar/Events/unrelated-missing.md");
+  assert.match(missing.error, /no longer exists/);
+  assert.equal(waits, 0, "ordinary missing paths must not be delayed");
 });
 
 test("dismissing the current issue clears its matching capture retry and preserves exact-ID semantics", () => {

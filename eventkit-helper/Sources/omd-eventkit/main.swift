@@ -2,6 +2,8 @@ import EventKit
 import Foundation
 import Darwin
 
+extension EKEvent: CalendarDateWritable {}
+
 struct CalendarsResponse: Encodable { let ok = true; let calendars: [CalendarDescriptor] }
 struct EventsResponse: Encodable { let ok = true; let events: [EventRecord] }
 struct EventResponse: Encodable { let ok = true; let event: EventRecord }
@@ -182,15 +184,7 @@ struct OmdEventKit {
             event = created
         }
         event.title = input.title
-        event.isAllDay = input.allDay
-        if input.allDay {
-            // EventKit stores all-day boundaries as Date values. Anchor the note's
-            // floating YYYY-MM-DD dates in Calendar's local time zone so a UTC
-            // conversion cannot move either exclusive boundary to another day.
-            event.timeZone = Calendar.current.timeZone
-        }
-        event.startDate = dateRange.start
-        event.endDate = dateRange.end
+        applyEventDateRange(event, dateRange: dateRange, allDay: input.allDay)
         event.location = input.location
         try store.save(event, span: span, commit: true)
         try emit(EventResponse(event: eventRecord(event)))
@@ -223,12 +217,13 @@ func requireUnchangedExternalVersion(_ expectedValue: String?, for event: EKEven
 }
 
 func eventRecord(_ event: EKEvent) -> EventRecord {
-    let localTimeZone = event.timeZone ?? Calendar.current.timeZone
+    // EventKit returns floating/all-day dates in the system's default zone.
+    let localTimeZone = Calendar.current.timeZone
     return EventRecord(
         id: eventRecordId(event),
         title: event.title ?? "Untitled event",
         start: event.isAllDay ? dateOnlyString(event.startDate, timeZone: localTimeZone) : isoString(event.startDate),
-        end: event.isAllDay ? dateOnlyString(event.endDate, timeZone: localTimeZone) : isoString(event.endDate),
+        end: event.isAllDay ? dateOnlyString(allDayExclusiveEnd(event.endDate, timeZone: localTimeZone), timeZone: localTimeZone) : isoString(event.endDate),
         allDay: event.isAllDay,
         calendar: event.calendar.title,
         source: "external",
@@ -341,7 +336,7 @@ func createPayloadMatches(
 ) -> Bool {
     event.title == input.title
         && sameInstant(event.startDate, dateRange.start)
-        && sameInstant(event.endDate, dateRange.end)
+        && sameInstant(event.isAllDay ? allDayExclusiveEnd(event.endDate, timeZone: Calendar.current.timeZone) : event.endDate, dateRange.end)
         && event.isAllDay == input.allDay
         && (event.location ?? "") == (input.location ?? "")
         && event.calendar.calendarIdentifier == calendar.calendarIdentifier
@@ -416,14 +411,6 @@ func dateOnly(_ value: String, timeZone: TimeZone) throws -> Date {
         throw HelperError.invalidArguments("Invalid all-day calendar date")
     }
     return date
-}
-
-func dateOnlyString(_ value: Date, timeZone: TimeZone) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.locale = Locale(identifier: "en_US_POSIX")
-    calendar.timeZone = timeZone
-    let components = calendar.dateComponents([.year, .month, .day], from: value)
-    return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
 }
 
 func isoDateTime(_ value: String) throws -> Date {

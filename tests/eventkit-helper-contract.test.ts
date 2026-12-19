@@ -6,6 +6,10 @@ const helperSource = readFileSync(
   new URL("../eventkit-helper/Sources/omd-eventkit/main.swift", import.meta.url),
   "utf8",
 );
+const dateBoundarySource = readFileSync(
+  new URL("../eventkit-helper/Sources/omd-eventkit/CalendarDateBoundaries.swift", import.meta.url),
+  "utf8",
+);
 
 function sourceBetween(start: string, end: string): string {
   const startIndex = helperSource.indexOf(start);
@@ -84,7 +88,7 @@ test("idempotent recovery rejects marker collisions whose payload differs", () =
   for (const contract of [
     /event\.title == input\.title/u,
     /sameInstant\(event\.startDate, dateRange\.start\)/u,
-    /sameInstant\(event\.endDate, dateRange\.end\)/u,
+    /sameInstant\(event\.isAllDay \? allDayExclusiveEnd\(event\.endDate, timeZone: Calendar\.current\.timeZone\) : event\.endDate, dateRange\.end\)/u,
     /event\.isAllDay == input\.allDay/u,
     /\(event\.location \?\? ""\) == \(input\.location \?\? ""\)/u,
     /event\.calendar\.calendarIdentifier == calendar\.calendarIdentifier/u,
@@ -181,8 +185,10 @@ test("EventKit all-day writes parse date-only exclusive bounds in Calendar local
   );
   assert.match(
     helperSource,
-    /if input\.allDay \{[\s\S]*event\.timeZone = Calendar\.current\.timeZone[\s\S]*\}\s*event\.startDate = dateRange\.start\s*event\.endDate = dateRange\.end/u,
+    /applyEventDateRange\(event, dateRange: dateRange, allDay: input\.allDay\)/u,
   );
+  assert.match(dateBoundarySource, /if allDay \{[\s\S]*event\.timeZone = nil[\s\S]*\}\s*event\.startDate = dateRange\.start\s*event\.endDate = dateRange\.end[\s\S]*event\.isAllDay = allDay/u);
+  assert.doesNotMatch(dateBoundarySource, /event\.timeZone = (?!nil)/u);
   assert.match(
     helperSource,
     /let start = input\.allDay\s*\? try dateOnly\(input\.start, timeZone: localTimeZone\)\s*:\s*try isoDateTime\(input\.start\)/u,
@@ -202,8 +208,12 @@ test("EventKit all-day reads preserve date-only note boundaries instead of conve
   );
   assert.match(
     helperSource,
-    /end: event\.isAllDay \? dateOnlyString\(event\.endDate, timeZone: localTimeZone\) : isoString\(event\.endDate\)/u,
+    /end: event\.isAllDay \? dateOnlyString\(allDayExclusiveEnd\(event\.endDate, timeZone: localTimeZone\), timeZone: localTimeZone\) : isoString\(event\.endDate\)/u,
   );
+  assert.match(helperSource, /let localTimeZone = Calendar\.current\.timeZone/u);
+  assert.match(dateBoundarySource, /if end == startOfDay \{ return end \}/u);
+  assert.match(dateBoundarySource, /calendar\.dateInterval\(of: \.day, for: end\)\?\.end/u);
+  assert.doesNotMatch(dateBoundarySource, /86_?400/u);
 });
 
 test("EventKit timed writes still require an ISO date-time with an explicit time zone", () => {
