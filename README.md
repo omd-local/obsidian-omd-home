@@ -926,8 +926,8 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 
 ## Author
 
-OMD Home is created and maintained by **Jacquelin Ruan**
-([shion92](https://github.com/shion92)), with OMD Local contributors.
+**Jacquelin Ruan** ([shion92](https://github.com/shion92)) built OMD Home
+and maintains it with OMD Local contributors.
 The project focuses on bringing source capture and note review into your own
 Markdown vault, with optional tools you choose to enable.
 
@@ -938,10 +938,11 @@ Markdown vault, with optional tools you choose to enable.
 If OMD Home helps your workflow, you can support it by sharing feedback,
 reporting bugs, or [starring the repository](https://github.com/omd-local/obsidian-omd-home).
 
-[Sponsor Jacquelin Ruan on GitHub Sponsors](https://github.com/sponsors/shion92) to help maintain
-OMD Home, fix compatibility issues, and improve setup guides. Sponsorship is
-optional and does not unlock features or change the project's license. Optional
-hosted AI services may charge their own usage fees.
+Sponsorship helps fund maintenance, compatibility fixes, and better setup
+guides. It’s optional, and everyone gets the same features under the same
+license. Optional hosted AI services may charge their own usage fees.
+
+[Sponsor on GitHub Sponsors](https://github.com/sponsors/shion92)
 
 ## License
 
