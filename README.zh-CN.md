@@ -8,7 +8,7 @@
 
 <sub>OMD HOME // 0.2.5 · 仅支持桌面端</sub>
 
-**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
+**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
 
 ## 关于
 
@@ -331,7 +331,7 @@ OMD Home 不会下载模型、自动选择模型或自动切换服务商。模�
 
 ### Apple 日历设置
 
-Apple 日历集成需要 macOS 14+ 和单独构建的 EventKit 辅助程序。按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)，克隆固定的 0.2.5 源码，用 Swift 6+ 和 Xcode Command Line Tools 构建，再通过 Finder 将 `omd-eventkit` 复制到实际插件文件夹。辅助程序通过 `sh scripts/build-eventkit.sh` 构建，不需要 Node.js 或 npm 依赖。仅使用 Markdown 日程时不需要辅助程序。
+Apple 日历集成需要 macOS 14+ 和单独安装的 EventKit 辅助程序。匹配 Calendar QA 候选的测试请先看[预编译 helper 指南](docs/calendar-helper-download.md)：手动下载和解压，无需 Swift 或 Xcode。指南注明精确候选提交；测试 helper 尚未经过 Apple 公证。公开的 **0.2.5 Release 仍只有三个插件文件**，社区目录安装不会安装或更新 helper。[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)包含设置和开发者源码编译备用方式。基础 Capture 和仅保存在 Vault 的 Markdown 日程不需要 helper。
 
 macOS 要求辅助程序获得日历事件的 **Full Access** 才能读取事件。OMD Home 先读取日历名称和来源供你选择，常规展示和同步使用选中的日历。这个筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。
 
@@ -568,7 +568,7 @@ GitHub Release 文件必须且仅包含 `main.js`、`manifest.json` 和 `styles.
 
 ## 作者
 
-OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建并维护，OMD Local 贡献者共同参与。项目专注于把来源采集和笔记审阅接到自己的 Markdown 仓库，可选工具由你按需启用。
+**Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建了 OMD Home，并与 OMD Local 贡献者共同维护。你可以在自己的 Markdown 仓库中采集资料、审阅笔记，并按需启用其他工具。
 
 [在 LinkedIn 关注开发者](https://www.linkedin.com/in/jacquelin-r-915655123/) · [反馈问题或建议](https://github.com/omd-local/obsidian-omd-home/issues) · [参与贡献](CONTRIBUTING.md)
 
@@ -576,7 +576,9 @@ OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建
 
 如果 OMD Home 对你的工作流有帮助，欢迎分享反馈、报告问题，或[在 GitHub 上为项目点 Star](https://github.com/omd-local/obsidian-omd-home)。
 
-计划中的可选赞助将用于维护、兼容性修复和更清楚的设置指南。赞助不会解锁功能；开通后再添加支持链接。可选的云端 AI 服务仍可能另行收取使用费。
+赞助完全自愿，用于维护 OMD Home、修复兼容性问题和改进设置指南。是否赞助都不影响插件功能和许可条件。可选的云端 AI 服务仍可能另行收取使用费。
+
+[通过 GitHub Sponsors 赞助项目](https://github.com/sponsors/shion92)
 
 ## 许可
 

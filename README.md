@@ -8,7 +8,7 @@ Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
 
 <sub>OMD HOME // 0.2.5 · Desktop only</sub>
 
-**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
+**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
 
 ## About
 
@@ -518,12 +518,13 @@ it never writes the file for you.
 
 ### Apple Calendar setup
 
-Apple Calendar integration needs macOS 14+ and a separately built EventKit helper.
-Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-to clone the pinned 0.2.5 source, build with Swift 6+ and Xcode Command Line
-Tools, and copy `omd-eventkit` through Finder into the actual plugin folder.
-The helper build uses `sh scripts/build-eventkit.sh`; it needs neither Node.js
-nor npm dependencies. Markdown-only events need no helper.
+Apple Calendar integration needs macOS 14+ and a separately installed EventKit helper.
+For the matching Calendar QA candidate, use the [precompiled helper guide](docs/calendar-helper-download.md):
+manual download and extraction require no Swift or Xcode. The guide identifies the exact
+candidate commit; the test helper is not an Apple-notarized release. The public **0.2.5
+Release still contains only the three plugin files**, and a Community Plugins install
+does not install or update the helper. Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
+for setup or the developer source-build fallback. Basic Capture and Markdown-only events need no helper.
 
 macOS requires **Full Access** for the helper to read Calendar events. OMD Home
 lists calendar names and sources so you can choose calendars for normal display
@@ -914,8 +915,8 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 
 ## Author
 
-OMD Home is created and maintained by **Jacquelin Ruan**
-([shion92](https://github.com/shion92)), with OMD Local contributors.
+**Jacquelin Ruan** ([shion92](https://github.com/shion92)) built OMD Home
+and maintains it with OMD Local contributors.
 The project focuses on bringing source capture and note review into your own
 Markdown vault, with optional tools you choose to enable.
 
@@ -926,9 +927,11 @@ Markdown vault, with optional tools you choose to enable.
 If OMD Home helps your workflow, you can support it by sharing feedback,
 reporting bugs, or [starring the repository](https://github.com/omd-local/obsidian-omd-home).
 
-Optional sponsorship is planned to support maintenance, compatibility fixes,
-and clearer setup guides. It will not unlock features; a support link will be
-added when available. Optional hosted AI services may charge their own usage fees.
+Sponsorship helps fund maintenance, compatibility fixes, and better setup
+guides. It’s optional, and everyone gets the same features under the same
+license. Optional hosted AI services may charge their own usage fees.
+
+[Sponsor on GitHub Sponsors](https://github.com/sponsors/shion92)
 
 ## License
 

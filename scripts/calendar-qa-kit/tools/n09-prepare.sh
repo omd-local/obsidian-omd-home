@@ -1,0 +1,57 @@
+#!/bin/sh
+# Preparation only: calendars is a read; no upsert is executed here.
+set -eu
+umask 077
+: "${OMD_CALENDAR_HELPER:?Set the verified helper absolute path first}"
+: "${OMD_QA_WORK:?Set the private QA work directory first}"
+: "${OMD_QA_PYTHON:?Set the working Python 3 interpreter first}"
+: "${OMD_QA_KIT:?Use Start Calendar QA.command}"
+case "$OMD_CALENDAR_HELPER" in /*) ;; *) echo 'Stop: absolute helper path required' >&2; exit 1 ;; esac
+[ -f "$OMD_CALENDAR_HELPER" ] && [ -x "$OMD_CALENDAR_HELPER" ]
+qa_python=$("$OMD_QA_PYTHON" - <<'PY'
+import os, sys
+from pathlib import Path
+runtime = Path(sys.executable).resolve(strict=True)
+if sys.version_info < (3, 7) or not runtime.is_absolute() or not runtime.is_file() or not os.access(runtime, os.X_OK):
+    raise SystemExit("Stop: a working, separately available Python 3.7+ runtime is required")
+print(runtime)
+PY
+)
+qa_fault_dir="$OMD_QA_WORK/fault"
+mkdir -m 700 "$qa_fault_dir"
+"$OMD_CALENDAR_HELPER" calendars > "$qa_fault_dir/calendars.json"
+qa_calendar_id=$("$qa_python" - "$qa_fault_dir/calendars.json" <<'PY'
+import json, sys
+from pathlib import Path
+response = json.loads(Path(sys.argv[1]).read_text())
+calendars = [c for c in response.get("calendars", []) if c.get("title") == "OMD QA A"]
+if response.get("ok") is not True or len(calendars) != 1:
+    raise SystemExit("Stop: expected exactly one OMD QA A calendar")
+calendar = calendars[0]
+if not calendar.get("allowsModifications") or not calendar.get("id"):
+    raise SystemExit("Stop: OMD QA A must be writable and have an ID")
+print(calendar["id"])
+PY
+)
+mkdir "$qa_fault_dir/python-bin"
+ln -s "$qa_python" "$qa_fault_dir/python-bin/python3"
+cp "$OMD_QA_KIT/tools/calendar-native-drop-response.sh" "$qa_fault_dir/omd-eventkit-qa-transport"
+chmod 700 "$qa_fault_dir/omd-eventkit-qa-transport"
+cat > "$qa_fault_dir/omd-eventkit-qa" <<'SH'
+#!/bin/sh
+set -eu
+qa_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+[ -x "$qa_dir/python-bin/python3" ] || { echo 'QA Python unavailable. Restore the real helper.' >&2; exit 2; }
+PATH="$qa_dir/python-bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH
+exec "$qa_dir/omd-eventkit-qa-transport" "$@"
+SH
+chmod 700 "$qa_fault_dir/omd-eventkit-qa"
+printf '%s\n' "$OMD_CALENDAR_HELPER" > "$qa_fault_dir/calendar-native-real-helper.txt"
+printf '%s\n' "$qa_calendar_id" > "$qa_fault_dir/calendar-native-target-id.txt"
+shasum -a 256 "$OMD_CALENDAR_HELPER" "$OMD_QA_KIT/tools/calendar-native-drop-response.sh" > "$qa_fault_dir/preparation-hashes.txt"
+touch "$qa_fault_dir/calendar-native-drop-next-upsert"
+printf 'QA helper override: %s/omd-eventkit-qa\n' "$qa_fault_dir"
+printf 'Restore real helper override immediately after ONE Save: %s\n' "$OMD_CALENDAR_HELPER"
+printf 'Private evidence: %s\n' "$qa_fault_dir"
+printf '%s\n' 'Do not Save twice. Restore the real helper, inspect Calendar, then Sync to reconcile. Never upload these private results.'

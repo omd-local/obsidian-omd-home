@@ -160,8 +160,13 @@ status separately from **Task** activity; an idle task does not mean OMD is read
   **Developer key → Save & check**, enable **Allow DeepSeek API answers**,
   choose an available model and run **Check setup**. Inspect and approve each
   request preview. Missing, unverified or expired disclosures still block requests.
-- Transcription, OCR and Calendar: use the relevant optional sections of the Mac
-  guide. The core wheel does not install these tools, helpers or models.
+- Calendar QA: use the [matching precompiled helper guide](calendar-helper-download.md)
+  for candidate `0d9153c544b1a381ca990665e370f574182a8735`. Download, verify and
+  extract it manually; no Swift or Xcode is needed. This is a non-notarized test
+  helper, not an addition to the public 0.2.5 Release. Plugin installation and
+  updates do not install or update it. Basic Capture and Markdown events do not need it.
+- Transcription and OCR: use the relevant optional sections of the Mac guide.
+  The core wheel does not install these tools, helpers or models.
 
 iPhone capture, SSH/URI pairing and experimental answer-verification prototypes
 are outside Home 0.2.5. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
