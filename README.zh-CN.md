@@ -8,7 +8,7 @@
 
 <sub>OMD HOME // 0.2.5 · 仅支持桌面端</sub>
 
-**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
+**[开始使用](#install)** · [用户指南](#guides-and-support) · [读者反馈](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
 
 ## 关于
 
@@ -499,6 +499,10 @@ Omnibox 的 **Commands** 也会搜索 Obsidian 核心功能和已启用社区插
 ## 用户指南与支持
 
 <a id="发布与贡献指南"></a>
+
+审阅笔记后，你能找回原网页吗？可以在[读者反馈表](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform)告诉我们哪一步顺利、哪一步卡住了。
+
+[反馈管理页](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit)（仅限有编辑权限的 Google 账号）。
 
 | 文档 | 适用场景 |
 |---|---|
