@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import test from "node:test";
+import { packageHelper, validateSourceIdentity } from "../scripts/package-calendar-helper.mjs";
+
+const archiveName = "omd-calendar-helper-macos-universal.tar.gz";
+const environment = {
+  GITHUB_SHA: "a".repeat(40),
+  GITHUB_REPOSITORY: "omd-local/obsidian-omd-home",
+  GITHUB_RUN_ID: "12345",
+};
+
+function fixture(t: { after: (callback: () => void) => void }) {
+  const root = mkdtempSync(join(tmpdir(), "omd-calendar-package-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const sourceDir = join(root, "source");
+  mkdirSync(sourceDir);
+  const sourceFiles = {
+    "manifest.json": '{"version":"0.2.5"}\n',
+    "LICENSE": "Synthetic packaging test license\n",
+    "eventkit-helper/Package.swift": "// swift-tools-version: 6.0\n",
+    "eventkit-helper/Info.plist": "<plist>synthetic metadata</plist>\n",
+    "eventkit-helper/omd-eventkit.entitlements": "<plist>synthetic entitlements</plist>\n",
+    "eventkit-helper/Sources/omd-eventkit/main.swift": "struct VersionResponse: Encodable { let ok = true; let version = 3 }\n",
+  };
+  for (const [file, content] of Object.entries(sourceFiles)) {
+    mkdirSync(dirname(join(sourceDir, file)), { recursive: true });
+    writeFileSync(join(sourceDir, file), content);
+  }
+  const git = (...args: string[]) => execFileSync("git", ["-C", sourceDir, ...args], { encoding: "utf8" }).trim();
+  git("init", "--quiet");
+  git("add", ".");
+  git("-c", "core.hooksPath=/dev/null", "-c", "user.name=Packaging Test", "-c", "user.email=packaging@example.invalid", "commit", "--quiet", "--no-gpg-sign", "-m", "Prepare isolated synthetic packaging fixture");
+  const sourceCommit = git("rev-parse", "HEAD");
+  const binaryPath = join(root, "omd-eventkit");
+  writeFileSync(binaryPath, '#!/bin/sh\nprintf \'{"ok":true,"version":3}\\n\'\n');
+  chmodSync(binaryPath, 0o755);
+  return { root, sourceDir, sourceCommit, binaryPath, outputDir: join(root, "output"), git };
+}
+
+function digest(path: string) {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+test("helper source rejects ambiguous references, mismatches, and tracked modifications", (t) => {
+  const setup = fixture(t);
+  for (const value of ["main", setup.sourceCommit.slice(0, 12), setup.sourceCommit + "\n", "A".repeat(40), "--help", ""]) {
+    assert.throws(() => validateSourceIdentity(setup.sourceDir, value), /full, lowercase/u);
+  }
+  assert.throws(() => validateSourceIdentity(setup.sourceDir, "0".repeat(40)), /expected/u);
+  assert.equal(validateSourceIdentity(setup.sourceDir, setup.sourceCommit), setup.sourceCommit);
+  const extraSource = join(setup.sourceDir, "eventkit-helper/Sources/omd-eventkit/Unexpected.swift");
+  writeFileSync(extraSource, "// Must not enter a build labeled with the original commit\n");
+  assert.throws(() => validateSourceIdentity(setup.sourceDir, setup.sourceCommit), /untracked files/u);
+  rmSync(extraSource);
+  writeFileSync(join(setup.sourceDir, "eventkit-helper/Info.plist"), "modified permission text");
+  assert.throws(() => validateSourceIdentity(setup.sourceDir, setup.sourceCommit), /tracked changes/u);
+  setup.git("add", "eventkit-helper/Info.plist");
+  assert.throws(() => validateSourceIdentity(setup.sourceDir, setup.sourceCommit), /tracked changes/u);
+});
+
+test("download archive preserves executable mode, both checksum layers, and distinct source identities", (t) => {
+  const setup = fixture(t);
+  const info = packageHelper({ ...setup, environment });
+  assert.equal(info.source_commit, setup.sourceCommit);
+  assert.equal(info.workflow_source_commit, environment.GITHUB_SHA);
+  assert.equal(info.protocol_version, 3);
+  assert.equal(info.plugin_version, "0.2.5");
+  assert.deepEqual(info.architectures, ["arm64", "x86_64"]);
+  assert.equal(info.minimum_macos_version, "14.0");
+  assert.equal(info.signing, "ad-hoc");
+  assert.equal(info.notarized, false);
+  assert.equal(info.executable_sha256, digest(setup.binaryPath));
+  const sourceFile = "eventkit-helper/Info.plist";
+  assert.equal(info.source_file_sha256[sourceFile], digest(join(setup.sourceDir, sourceFile)));
+  assert.equal(info.workflow_run_url, "https://github.com/omd-local/obsidian-omd-home/actions/runs/12345");
+  const archive = join(setup.outputDir, archiveName);
+  assert.equal(readFileSync(join(setup.outputDir, "SHA256SUMS"), "utf8"), `${digest(archive)}  ${archiveName}\n`);
+  const unpacked = join(setup.root, "downloaded");
+  mkdirSync(unpacked);
+  execFileSync("tar", ["-xzf", archive, "-C", unpacked]);
+  const bundle = join(unpacked, "omd-calendar-helper");
+  assert.equal(statSync(join(bundle, "omd-eventkit")).mode & 0o777, 0o755);
+  for (const line of readFileSync(join(bundle, "SHA256SUMS"), "utf8").trim().split("\n")) {
+    const [expected, file] = line.split("  ");
+    assert.equal(digest(join(bundle, file)), expected, file);
+  }
+  assert.deepEqual(JSON.parse(readFileSync(join(bundle, "build-info.json"), "utf8")), info);
+  const guide = readFileSync(join(bundle, "INSTALL.md"), "utf8");
+  assert.match(guide, /ad hoc signed, not Apple notarized/u);
+  assert.match(guide, /Command Line Tools\nare not needed/u);
+  assert.match(guide, /Check helper/u);
+  assert.doesNotMatch(guide, /xattr -|spctl --|sudo/u);
+  assert.equal(readFileSync(join(bundle, "LICENSE"), "utf8"), "Synthetic packaging test license\n");
+});
+
+test("packaging rejects nonexecutable and symlinked helpers and unknown workflow identity", (t) => {
+  const setup = fixture(t);
+  chmodSync(setup.binaryPath, 0o644);
+  assert.throws(() => packageHelper({ ...setup, environment }), /regular executable/u);
+  chmodSync(setup.binaryPath, 0o755);
+  const link = join(setup.root, "helper-link");
+  symlinkSync(setup.binaryPath, link);
+  assert.throws(() => packageHelper({ ...setup, binaryPath: link, environment }), /regular executable/u);
+  assert.throws(() => packageHelper({ ...setup, environment: { ...environment, GITHUB_SHA: "main" } }), /Workflow source commit/u);
+  assert.throws(() => packageHelper({ ...setup, environment: { ...environment, GITHUB_RUN_ID: "" } }), /workflow run identity/u);
+  assert.equal(existsSync(setup.outputDir), false);
+});
+
+test("packaging will not mix output artifacts or accept incompatible helper protocols", (t) => {
+  const setup = fixture(t);
+  mkdirSync(setup.outputDir);
+  writeFileSync(join(setup.outputDir, "old-build"), "preserve me");
+  assert.throws(() => packageHelper({ ...setup, environment }), /must be empty/u);
+  assert.equal(readFileSync(join(setup.outputDir, "old-build"), "utf8"), "preserve me");
+  writeFileSync(join(setup.sourceDir, "eventkit-helper/Sources/omd-eventkit/main.swift"),
+    "struct VersionResponse: Encodable { let ok = true; let version = 4 }\n");
+  setup.git("add", ".");
+  setup.git("-c", "core.hooksPath=/dev/null", "-c", "user.name=Packaging Test", "-c", "user.email=packaging@example.invalid", "commit", "--quiet", "--no-gpg-sign", "-m", "Exercise incompatible helper protocol fixture");
+  const sourceCommit = setup.git("rev-parse", "HEAD");
+  assert.throws(() => packageHelper({ ...setup, sourceCommit, environment }), /requires Calendar helper protocol 3/u);
+});
+
+test("packaging CLI rejects missing arguments before starting a build", () => {
+  const result = spawnSync(process.execPath, [resolve("scripts/package-calendar-helper.mjs")], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Usage:/u);
+});
