@@ -612,15 +612,35 @@ repaired or replaced file is used.
   Missing or incomplete models show manual setup guidance.
 - OMD setup actions copy official text or open an external guide. They never
   execute an installer or mutate a Python environment.
-- **Local tools and environment:** OMD Home uses your operating system, home
-  directory, `PATH`, and Conda/virtualenv locations to find independently installed
-  OMD, Python, and Ollama. These tools and configured helpers, such as EventKit
-  and media tools, run locally with your user permissions and inherited environment.
-- **Clipboard:** Copy buttons replace the clipboard contents with the command or
-  result you choose to copy. The plugin does not automatically read your clipboard
-  in the background.
-- OMD Home reads and writes the current vault. A local file capture reads only
-  the external path you explicitly submit; it does not scan neighboring files.
+- **Startup and setup.** OMD Home can check OMD, query local Ollama over
+  loopback, check the selected provider's local credential status and refresh
+  configured calendars. Opening a GitHub setup link visits `github.com` in
+  your browser. Checking a hosted model or loading a model catalog can contact
+  `api.openai.com`, `api.anthropic.com` or `api.deepseek.com` for the selected
+  provider before you ask a question. These checks send no note excerpts.
+  Ollama Cloud uses the local Ollama service to reach `ollama.com`.
+- **Local tools.** The plugin uses the operating system, home directory,
+  `PATH` and Conda/virtualenv locations for discovery. It starts programs
+  directly, without a shell. They run with your permissions, so use trusted
+  executables and scripts. Version 0.2.5 passes on the parent environment.
+  This development build passes a list of named settings. Only credential
+  operations, model checks and approved answers receive the corresponding
+  provider's API key from the environment. Custom scripts that depend on
+  other variables may need to be reconfigured.
+- **Vault and files.** Home, Inbox, Calendar, the omnibox and suggestion tools
+  list Markdown paths and use vault metadata. Search and question answering
+  can read note contents locally. The development build's fallback search skips
+  hidden directories and reads up to one million characters per Markdown file.
+  Capture reads the submitted file or URL and
+  writes notes and associated files to the vault. The plugin also checks
+  installed tools and can read the OMD launcher header outside the vault.
+- **Clipboard.** Copy actions replace the clipboard with the selected command,
+  summary or answer. An answer can include note paths. OMD Home does not read the clipboard.
+- **Network access during capture.** OMD can contact the submitted site,
+  redirect targets and related media hosts. Reddit capture may also request
+  Reddit's public embed and discussion. Opening **Review transcript** reads
+  the source recorded in the note's `.omd.json` file and may download audio
+  again using the matching site's configured cookies, before you apply any edits.
 - Some local processing creates temporary Markdown or audio copies in the system
   temporary directory. Normal cleanup removes them; interrupted processes can
   leave temporary files. They are not uploaded by this temporary-file step.
@@ -637,15 +657,15 @@ repaired or replaced file is used.
 - Optional social capture stores separate local cookie paths. See the
   [cookie access boundaries](#douyin-and-xiaohongshu--rednote-access) before
   enabling these routes.
-- Optional EventKit integration uses local macOS permissions and only the
-  calendars selected in OMD Home.
-- URL conversion is local-first, not offline: OMD contacts the URL you submit.
+- The optional EventKit helper requests Full Access and lists calendars for
+  selection. Sync uses your selection. [Safety checks](docs/architecture.md#operation-boundaries)
+  can look for moved events or duplicates outside that selection.
 - Review-first note enrichment sends only bounded note content, ranked
   candidate metadata, and bounded vault tags to the detected local OMD
   installation.
 - Polish Markdown sends only the captured note content needed for that local
   cleanup pass.
-- Retrieval, capture, enrichment, and embedding work remain local. Only an
+- Retrieval, enrichment, and embedding work remain local. Only an
   explicitly approved cloud answer request sends selected evidence to its
   provider. Review generated answers, links, and tags before relying on them.
 
@@ -654,7 +674,9 @@ repaired or replaced file is used.
 
 Local Ollama remains the default answer path. Hosted providers are explicit
 opt-ins: every cloud answer request shows a preview with the selected provider,
-model, and bounded evidence excerpts before anything leaves the device. OMD Home sends only the question plus the selected local evidence snippets; it never sends the whole vault. The UI uses that preview only for the immediately approved request; there is no silent fallback across providers or auto-switch to another provider.
+model, and bounded evidence excerpts before sending the question or evidence.
+OMD Home sends only the question plus the selected local evidence snippets. It never sends the whole vault.
+Each approval applies to one request. There is no silent fallback across providers or auto-switch to another provider.
 
 Local endpoint rules:
 
@@ -754,6 +776,10 @@ Obsidian; the plugin only checks readiness and copies commands.
 Most users should leave **Advanced OMD paths** closed. Open it only to select a
 specific OMD or Python environment when automatic discovery cannot reach the
 right one. Clearing the OMD override restores automatic discovery.
+
+In this development build, use absolute paths for the custom bridge script
+and the EventKit helper. For OMD and Python, use an absolute executable path
+or a command name on `PATH`. Relative paths such as `./bridge.py` are rejected.
 
 If Terminal and OMD Home appear to use different installs, run `omd --version`
 and `omd capabilities --json` against the executable path shown by OMD Home.
