@@ -232,7 +232,7 @@ jobs:
           cd omd-calendar-helper
           shasum -a 256 -c SHA256SUMS
           test -x omd-eventkit
-          lipo -verify_arch arm64 x86_64 omd-eventkit
+          lipo omd-eventkit -verify_arch arm64 x86_64
           codesign --verify --strict omd-eventkit
           ./omd-eventkit version > helper-version.json
           node --input-type=module <<'JS'
