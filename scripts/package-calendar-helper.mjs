@@ -3,10 +3,11 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ARCHIVE = "omd-calendar-helper-macos-universal.tar.gz";
+const PACKAGING_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE_FILES = [
   "eventkit-helper/Sources/omd-eventkit/main.swift",
   "eventkit-helper/Package.swift",
@@ -41,6 +42,30 @@ export function validateSourceIdentity(sourceDir, expectedCommit) {
 
 function sha256(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+// Copy only reviewed synthetic tooling. Runtime records must never enter public artifacts.
+function qaKitFiles() {
+  const root = join(PACKAGING_ROOT, "scripts/calendar-qa-kit");
+  const files = [];
+  function visit(directory) {
+    for (const name of readdirSync(directory)) {
+      const path = join(directory, name);
+      const info = lstatSync(path);
+      const file = relative(root, path).replaceAll("\\", "/");
+      if (info.isSymbolicLink()) throw new Error(`QA kit must not contain symlinks: ${file}`);
+      if (info.isDirectory() && ["tools", "fixtures"].includes(file)) visit(path);
+      else if (info.isFile() && /^(?:Start Calendar QA\.command|tools\/(?:n05-future|n09-prepare|calendar-native-drop-response)\.sh|fixtures\/(?:boundaries|recurrence|read-only|scope-b)\.ics)$/u.test(file)) {
+        files.push({ file: `calendar-qa/${file}`, source: path });
+      } else throw new Error(`Unexpected file in the public synthetic QA kit: ${file}`);
+    }
+  }
+  visit(root);
+  for (const required of ["Start Calendar QA.command", "tools/n05-future.sh", "tools/n09-prepare.sh", "tools/calendar-native-drop-response.sh", "fixtures/boundaries.ics", "fixtures/recurrence.ics", "fixtures/read-only.ics", "fixtures/scope-b.ics"]) {
+    if (!files.some(entry => entry.file === `calendar-qa/${required}`)) throw new Error(`Missing QA kit file: ${required}`);
+  }
+  files.push({ file: "calendar-qa/README.md", source: join(PACKAGING_ROOT, "docs/calendar-qa-kit.md") });
+  return files.sort((a, b) => a.file.localeCompare(b.file));
 }
 
 function sourceProtocol(sourceDir) {
@@ -105,6 +130,23 @@ are not needed on the test computer.
    再恢复原 helper 和设置。清空覆盖路径会回退到插件目录的 helper，并非关闭同步。
    仅删除测试数据，保留个人日历。
 
+## Ready-to-use Calendar QA / 免复制测试工具
+
+After verifying both checksum layers and matching the plugin source, open
+\`calendar-qa/README.md\`. The same download now contains four ready-made synthetic
+ICS files and \`calendar-qa/Start Calendar QA.command\`. Double-click the launcher
+for verification, guarded N05, N09 preparation and the optional read-only server.
+No file is imported automatically and no write runs on opening the menu. Complete
+initial permission denial/grant in Obsidian before choosing a Calendar test.
+Only the advanced tests/server need an existing Python 3.7+ runtime; the launcher
+never installs it. Stop if unavailable; do not install developer tools for QA.
+
+同包提供四份合成日历资料、N05/N09 测试入口和离线说明，无需复制大段命令。
+完成校验、首次拒绝和授权后，按 README 双击菜单；N05 需要明确确认才写入测试日历，
+N09 只准备故障 wrapper，随后在 Obsidian 手动 Save 一次并立即恢复真实 helper。
+测试记录仅留在本机私有目录，不会上传。工具来自 workflow/qa_kit_source_commit，
+helper 来自 source_commit；两者身份分别记录，不替换已验收插件。
+
 ## Signing / 签名状态
 
 This CI test executable is **ad hoc signed, not Apple notarized**. Checksums verify
@@ -133,6 +175,7 @@ export function packageHelper({ sourceDir, sourceCommit, binaryPath, outputDir, 
     throw new Error("GitHub repository and workflow run identity are required.");
   }
   const manifest = JSON.parse(readFileSync(join(sourceDir, "manifest.json"), "utf8"));
+  const qaFiles = qaKitFiles();
   const info = {
     plugin_version: manifest.version,
     source_commit: sourceCommit,
@@ -144,6 +187,8 @@ export function packageHelper({ sourceDir, sourceCommit, binaryPath, outputDir, 
     signing: "ad-hoc",
     notarized: false,
     executable_sha256: sha256(binaryPath),
+    qa_kit_source_commit: workflowCommit,
+    qa_kit_file_sha256: Object.fromEntries(qaFiles.map(({ file, source }) => [file, sha256(source)])),
     source_file_sha256: Object.fromEntries(SOURCE_FILES.map(path => [path, sha256(join(sourceDir, path))])),
   };
   mkdirSync(outputDir, { recursive: true });
@@ -157,7 +202,12 @@ export function packageHelper({ sourceDir, sourceCommit, binaryPath, outputDir, 
     copyFileSync(join(sourceDir, "LICENSE"), join(bundle, "LICENSE"));
     writeFileSync(join(bundle, "build-info.json"), JSON.stringify(info, null, 2) + "\n");
     writeFileSync(join(bundle, "INSTALL.md"), installationGuide(info));
-    const files = ["omd-eventkit", "build-info.json", "INSTALL.md", "LICENSE"];
+    for (const { file, source } of qaFiles) {
+      mkdirSync(dirname(join(bundle, file)), { recursive: true });
+      copyFileSync(source, join(bundle, file));
+      chmodSync(join(bundle, file), /\.(?:command|sh)$/u.test(file) ? 0o755 : 0o644);
+    }
+    const files = ["omd-eventkit", "build-info.json", "INSTALL.md", "LICENSE", ...qaFiles.map(({ file }) => file)];
     writeFileSync(join(bundle, "SHA256SUMS"), files.map(file => `${sha256(join(bundle, file))}  ${file}\n`).join(""));
     const archivePath = join(resolve(outputDir), ARCHIVE);
     run("tar", ["-czf", archivePath, "-C", temporary, "omd-calendar-helper"], {

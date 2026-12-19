@@ -235,6 +235,11 @@ jobs:
           lipo omd-eventkit -verify_arch arm64 x86_64
           codesign --verify --strict omd-eventkit
           ./omd-eventkit version > helper-version.json
+          ./calendar-qa/"Start Calendar QA.command" --verify-only
+          test -s calendar-qa/fixtures/boundaries.ics
+          test -s calendar-qa/fixtures/recurrence.ics
+          test -x calendar-qa/tools/n05-future.sh
+          test -x calendar-qa/tools/n09-prepare.sh
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs';
           import assert from 'node:assert/strict';
@@ -245,6 +250,8 @@ jobs:
           assert.equal(info.source_commit, process.env.HELPER_SOURCE);
           assert.equal(info.workflow_source_commit, process.env.GITHUB_SHA);
           assert.equal(info.protocol_version, 3);
+          assert.equal(info.qa_kit_source_commit, process.env.GITHUB_SHA);
+          assert.equal(Object.keys(info.qa_kit_file_sha256).length, 9);
           assert.equal(info.notarized, false);
           JS
 
@@ -259,5 +266,7 @@ jobs:
             echo "Helper source_commit: $HELPER_SOURCE"
             echo "Keep the already accepted plugin package with this source_commit."
             echo "The plugin artifact in this run comes from the workflow branch and is a different candidate."
+            echo "Includes synthetic ICS, N05/N09 launchers, checksums and offline QA instructions."
+            echo "Keep private test results on the test Mac; native Calendar cases remain NOT RUN until executed."
             echo "macOS 14+, Apple Silicon + Intel. Ad hoc signed; not Apple notarized."
           } >> "$GITHUB_STEP_SUMMARY"

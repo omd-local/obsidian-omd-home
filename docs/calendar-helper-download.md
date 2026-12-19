@@ -67,6 +67,28 @@ message; use only a macOS-provided approval flow if you choose to trust the
 verified package. Do not disable Gatekeeper or remove quarantine. Successful CI
 launch is not a fresh-machine Gatekeeper acceptance result.
 
+## Included Calendar QA kit
+
+The same helper archive includes `calendar-qa/README.md`, four synthetic `.ics`
+files, and `calendar-qa/Start Calendar QA.command`. After checking package identity
+and both checksum layers, double-click the command for a menu: verify, guarded
+**N05**, prepare **N09**, or serve the **N08** read-only fixture on loopback.
+See the [offline QA guide](calendar-qa-kit.md) for the nine-case result table.
+No commands need copying for N05/N09. The ICS files are already generated;
+importing them needs no Python. Advanced scripts and the optional local server
+use an existing Python 3.7+ runtime and never install anything. Missing runtime or
+blocked macOS launch is **BLOCKED / NOT RUN**, not a reason to install Xcode.
+
+First finish initial-denial/grant testing in Obsidian: N05/N09 Calendar discovery
+can request access. N05 makes a confirmed test-series write; N09 preparation
+makes no event write, then requires one explicit Save in Obsidian and immediate
+restoration of the real helper before recovery. Private results stay outside the
+published kit. QA tooling records the workflow commit separately from the
+accepted helper source; do not replace the accepted plugin candidate.
+
+同包附带合成日历资料、双击测试菜单及离线说明；完成校验后按 README 操作，
+无需复制 N05/N09 的大段命令。所有实际验收结果仍从 **NOT RUN** 开始。
+
 ## Install manually into the isolated test vault
 
 1. In Obsidian, open the intended test vault. In **Settings → Community plugins**,

@@ -9,6 +9,8 @@ export interface CalendarHelperBuildInfo {
   signing: "ad-hoc";
   notarized: false;
   executable_sha256: string;
+  qa_kit_source_commit: string;
+  qa_kit_file_sha256: Record<string, string>;
   source_file_sha256: Record<string, string>;
 }
 

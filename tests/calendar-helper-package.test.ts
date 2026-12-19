@@ -75,6 +75,14 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.equal(info.signing, "ad-hoc");
   assert.equal(info.notarized, false);
   assert.equal(info.executable_sha256, digest(setup.binaryPath));
+  assert.equal(info.qa_kit_source_commit, environment.GITHUB_SHA);
+  assert.deepEqual(Object.keys(info.qa_kit_file_sha256).sort(), [
+    "calendar-qa/README.md", "calendar-qa/Start Calendar QA.command",
+    "calendar-qa/fixtures/boundaries.ics", "calendar-qa/fixtures/read-only.ics",
+    "calendar-qa/fixtures/recurrence.ics", "calendar-qa/fixtures/scope-b.ics",
+    "calendar-qa/tools/calendar-native-drop-response.sh", "calendar-qa/tools/n05-future.sh",
+    "calendar-qa/tools/n09-prepare.sh",
+  ].sort());
   const sourceFile = "eventkit-helper/Info.plist";
   assert.equal(info.source_file_sha256[sourceFile], digest(join(setup.sourceDir, sourceFile)));
   assert.equal(info.workflow_run_url, "https://github.com/omd-local/obsidian-omd-home/actions/runs/12345");
@@ -90,6 +98,19 @@ test("download archive preserves executable mode, both checksum layers, and dist
     assert.equal(digest(join(bundle, file)), expected, file);
   }
   assert.deepEqual(JSON.parse(readFileSync(join(bundle, "build-info.json"), "utf8")), info);
+  for (const [file, expected] of Object.entries(info.qa_kit_file_sha256)) {
+    assert.equal(digest(join(bundle, file)), expected, file);
+    assert.equal(statSync(join(bundle, file)).mode & 0o777, /\.(?:command|sh)$/u.test(file) ? 0o755 : 0o644);
+  }
+  const launcher = join(bundle, "calendar-qa/Start Calendar QA.command");
+  const verified = spawnSync("sh", [launcher, "--verify-only"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", HOME: setup.root } });
+  assert.ifError(verified.error);
+  assert.equal(verified.status, 0, verified.stderr);
+  assert.match(verified.stdout, /version.*3/u);
+  assert.equal(existsSync(join(setup.root, "Library")), false, "verification must not create QA state");
+  writeFileSync(join(bundle, "calendar-qa/fixtures/scope-b.ics"), "tampered");
+  const rejected = spawnSync("sh", [launcher, "--verify-only"], { encoding: "utf8" });
+  assert.notEqual(rejected.status, 0, "tampered files must block helper execution");
   const guide = readFileSync(join(bundle, "INSTALL.md"), "utf8");
   assert.match(guide, /ad hoc signed, not Apple notarized/u);
   assert.match(guide, /Command Line Tools\nare not needed/u);
