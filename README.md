@@ -855,6 +855,7 @@ Could you get back to the original webpage after reviewing your note? [Tell us h
 | Read this | When you need it |
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
+| [Web Clipper: English](docs/web-clipper.md) / [简体中文](docs/web-clipper.zh-CN.md) | Save articles and highlights with the official browser extension, then review them in OMD Inbox |
 | [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
 | [Contributing guide](CONTRIBUTING.md) | Report issues, set up source checks, and prepare a small pull request |
 | [Product changes](docs/update-log.md) | User-facing changes in 0.2.5 |
