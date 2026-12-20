@@ -507,6 +507,7 @@ Omnibox 的 **Commands** 也会搜索 Obsidian 核心功能和已启用社区插
 | 文档 | 适用场景 |
 |---|---|
 | [Mac 指南：简体中文](docs/getting-started-mac.md) / [English](docs/getting-started-mac.en.md) | 下载、后端、首次采集、可选功能、升级与恢复 |
+| [Web Clipper：简体中文](docs/web-clipper.zh-CN.md) / [English](docs/web-clipper.md) | 使用官方浏览器扩展保存文章与高亮，再到 OMD Inbox 审阅 |
 | [测试指南](docs/testing.md) | 使用可丢弃仓库和合成样例复现检查 |
 | [贡献指南（英文）](CONTRIBUTING.md) | 报告问题、准备源码检查与小范围 Pull Request |
 | [产品变更](docs/update-log.md) | 0.2.5 面向用户的修改 |
