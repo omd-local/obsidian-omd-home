@@ -1,6 +1,9 @@
+import { desktopProcessEnvironment } from "./process-environment.ts";
+
 export interface OllamaAppLaunchOptions {
   timeout: number;
   windowsHide: boolean;
+  env: NodeJS.ProcessEnv;
 }
 
 export type OllamaAppExecFile = (
@@ -27,7 +30,7 @@ export async function openOllamaDesktopApp(
     execFile(
       "/usr/bin/open",
       ["-a", "Ollama"],
-      { timeout: 5_000, windowsHide: true },
+      { timeout: 5_000, windowsHide: true, env: desktopProcessEnvironment() },
       (error) => {
         if (error) {
           reject(new Error("The Ollama app could not be opened from Applications.", { cause: error }));
