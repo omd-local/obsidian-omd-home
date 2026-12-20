@@ -8,7 +8,9 @@
 
 <sub>OMD HOME // 0.2.5 · 仅支持桌面端</sub>
 
-**[开始使用](#install)** · [用户指南](#guides-and-support) · [读者反馈](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
+**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
+
+[读者反馈表 / Reader feedback](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [反馈管理页 / Manage feedback](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit)（仅限编辑者 / editors only）
 
 ## 关于
 

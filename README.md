@@ -8,7 +8,9 @@ Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
 
 <sub>OMD HOME // 0.2.5 · Desktop only</sub>
 
-**[Get started](#install)** · [User guides](#guides-and-support) · [Reader feedback](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
+**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
+
+[Reader feedback / 读者反馈表](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [Manage feedback / 反馈管理页](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit) (editors only / 仅限编辑者)
 
 ## About
 
