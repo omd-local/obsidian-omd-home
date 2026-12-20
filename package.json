@@ -18,7 +18,7 @@
     "install:test-vault": "node scripts/install-test-vault.mjs"
   },
   "dependencies": {
-    "fullcalendar": "^7.1.5",
+    "fullcalendar": "^7.2.0",
     "temporal-polyfill": "^1.0.1"
   },
   "devDependencies": {
