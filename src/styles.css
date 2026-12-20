@@ -1174,9 +1174,11 @@
 ) {
   padding-inline-start: 12px;
 }
-.omd-settings-omd-status::before,
-.omd-settings-calendar-status::before,
-.omd-settings-model-status::before {
+/* Obsidian uses ::before for grouped setting dividers. Keep the accent
+   separate so host divider positioning and first-row rules cannot move it. */
+.omd-settings-omd-status::after,
+.omd-settings-calendar-status::after,
+.omd-settings-model-status::after {
   content: "";
   position: absolute;
   inset-block: 10px;
