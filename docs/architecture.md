@@ -35,10 +35,15 @@ flowchart LR
 
 The plugin owns the interface and operation lifecycle. The bundled Python
 bridge calls the independently installed OMD package; it is not a second engine
-installation. Subprocess arguments and JSON connect these modules. Process
-separation and `shell: false` reduce coupling and shell interpretation; they are
-not an operating-system sandbox. Tools run with the user's permissions and
-inherited environment.
+installation. Subprocess arguments and UTF-8 JSON connect these modules.
+Tools run with the user's permissions. Direct execution with `shell: false`
+does not sandbox them. Release 0.2.5 inherits the parent environment.
+The development build [selects variables by operation](../src/process-environment.ts).
+The Calendar helper and macOS app opener get desktop settings. The OMD bridge
+adds tool settings, passes proxy and certificate settings for network operations,
+and limits API keys to the selected provider's credential operations, model
+checks and approved answers. The bridge validates the approval before sending
+evidence. This filtering does not restrict access to OS credential stores.
 
 ## Operation boundaries
 
@@ -49,7 +54,7 @@ inherited environment.
 | Open a note or **Review** | Opens the existing Markdown and an idle review pane. **Done reviewing** changes Inbox status. It does not automatically fetch the source URL or generate suggestions. | No source fetch or AI generation is part of this review entry point. A metadata/view refresh is distinct from background setup probes. |
 | **Generate suggestions**, **Improve formatting**, or optional Capture writing actions | Reads bounded note/context data for local processing. Generation previews and Apply guards control note changes; partial Apply failures are reported separately from success. | Local writing uses loopback Ollama, without a hosted-answer fallback. Missing/incompatible models point to independent setup. Reopen and inspect the current note after an incomplete Apply rather than blindly replaying it. |
 | Ask the vault | Local retrieval reads/indexes relevant vault content. The answer is displayed; it does not automatically rewrite source notes. | Local mode uses Ollama. Hosted mode requires provider opt-in, then approval of the destination/model/question/evidence preview for each answer. Cancel sends no answer evidence; expired or changed approval requires a new preview. An error after sending may still mean the approved evidence reached the provider. |
-| Optional audio Capture / **Review transcript** | The engine reads audio; processing can create system temporary files. Transcript review also caches an audio copy in the plugin's vault configuration directory; a reviewed repair is applied through its explicit workflow. | Independently installed local speech models are required; missing/partial models give manual setup guidance. Interrupted cleanup can leave audio copies. Follow the [cache disclosure](../README.md#privacy-and-failure-boundaries) before deleting stale sessions. |
+| Optional audio Capture / **Review transcript** | The engine reads audio and may create temporary files. Transcript review also caches an audio copy in the plugin's vault configuration directory. | Opening transcript review may fetch media from the source recorded in `.omd.json` with matching configured site cookies before applying edits. Speech models are installed separately. Interrupted cleanup can leave audio copies. Follow the [cache disclosure](../README.md#privacy-and-failure-boundaries) before deleting stale sessions. |
 | Calendar refresh, **Save**, **Sync**, conflict choice or explicit recovery | Swift reads/writes through EventKit. Normal display and synchronization use selected calendars. Conflict handling rechecks both copies; chosen writes also require a writable Calendar. | The helper uses system Calendar accounts; those accounts can synchronize through their own services. Permission/setup failures pause the operation. An uncertain write result must be checked through Sync before another create attempt. |
 
 **Calendar permission is broader than the selection controls.** The helper
