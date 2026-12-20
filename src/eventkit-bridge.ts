@@ -1,5 +1,6 @@
 import type { CalendarEventRecord, ExternalCalendarDescriptor } from "./model.ts";
 import { eventKitErrorMessage, eventKitProcessErrorMessage } from "./eventkit-errors.ts";
+import { desktopProcessEnvironment } from "./process-environment.ts";
 
 export const EXPECTED_EVENTKIT_HELPER_PROTOCOL_VERSION = 3;
 
@@ -75,7 +76,7 @@ export function isEventKitHelperAvailable(
   fileSystem?: EventKitFileSystem,
 ): boolean {
   const candidate = helperPath.trim();
-  if (!candidate) return false;
+  if (!candidate.startsWith("/")) return false;
   const fs = fileSystem ?? desktopFileSystem();
   if (!fs) return false;
   try {
@@ -210,11 +211,14 @@ export class EventKitBridge {
     if (process.platform !== "darwin") throw new Error("Live Calendar access is available on macOS only in v1");
     const command = helperPath ?? this.helperPath();
     if (!command) throw new Error("Configure the EventKit helper path in settings");
+    if (!command.startsWith("/")) throw new Error("Choose an absolute path to the EventKit helper in settings.");
     const runtimeWindow = window as Window & { require?: (id: string) => typeof import("node:child_process") };
     if (!runtimeWindow.require) throw new Error("Desktop process APIs are unavailable");
     const { spawn } = runtimeWindow.require("node:child_process");
     return await new Promise((resolve, reject) => {
-      const child = spawn(command, args, { shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+      const child = spawn(command, args, {
+        env: desktopProcessEnvironment(), shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
+      });
       this.activeChildren.add(child);
       let stdout = "";
       let stderr = "";

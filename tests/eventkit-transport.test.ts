@@ -137,6 +137,10 @@ if (command === "version") {
           spawn(command: string, args: string[], options: Parameters<typeof spawn>[2]) {
             assert.equal(command, helper);
             assert.equal(options?.shell, false);
+            assert.ok(options.env);
+            assert.equal(options.env.OPENAI_API_KEY, undefined);
+            assert.equal(options.env.OMD_WHISPER_BACKEND, undefined);
+            assert.equal(options.env.PATH, process.env.PATH);
             const child = spawn(command, args, options);
             const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
             launches.push({ args: [...args], child, closed });
@@ -183,10 +187,13 @@ if (command === "version") {
       }
     },
   };
+  const parent = process.env;
   try {
+    process.env = { ...parent, OPENAI_API_KEY: "synthetic", OMD_WHISPER_BACKEND: "synthetic" };
     await run(fixture);
     await fixture.assertStopped();
   } finally {
+    process.env = parent;
     bridge.dispose();
     for (const launch of launches) {
       if (launch.child.exitCode === null && launch.child.signalCode === null) launch.child.kill("SIGKILL");

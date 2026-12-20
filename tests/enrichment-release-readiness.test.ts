@@ -83,8 +83,10 @@ test("README keeps privacy, dependency, and local and hosted AI disclosures alig
   assert.match(readme, /endpoint may use `localhost`, `127\.0\.0\.1`, or `\[::1\]` with an explicit custom\s*port/iu);
   assert.match(readme, /LAN and\s*remote hosts, credentials, paths, queries, fragments, proxies, and redirects\s*are rejected/iu);
   assert.match(readme, /Local answer mode, note enrichment, Polish Markdown, and local embedding-based\s*retrieval stay on loopback Ollama/iu);
-  assert.match(readme, /every cloud answer request shows a preview with the selected provider,\s*model, and bounded evidence excerpts before anything leaves the device/iu);
-  assert.match(readme, /sends only the question plus the selected local evidence snippets; it never sends the whole vault/iu);
+  assert.match(readme, /every cloud answer request shows a preview with the selected provider,\s*model, and bounded evidence excerpts before sending the question or evidence/iu);
+  assert.match(readme, /model catalog can contact[\s\S]*?api\.openai\.com[\s\S]*?api\.anthropic\.com[\s\S]*?api\.deepseek\.com/iu);
+  assert.match(readme, /does not read the clipboard/iu);
+  assert.match(readme, /sends only the question plus the selected local evidence snippets\. It never sends the whole vault/iu);
   assert.match(readme, /there is no silent fallback across providers or auto-switch to another provider/iu);
   assert.match(readme, /\*\*Check setup\*\* for the selected provider, model, and safety boundary/iu);
   assert.match(readme, /\*\*Test semantic search\*\* for local retrieval/iu);

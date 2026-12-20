@@ -20,13 +20,24 @@ test("openOllamaDesktopApp launches the installed macOS app without a shell", as
     callback(null);
   };
 
-  await openOllamaDesktopApp(execFile, "darwin");
+  const parent = process.env;
+  try {
+    process.env = { ...parent, ANTHROPIC_API_KEY: "synthetic", OMD_WHISPER_BACKEND: "synthetic" };
+    await openOllamaDesktopApp(execFile, "darwin");
+  } finally {
+    process.env = parent;
+  }
 
-  assert.deepEqual(calls, [{
-    executable: "/usr/bin/open",
-    args: ["-a", "Ollama"],
-    options: { timeout: 5_000, windowsHide: true },
-  }]);
+  assert.equal(calls.length, 1);
+  const [{ executable, args, options }] = calls;
+  assert.equal(executable, "/usr/bin/open");
+  assert.deepEqual(args, ["-a", "Ollama"]);
+  assert.equal(options.timeout, 5_000);
+  assert.equal(options.windowsHide, true);
+  assert.ok(options.env);
+  assert.equal(options.env.PATH, process.env.PATH);
+  assert.equal(options.env.ANTHROPIC_API_KEY, undefined);
+  assert.equal(options.env.OMD_WHISPER_BACKEND, undefined);
 });
 
 test("openOllamaDesktopApp rejects unavailable process APIs and launch failures", async () => {
