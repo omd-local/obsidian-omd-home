@@ -98,6 +98,12 @@ test("download archive preserves executable mode, both checksum layers, and dist
     assert.equal(digest(join(bundle, file)), expected, file);
   }
   assert.deepEqual(JSON.parse(readFileSync(join(bundle, "build-info.json"), "utf8")), info);
+  const qaGuide = readFileSync(join(bundle, "calendar-qa/README.md"), "utf8");
+  const verification = qaGuide.split("\n## 2.")[0];
+  assert.doesNotMatch(verification, /\b[a-f0-9]{40}\b/iu, "The offline checklist must work for every candidate");
+  for (const field of ["build-info.json", "source_commit", "tested_commit", "workflow_source_commit", "qa_kit_source_commit"]) {
+    assert.ok(verification.includes(`\`${field}\``), `The offline checklist must explain ${field}`);
+  }
   for (const [file, expected] of Object.entries(info.qa_kit_file_sha256)) {
     assert.equal(digest(join(bundle, file)), expected, file);
     assert.equal(statSync(join(bundle, file)).mode & 0o777, /\.(?:command|sh)$/u.test(file) ? 0o755 : 0o644);
@@ -112,11 +118,23 @@ test("download archive preserves executable mode, both checksum layers, and dist
   const rejected = spawnSync("sh", [launcher, "--verify-only"], { encoding: "utf8" });
   assert.notEqual(rejected.status, 0, "tampered files must block helper execution");
   const guide = readFileSync(join(bundle, "INSTALL.md"), "utf8");
+  assert.ok(guide.includes(setup.sourceCommit), "The generated instructions must identify the packaged source");
   assert.match(guide, /ad hoc signed, not Apple notarized/u);
   assert.match(guide, /Command Line Tools\nare not needed/u);
   assert.match(guide, /Check helper/u);
   assert.doesNotMatch(guide, /xattr -|spctl --|sudo/u);
   assert.equal(readFileSync(join(bundle, "LICENSE"), "utf8"), "Synthetic packaging test license\n");
+});
+
+test("Calendar setup guides compare package metadata without pinning an earlier candidate", () => {
+  const download = readFileSync("docs/calendar-helper-download.md", "utf8");
+  assert.doesNotMatch(download, /\b[a-f0-9]{40}\b|\/actions\/runs\/\d+/iu);
+  for (const file of ["README.md", "README.zh-CN.md", "docs/first-install-beta.md", "docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
+    const paragraph = readFileSync(file, "utf8").split(/\n\s*\n/u).find(text => text.includes("calendar-helper-download.md"));
+    assert.ok(paragraph, file);
+    assert.match(paragraph, /source_commit/u, file);
+    assert.doesNotMatch(paragraph, /\b[a-f0-9]{40}\b/iu, file);
+  }
 });
 
 test("packaging rejects nonexecutable and symlinked helpers and unknown workflow identity", (t) => {

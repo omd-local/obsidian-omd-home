@@ -406,7 +406,7 @@ Under **Settings → OMD Home → Capture and processing → Social capture acce
 
 ### 11A. Get a matching helper
 
-For the Calendar QA candidate with `source_commit` **0d9153c544b1a381ca990665e370f574182a8735**, use the **[precompiled Calendar helper download and verification guide](calendar-helper-download.md)**. Download, verify and extract the helper package yourself; this route needs no Swift, Xcode or Command Line Tools. The package is a test build, not an Apple-notarized release.
+For Calendar QA, follow the **[precompiled Calendar helper download and verification guide](calendar-helper-download.md)**. Check that the helper and plugin packages have the same full `source_commit` in `build-info.json`. Downloading and extracting this test build requires no Swift, Xcode or Command Line Tools. Apple has not notarized the helper.
 
 The public **0.2.5 Release currently contains only the three plugin files**. Its version number alone does not identify this candidate. Do not use the candidate helper for a different source commit. The plugin and Obsidian's directory do not install or update the helper.
 
@@ -421,7 +421,9 @@ swift --version
 
 You need **Swift 6 or newer**; update the developer tools first if older. The helper script uses Swift directly: **no Node.js installation or npm ci is needed for it**.
 
-The block below defaults to the **0.2.5 release tag**. For a **main CI candidate** (`source_commit` equals `tested_commit`), replace `OMD_HOME_REF` with that exact commit from the plugin package's `build-info.json` before copying. Use the full commit, not a moving branch or an older PR's source. Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.5` exists, change the clone destination and following cd to the same new directory name.
+The block defaults to the **0.2.5 release tag**. For a **main or PR candidate**, set `OMD_HOME_REF` to the full `source_commit` in the plugin package's `build-info.json`. A PR's `tested_commit` can refer to a separate test merge. If the exact source is unavailable, stop and request a matching helper.
+
+Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.5` exists, change the clone destination and following cd to the same new directory name.
 
 ```bash
 (

@@ -374,7 +374,7 @@ OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享
 
 ### 11A. 获取匹配的 helper
 
-测试 `source_commit` 为 **0d9153c544b1a381ca990665e370f574182a8735** 的 Calendar QA 候选时，先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 自行下载、校验和解压。此路线无需安装 Swift、Xcode 或 Command Line Tools；这个测试包尚未经过 Apple 公证。
+测试 Calendar QA 候选时，先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 下载、校验和解压。确认 helper 和插件包各自的 `build-info.json` 中完整的 `source_commit` 一致。此路线无需安装 Swift、Xcode 或 Command Line Tools。这个测试包尚未经过 Apple 公证。
 
 公开的 **0.2.5 Release 目前仍只有三个插件文件**。版本号相同不代表源码相同，不要把候选 helper 用于其他提交。插件和 Obsidian 社区目录都不会安装或更新 helper。
 
@@ -389,7 +389,9 @@ swift --version
 
 需要 **Swift 6 或以上**；更旧时先更新开发工具。下面的 helper 脚本直接使用 Swift，**无需为它安装 Node.js 或执行 npm ci**。
 
-下面默认使用 **0.2.5 Release 的 tag**。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成该插件包 `build-info.json` 中的完整、精确提交，不要用会变化的分支或旧 PR 源码。将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.5` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
+下面默认使用 **0.2.5 Release 的 tag**。测试 **main 或 PR 候选**时，先把 `OMD_HOME_REF` 换成插件包 `build-info.json` 中完整的 `source_commit`。PR 的 `tested_commit` 可能指向单独的合并测试提交。若无法取得指定源码，请停止并向维护者索取匹配的 helper。
+
+将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.5` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
 
 ```bash
 (

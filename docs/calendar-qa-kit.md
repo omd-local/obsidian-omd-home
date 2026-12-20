@@ -26,18 +26,21 @@ start as **NOT RUN**.
    )
    ```
 
-3. 每项必须为 **OK**。将 helper 的 `build-info.json → source_commit`
-   与原插件候选的同一字段逐字比较。当前接受的插件身份为：
+3. 在原插件包的解压目录也运行 `shasum -a 256 -c SHA256SUMS`。两份包的每项校验
+   都必须为 **OK**。打开各自的 `build-info.json`，按下表核对负责人指定的候选。
 
    | 字段 | 期望值 |
    | --- | --- |
-   | 插件版本 | `0.2.5`；版本相同仍不代表候选相同 |
-   | 插件 / helper `source_commit` | `0d9153c544b1a381ca990665e370f574182a8735` |
-   | 插件 `tested_commit` | `022befe6aec71ea05aa5050d766dae297b1b4caf` |
-   | helper 协议 | `3` |
+   | 插件版本 | 两份 `plugin_version` 均与插件包的 `omd-home/manifest.json` 一致 |
+   | 插件 / helper `source_commit` | 两者完整的 40 位提交号相同，且与指定源码提交一致 |
+   | 插件 `pull_request_head` | 若存在，应与插件 `source_commit` 相同 |
+   | 插件 `tested_commit` | 记录实际测试的提交。PR 的合并测试提交可能与 `source_commit` 不同 |
+   | helper `workflow_source_commit` / `qa_kit_source_commit` | 两者相同，标识打包脚本和测试工具包的提交。独立打包时可与 `source_commit` 不同 |
+   | 两个包的 `workflow_run_url` | 分别核对并保存对应的 GitHub Actions 运行地址 |
+   | helper `protocol_version` | `3` |
 
-   helper 的 `workflow_source_commit`、运行地址及二进制 hash 属于新打包运行，
-   不应冒充原插件的构建。源码身份不符、缺文件或校验失败时停止，不混用或手动修包。
+   仅凭版本号无法确定两个包是否匹配。保留两份构建记录和 helper 的二进制哈希。
+   源码不符、缺文件或校验失败时停止，不混用或手动修包。
 4. 在专用 macOS 测试账户中使用空 Obsidian vault，不连接个人或公司日历账户。
    单独的 vault **不能隔离系统日历和授权**。把解压目录保留在固定位置；
    打开上一级目录中的 `INSTALL.md`，手动连接其中的 `omd-eventkit`。

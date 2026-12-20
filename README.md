@@ -519,9 +519,9 @@ it never writes the file for you.
 ### Apple Calendar setup
 
 Apple Calendar integration needs macOS 14+ and a separately installed EventKit helper.
-For the matching Calendar QA candidate, use the [precompiled helper guide](docs/calendar-helper-download.md):
-manual download and extraction require no Swift or Xcode. The guide identifies the exact
-candidate commit; the test helper is not an Apple-notarized release. The public **0.2.5
+For Calendar QA, use the [precompiled helper guide](docs/calendar-helper-download.md)
+to match the helper's `source_commit` to the plugin's. Manual download and extraction
+require no Swift or Xcode. Apple has not notarized this test helper. The public **0.2.5
 Release still contains only the three plugin files**, and a Community Plugins install
 does not install or update the helper. Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
 for setup or the developer source-build fallback. Basic Capture and Markdown-only events need no helper.

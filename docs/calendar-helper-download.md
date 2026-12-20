@@ -54,11 +54,12 @@ artifact** for this acceptance.
    ./omd-eventkit version
    ```
 
-For the already distributed PR #30 acceptance candidate, the exact source is
-`0d9153c544b1a381ca990665e370f574182a8735` (plugin run
-[49775215462](https://github.com/omd-local/obsidian-omd-home/actions/runs/49775215462)).
-A separately built helper records its own workflow revision and run URL; it does
-not change that plugin package or claim it was part of the earlier CI run.
+Check both packages against the full 40-character `source_commit` specified for
+the candidate. For a PR, the plugin's `pull_request_head` matches that value.
+Its `tested_commit` may identify a separate test merge. The helper's
+`workflow_source_commit` and `qa_kit_source_commit` identify the same packaging
+revision, which may differ from the helper source. Keep both packages'
+`build-info.json` files and verify each `workflow_run_url` against the supplied run.
 
 **macOS security:** this test helper is ad hoc signed and **not Apple notarized**.
 Checksums and GitHub build metadata are not Apple approval or a security review.
