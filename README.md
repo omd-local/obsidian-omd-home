@@ -8,7 +8,9 @@ Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
 
 <sub>OMD HOME // 0.2.5 · Desktop only</sub>
 
-**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
+**[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
+
+[Reader feedback / 读者反馈表](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [Manage feedback / 反馈管理页](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit) (editors only / 仅限编辑者)
 
 ## About
 
@@ -518,12 +520,13 @@ it never writes the file for you.
 
 ### Apple Calendar setup
 
-Apple Calendar integration needs macOS 14+ and a separately built EventKit helper.
-Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-to clone the pinned 0.2.5 source, build with Swift 6+ and Xcode Command Line
-Tools, and copy `omd-eventkit` through Finder into the actual plugin folder.
-The helper build uses `sh scripts/build-eventkit.sh`; it needs neither Node.js
-nor npm dependencies. Markdown-only events need no helper.
+Apple Calendar integration needs macOS 14+ and a separately installed EventKit helper.
+For Calendar QA, use the [precompiled helper guide](docs/calendar-helper-download.md)
+to match the helper's `source_commit` to the plugin's. Manual download and extraction
+require no Swift or Xcode. Apple has not notarized this test helper. The public **0.2.5
+Release still contains only the three plugin files**, and a Community Plugins install
+does not install or update the helper. Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
+for setup or the developer source-build fallback. Basic Capture and Markdown-only events need no helper.
 
 macOS requires **Full Access** for the helper to read Calendar events. OMD Home
 lists calendar names and sources so you can choose calendars for normal display
@@ -537,7 +540,8 @@ event in OMD Home with **Destination** set to **Vault + [your calendar]** and ch
 does not automatically become a vault note.
 
 If access is denied or revoked, allow the helper in **System Settings > Privacy
-& Security > Calendars**, then return and select **Refresh calendars**. Use the
+& Security > Calendars**, then return and select **Check helper** (or
+**Refresh calendars** if already checked). Use the
 [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
 to update an existing helper or resolve permission problems.
 
@@ -622,15 +626,35 @@ repaired or replaced file is used.
   Missing or incomplete models show manual setup guidance.
 - OMD setup actions copy official text or open an external guide. They never
   execute an installer or mutate a Python environment.
-- **Local tools and environment:** OMD Home uses your operating system, home
-  directory, `PATH`, and Conda/virtualenv locations to find independently installed
-  OMD, Python, and Ollama. These tools and configured helpers, such as EventKit
-  and media tools, run locally with your user permissions and inherited environment.
-- **Clipboard:** Copy buttons replace the clipboard contents with the command or
-  result you choose to copy. The plugin does not automatically read your clipboard
-  in the background.
-- OMD Home reads and writes the current vault. A local file capture reads only
-  the external path you explicitly submit; it does not scan neighboring files.
+- **Startup and setup.** OMD Home can check OMD, query local Ollama over
+  loopback, check the selected provider's local credential status and refresh
+  configured calendars. Opening a GitHub setup link visits `github.com` in
+  your browser. Checking a hosted model or loading a model catalog can contact
+  `api.openai.com`, `api.anthropic.com` or `api.deepseek.com` for the selected
+  provider before you ask a question. These checks send no note excerpts.
+  Ollama Cloud uses the local Ollama service to reach `ollama.com`.
+- **Local tools.** The plugin uses the operating system, home directory,
+  `PATH` and Conda/virtualenv locations for discovery. It starts programs
+  directly, without a shell. They run with your permissions, so use trusted
+  executables and scripts. Version 0.2.5 passes on the parent environment.
+  This development build passes a list of named settings. Only credential
+  operations, model checks and approved answers receive the corresponding
+  provider's API key from the environment. Custom scripts that depend on
+  other variables may need to be reconfigured.
+- **Vault and files.** Home, Inbox, Calendar, the omnibox and suggestion tools
+  list Markdown paths and use vault metadata. Search and question answering
+  can read note contents locally. The development build's fallback search skips
+  hidden directories and reads up to one million characters per Markdown file.
+  Capture reads the submitted file or URL and
+  writes notes and associated files to the vault. The plugin also checks
+  installed tools and can read the OMD launcher header outside the vault.
+- **Clipboard.** Copy actions replace the clipboard with the selected command,
+  summary or answer. An answer can include note paths. OMD Home does not read the clipboard.
+- **Network access during capture.** OMD can contact the submitted site,
+  redirect targets and related media hosts. Reddit capture may also request
+  Reddit's public embed and discussion. Opening **Review transcript** reads
+  the source recorded in the note's `.omd.json` file and may download audio
+  again using the matching site's configured cookies, before you apply any edits.
 - Some local processing creates temporary Markdown or audio copies in the system
   temporary directory. Normal cleanup removes them; interrupted processes can
   leave temporary files. They are not uploaded by this temporary-file step.
@@ -647,19 +671,18 @@ repaired or replaced file is used.
 - Optional social capture stores separate local cookie paths. See the
   [cookie access boundaries](#douyin-and-xiaohongshu--rednote-access) before
   enabling these routes.
-- Optional EventKit integration requires macOS **Full Access** to Calendar events.
-  It reads calendar names and sources for selection; normal display and sync use
-  selected calendars. Checks of existing links or moved events, and explicitly
-  confirmed **Recreate** recovery, may look up events in other calendars to avoid
-  incorrect changes or duplicate creation. Selection is an OMD Home rule, not a
-  per-calendar macOS permission; writes also require a writable calendar.
-- URL conversion is local-first, not offline: OMD contacts the URL you submit.
+- The optional EventKit helper requests **Full Access** to read Calendar events.
+  OMD Home lists calendar names and sources and uses your selection for normal
+  display and sync. [Safety checks](docs/architecture.md#operation-boundaries)
+  for linked or moved events and confirmed **Recreate** recovery may look in
+  other calendars to prevent incorrect changes or duplicates. Writing also
+  requires a writable calendar.
 - Review-first note enrichment sends only bounded note content, ranked
   candidate metadata, and bounded vault tags to the detected local OMD
   installation.
 - Polish Markdown sends only the captured note content needed for that local
   cleanup pass.
-- Retrieval, capture, enrichment, and embedding work remain local. Only an
+- Retrieval, enrichment, and embedding work remain local. Only an
   explicitly approved cloud answer request sends selected evidence to its
   provider. Review generated answers, links, and tags before relying on them.
 
@@ -668,7 +691,9 @@ repaired or replaced file is used.
 
 Local Ollama remains the default answer path. Hosted providers are explicit
 opt-ins: every cloud answer request shows a preview with the selected provider,
-model, and bounded evidence excerpts before anything leaves the device. OMD Home sends only the question plus the selected local evidence snippets; it never sends the whole vault. The UI uses that preview only for the immediately approved request; there is no silent fallback across providers or auto-switch to another provider.
+model, and bounded evidence excerpts before sending the question or evidence.
+OMD Home sends only the question plus the selected local evidence snippets. It never sends the whole vault.
+Each approval applies to one request. There is no silent fallback across providers or auto-switch to another provider.
 
 Local endpoint rules:
 
@@ -769,6 +794,10 @@ Most users should leave **Advanced OMD paths** closed. Open it only to select a
 specific OMD or Python environment when automatic discovery cannot reach the
 right one. Clearing the OMD override restores automatic discovery.
 
+In this development build, use absolute paths for the custom bridge script
+and the EventKit helper. For OMD and Python, use an absolute executable path
+or a command name on `PATH`. Relative paths such as `./bridge.py` are rejected.
+
 If Terminal and OMD Home appear to use different installs, run `omd --version`
 and `omd capabilities --json` against the executable path shown by OMD Home.
 Capability checks determine readiness; a version number alone does not verify
@@ -834,9 +863,14 @@ more than one URL, or a non-HTTP(S) scheme is rejected instead of guessing.
 
 <a id="release-and-contributor-guides"></a>
 
+Could you get back to the original webpage after reviewing your note? [Tell us how it went](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform).
+
+[Manage the feedback form](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit) (Google Forms editors only).
+
 | Read this | When you need it |
 |---|---|
 | [Mac guide: English](docs/getting-started-mac.en.md) / [简体中文](docs/getting-started-mac.md) | Downloads, backend, first capture, optional features, upgrades, and recovery |
+| [Web Clipper: English](docs/web-clipper.md) / [简体中文](docs/web-clipper.zh-CN.md) | Save articles and highlights with the official browser extension, then review them in OMD Inbox |
 | [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
 | [Contributing guide](CONTRIBUTING.md) | Report issues, set up source checks, and prepare a small pull request |
 | [Product changes](docs/update-log.md) | User-facing changes in 0.2.5 |
@@ -914,8 +948,8 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 
 ## Author
 
-OMD Home is created and maintained by **Jacquelin Ruan**
-([shion92](https://github.com/shion92)), with OMD Local contributors.
+**Jacquelin Ruan** ([shion92](https://github.com/shion92)) built OMD Home
+and maintains it with OMD Local contributors.
 The project focuses on bringing source capture and note review into your own
 Markdown vault, with optional tools you choose to enable.
 
@@ -926,9 +960,11 @@ Markdown vault, with optional tools you choose to enable.
 If OMD Home helps your workflow, you can support it by sharing feedback,
 reporting bugs, or [starring the repository](https://github.com/omd-local/obsidian-omd-home).
 
-Optional sponsorship is planned to support maintenance, compatibility fixes,
-and clearer setup guides. It will not unlock features; a support link will be
-added when available. Optional hosted AI services may charge their own usage fees.
+Sponsorship helps fund maintenance, compatibility fixes, and better setup
+guides. It’s optional, and everyone gets the same features under the same
+license. Optional hosted AI services may charge their own usage fees.
+
+[Sponsor on GitHub Sponsors](https://github.com/sponsors/shion92)
 
 ## License
 

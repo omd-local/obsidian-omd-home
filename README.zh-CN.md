@@ -8,7 +8,9 @@
 
 <sub>OMD HOME // 0.2.5 · 仅支持桌面端</sub>
 
-**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest)
+**[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
+
+[读者反馈表 / Reader feedback](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [反馈管理页 / Manage feedback](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit)（仅限编辑者 / editors only）
 
 ## 关于
 
@@ -331,13 +333,13 @@ OMD Home 不会下载模型、自动选择模型或自动切换服务商。模�
 
 ### Apple 日历设置
 
-Apple 日历集成需要 macOS 14+ 和单独构建的 EventKit 辅助程序。按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)，克隆固定的 0.2.5 源码，用 Swift 6+ 和 Xcode Command Line Tools 构建，再通过 Finder 将 `omd-eventkit` 复制到实际插件文件夹。辅助程序通过 `sh scripts/build-eventkit.sh` 构建，不需要 Node.js 或 npm 依赖。仅使用 Markdown 日程时不需要辅助程序。
+Apple 日历集成需要 macOS 14+ 和单独安装的 EventKit 辅助程序。测试 Calendar QA 候选时，请按[预编译 helper 指南](docs/calendar-helper-download.md)手动下载和解压，核对 helper 与插件的 `source_commit` 是否一致。此流程无需 Swift 或 Xcode。测试 helper 尚未经过 Apple 公证。公开的 **0.2.5 Release 仍只有三个插件文件**，社区目录安装不会安装或更新 helper。[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)包含设置和开发者源码编译备用方式。基础 Capture 和仅保存在 Vault 的 Markdown 日程不需要 helper。
 
 macOS 要求辅助程序获得日历事件的 **Full Access** 才能读取事件。OMD Home 先读取日历名称和来源供你选择，常规展示和同步使用选中的日历。这个筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。
 
 在 **Settings > OMD Home > Calendar** 中首次选择 **Check helper**（已检查后为 **Refresh calendars**）。**Check helper** 会先检查辅助程序协议，再读取日历名称和来源，并可能触发 macOS 日历授权提示。系统询问时授予访问权限，选择要使用的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
 
-拒绝或撤回权限后，在 **System Settings > Privacy & Security > Calendars** 中允许辅助程序，再返回选择 **Refresh calendars**。更新已有辅助程序或排查权限问题时，按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)操作。
+拒绝或撤回权限后，在 **System Settings > Privacy & Security > Calendars** 中允许辅助程序，再返回选择 **Check helper**（已检查后为 **Refresh calendars**）。更新已有辅助程序或排查权限问题时，按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)操作。
 
 辅助程序保存在其他位置时，在 **Advanced Calendar helper > Helper override** 粘贴实际可执行文件路径，不要选择源码目录。
 
@@ -384,17 +386,18 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 - **可选账号与费用：** Ollama Cloud、OpenAI API、Anthropic API 和 DeepSeek API 使用各自的服务商账号，并可能产生用量费用。Capture 会访问所提交的来源；云端回答只向所选服务商发送你明确批准的问题与证据内容。本地采集不需要 AI 账号。
 - 不安装辅助程序、不更新可执行文件，也不自动切换模型。Ollama 模型设置展示经过验证的命令；复制不会执行。Whisper Capture 和局部重转录要求事先独立安装完整的本地模型文件；缺失或不完整时显示手动设置指引。
 - OMD 设置操作只复制官方文字或打开外部指南，不执行安装器，也不修改 Python 环境。
-- **本地工具与环境：** OMD Home 根据操作系统、用户主目录、`PATH` 和 Conda/virtualenv 位置，查找独立安装的 OMD、Python 和 Ollama。这些工具及已配置的辅助程序（如 EventKit 和媒体工具）在本地以你的用户权限运行，并继承运行环境。
-- **剪贴板：** Copy 按钮将你选择复制的命令或结果写入剪贴板，替换原有内容。插件不会在后台自动读取剪贴板。
-- OMD Home 读取和写入当前仓库。本地文件采集只读取你明确提交的外部路径，不扫描相邻文件。
+- **启动与设置。** 启动时可能检查 OMD、通过本机回环地址查询 Ollama、检查所选服务商的本地凭据状态，以及刷新已配置的日历。点击 GitHub 安装指南会在浏览器打开 `github.com`。检查云端模型或加载模型列表时，可能在提问前访问所选服务商的 `api.openai.com`、`api.anthropic.com` 或 `api.deepseek.com`，这些检查不发送笔记片段。Ollama Cloud 通过本机 Ollama 服务访问 `ollama.com`。
+- **本地工具。** 插件根据操作系统、主目录、`PATH` 和 Conda/virtualenv 位置查找工具，直接启动程序，不经过 shell。程序拥有你的用户权限，请只选用可信的可执行文件和脚本。已发布的 0.2.5 会传递父进程的环境变量。当前开发版只传递列出的设置，只有凭据操作、模型检查和获批的回答才会收到对应服务商的环境变量密钥。依赖其他变量的自定义脚本可能需要调整。
+- **笔记库与文件。** Home、Inbox、日历、Omnibox 和建议功能会列出 Markdown 路径并使用元数据。检索和问答可在本地读取正文。当前开发版的备用检索会跳过隐藏目录，每篇 Markdown 最多读取 100 万个字符。采集会读取提交的文件或网址，将笔记和关联文件写入库中。插件还会检查库外工具，并可能读取 OMD 启动器的文件头。
+- **剪贴板。** 点击复制会用所选命令、摘要或答案覆盖剪贴板，答案可能包含笔记路径。OMD Home 不读取剪贴板。
+- **采集时的网络访问。** OMD 可能访问提交的网站、重定向目标和关联媒体主机。采集 Reddit 帖子时还可能请求 Reddit 的公开嵌入页和讨论内容。打开 **Review transcript** 即会读取笔记配套 `.omd.json` 记录的来源，可能在应用修改前就使用匹配站点已配置的 Cookie 重新下载音频。
 - 部分本地处理会在系统临时目录创建 Markdown 或音频副本，正常清理会删除；进程中断可能留下临时文件。此步骤不会上传这些文件。
 - **Review transcript** 还会将完整音频副本缓存到 `<vault>/<configDir>/plugins/omd-home/transcript-repair-cache/<session>/source.m4a`。`<configDir>` 是仓库配置目录，通常为 `.obsidian`；自定义配置目录会改变位置。关闭审阅会尝试删除对应会话缓存，崩溃或删除失败可能残留音频，启动时不会自动清扫旧会话。包含此目录的备份或同步工具可能复制音频。清理时先关闭转录审阅并停止音频处理，然后只删除本插件目录中残留的会话文件夹或 `transcript-repair-cache`，保留笔记、`data.json` 和插件文件夹的其他内容。
 - 可选社交采集分别保存本地 Cookie 路径。启用前请阅读 [Cookie 访问边界](#douyin-and-xiaohongshu--rednote-access)。
-- 可选 EventKit 集成需要 macOS 对日历事件的 **Full Access**。它先读取日历名称和来源供选择，常规展示和同步使用选中的日历。核对已有链接、移动后的事件，或执行用户明确确认的 **Recreate** 恢复时，可能查找其他日历中的事件，以免错改或重复创建。筛选是 OMD Home 的规则，不是 macOS 对单个日历的授权；写入还要求该日历可写。
-- 网址转换优先在本地处理，但不是离线操作：OMD 会访问你提交的网址。
+- 可选的 EventKit 辅助程序会申请 **Full Access** 以读取日历事件。OMD Home 列出日历名称和来源供你选择，常规展示和同步使用选中的日历。核对已有链接、已移动的事件或执行经你确认的 **Recreate** 恢复时，[安全检查](docs/architecture.md#operation-boundaries)可能在其他日历中查找事件，以免错改或重复创建。写入还要求目标日历可写。
 - 先审阅再应用的笔记建议，只向检测到的本地 OMD 安装发送限定的笔记内容、已排序候选元数据及限定的仓库标签。
 - Polish Markdown 仅发送本次本地整理所需的采集笔记内容。
-- 检索、采集、内容建议和嵌入处理保留在本地。只有明确获批的云端回答请求才会向服务商发送选定证据。依赖生成的答案、链接和标签前，请先审阅。
+- 检索、内容建议和嵌入处理保留在本地。只有明确获批的云端回答请求才会向服务商发送选定证据。依赖生成的答案、链接和标签前，请先审阅。
 
 <details>
 <summary>本地 AI 端点与逐次云端授权</summary>
@@ -460,6 +463,8 @@ Home 首先显示搜索和 Capture。**Needs attention** 位于下方，宽面�
 
 多数用户无需打开 **Advanced OMD paths**。只有自动发现找不到正确环境、需要指定 OMD 或 Python 环境时才打开。清除 OMD override 会恢复自动发现。
 
+当前开发版要求自定义桥接脚本和 EventKit 辅助程序使用绝对路径。OMD 和 Python 可填写绝对路径或 `PATH` 中的命令名。插件会拒绝 `./bridge.py` 这类相对路径。
+
 如果 Terminal 和 OMD Home 看起来使用不同安装，请用 OMD Home 显示的可执行文件路径运行 `omd --version` 和 `omd capabilities --json`。就绪状态由能力检查决定，版本号本身不能验证所有可选工具或模型。
 
 启动捆绑桥接程序时，OMD Home 可能读取检测到的 OMD 启动器文件，检查 shebang 并验证所选解释器。现有可选应用运行时兼容机制使用隔离 Python，关闭字节码写入；此版本不分发应用。Home 只启动你配置的、或通过自动能力检查的本地可执行文件。
@@ -501,9 +506,14 @@ Omnibox 的 **Commands** 也会搜索 Obsidian 核心功能和已启用社区插
 
 <a id="发布与贡献指南"></a>
 
+审阅笔记后，你能找回原网页吗？可以在[读者反馈表](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform)告诉我们哪一步顺利、哪一步卡住了。
+
+[反馈管理页](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit)（仅限有编辑权限的 Google 账号）。
+
 | 文档 | 适用场景 |
 |---|---|
 | [Mac 指南：简体中文](docs/getting-started-mac.md) / [English](docs/getting-started-mac.en.md) | 下载、后端、首次采集、可选功能、升级与恢复 |
+| [Web Clipper：简体中文](docs/web-clipper.zh-CN.md) / [English](docs/web-clipper.md) | 使用官方浏览器扩展保存文章与高亮，再到 OMD Inbox 审阅 |
 | [测试指南](docs/testing.md) | 使用可丢弃仓库和合成样例复现检查 |
 | [贡献指南（英文）](CONTRIBUTING.md) | 报告问题、准备源码检查与小范围 Pull Request |
 | [产品变更](docs/update-log.md) | 0.2.5 面向用户的修改 |
@@ -568,7 +578,7 @@ GitHub Release 文件必须且仅包含 `main.js`、`manifest.json` 和 `styles.
 
 ## 作者
 
-OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建并维护，OMD Local 贡献者共同参与。项目专注于把来源采集和笔记审阅接到自己的 Markdown 仓库，可选工具由你按需启用。
+**Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建了 OMD Home，并与 OMD Local 贡献者共同维护。你可以在自己的 Markdown 仓库中采集资料、审阅笔记，并按需启用其他工具。
 
 [在 LinkedIn 关注开发者](https://www.linkedin.com/in/jacquelin-r-915655123/) · [反馈问题或建议](https://github.com/omd-local/obsidian-omd-home/issues) · [参与贡献](CONTRIBUTING.md)
 
@@ -576,7 +586,9 @@ OMD Home 由 **Jacquelin Ruan**（[shion92](https://github.com/shion92)）创建
 
 如果 OMD Home 对你的工作流有帮助，欢迎分享反馈、报告问题，或[在 GitHub 上为项目点 Star](https://github.com/omd-local/obsidian-omd-home)。
 
-计划中的可选赞助将用于维护、兼容性修复和更清楚的设置指南。赞助不会解锁功能；开通后再添加支持链接。可选的云端 AI 服务仍可能另行收取使用费。
+赞助完全自愿，用于维护 OMD Home、修复兼容性问题和改进设置指南。是否赞助都不影响插件功能和许可条件。可选的云端 AI 服务仍可能另行收取使用费。
+
+[通过 GitHub Sponsors 赞助项目](https://github.com/sponsors/shion92)
 
 ## 许可
 

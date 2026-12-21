@@ -143,6 +143,7 @@ import {
   isAutomaticOmdExecutable,
   OMD_INSTALL_GUIDE_URL,
   OMD_MAC_INSTALL_GUIDE_URL,
+  omdDiscoveryEnvironment,
   omdInstallInstructions,
   resolveOmdExecutablePath,
   type OmdDiscoveryMode,
@@ -1126,12 +1127,7 @@ export default class OmdHomePlugin extends Plugin {
     }
     const result = await discoverOmdExecutable(
       this.settings.omdExecutable,
-      {
-        platform: process.platform,
-        homeDirectory: process.env.HOME ?? process.env.USERPROFILE ?? "",
-        condaPrefix: process.env.CONDA_PREFIX,
-        virtualEnvironment: process.env.VIRTUAL_ENV,
-      },
+      omdDiscoveryEnvironment(),
       async (executable) => {
         if (request.polish) {
           await this.omdCapabilityService.requireLocalOllamaTransport(executable, signal);
@@ -2386,12 +2382,7 @@ export default class OmdHomePlugin extends Plugin {
     };
     this.refreshHomeViews();
     try {
-      const environment = {
-        platform: process.platform,
-        homeDirectory: process.env.HOME ?? process.env.USERPROFILE ?? "",
-        condaPrefix: process.env.CONDA_PREFIX,
-        virtualEnvironment: process.env.VIRTUAL_ENV,
-      };
+      const environment = omdDiscoveryEnvironment();
       const resolveCandidate = async (candidate: string) =>
         await resolveOmdExecutablePath(candidate, process.platform, spawnProcess);
       let result: OmdDiscoveryResult;

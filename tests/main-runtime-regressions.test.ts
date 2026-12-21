@@ -32,6 +32,7 @@ import {
 } from "../src/local-ai-readiness.ts";
 import { executeWithLocalAiGate } from "../src/local-ai-execution.ts";
 import { OllamaLocalClient } from "../src/ollama-local-client.ts";
+import { omdDiscoveryEnvironment } from "../src/omd-discovery.ts";
 import { LocalAiError, type LocalAiModelInfo } from "../src/ollama-local-types.ts";
 import { captureSourceInputError, socialCaptureProvider } from "../src/omnibox-utils.ts";
 import { createCaptureFailureRecord, createCaptureRequest } from "../src/capture-request.ts";
@@ -89,6 +90,7 @@ function loadMethods(file: string, names: string[], dependencies: Record<string,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   ).outputText;
   const resolvedDependencies = {
+    omdDiscoveryEnvironment,
     CALENDAR_DETACH_CONFIRMATION,
     CALENDAR_EVENT_DELETE_CONFIRMATION,
     CALENDAR_NOTE_DELETE_CONFIRMATION,

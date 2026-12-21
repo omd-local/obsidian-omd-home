@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+
+const kitSource = resolve("scripts/calendar-qa-kit");
+const python = execFileSync("python3", ["-c", "import sys;print(sys.executable)"], { encoding: "utf8" }).trim();
+
+type Event = Record<string, unknown>;
+function setup(t: { after: (callback: () => void) => void }, mode = "normal") {
+  const root = mkdtempSync(join(tmpdir(), "omd QA kit "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const bundle = join(root, "helper bundle");
+  mkdirSync(bundle);
+  const kit = join(bundle, "calendar-qa");
+  cpSync(kitSource, kit, { recursive: true });
+  writeFileSync(join(bundle, "build-info.json"), JSON.stringify({ source_commit: "0d9153c544b1a381ca990665e370f574182a8735" }));
+  const helper = join(bundle, "omd-eventkit");
+  writeFileSync(helper, `#!${process.execPath}
+const fs = require('node:fs');
+const path = require('node:path');
+const root = process.env.QA_FAKE_ROOT;
+const statePath = path.join(root, 'fake-state.json');
+const log = path.join(root, 'calls.jsonl');
+const args = process.argv.slice(2);
+fs.appendFileSync(log, JSON.stringify(args) + '\\n');
+const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+if (args[0] === 'version') console.log(JSON.stringify(state.mode==='reverse-version'?{version:3,ok:true}:{ok:true,version:3}));
+else if (args[0] === 'calendars') console.log(JSON.stringify({ok:true,calendars:state.calendars}));
+else if (args[0] === 'events') console.log(JSON.stringify({ok:true,events:state.events}));
+else if (args[0] === 'upsert') {
+  const event = JSON.parse(fs.readFileSync(0,'utf8'));
+  fs.appendFileSync(path.join(root,'writes.jsonl'),JSON.stringify({args,event})+'\\n');
+  if(args.includes('future')) {
+    state.events.forEach((e,i)=>{if(i>=2 || state.mode==='wrong-span') e.title=event.title;});
+  }
+  fs.writeFileSync(statePath,JSON.stringify(state));
+  console.log(JSON.stringify({ok:true,event:{...event,id:'synthetic-created',appleItemId:'synthetic-item'}}));
+} else process.exit(2);
+`);
+  chmodSync(helper, 0o755);
+  const events: Event[] = Array.from({ length: 6 }, (_, i) => {
+    const start = new Date(Date.UTC(2027, 0, 5 + 7 * i, 23)).toISOString().replace(".000Z", "Z");
+    return { id: `event-${i}`, title: "OMD QA recurrence future", start,
+      end: new Date(Date.parse(start) + 3600000).toISOString().replace(".000Z", "Z"),
+      allDay: false, calendar: "OMD QA A", source: "test", appleCalendarId: "qa-a",
+      appleItemId: "series-item", appleExternalId: "series-external", occurrenceDate: start,
+      externalModifiedAt: "2026-12-19T12:00:00Z" };
+  });
+  const state = { mode, calendars: [{ id: "qa-a", title: "OMD QA A", allowsModifications: true }], events };
+  const statePath = join(root, "fake-state.json");
+  writeFileSync(statePath, JSON.stringify(state));
+  const work = join(root, "private state");
+  mkdirSync(join(work, "evidence"), { recursive: true, mode: 0o700 });
+  const env = { ...process.env, OMD_CALENDAR_HELPER: helper, OMD_QA_WORK: work, OMD_QA_PYTHON: python, OMD_QA_KIT: kit, QA_FAKE_ROOT: root };
+  const run = (file: string, args: string[] = [], input = "") => spawnSync("/bin/sh", [join(kit, file), ...args], { env, input, encoding: "utf8" });
+  const calls = () => existsSync(join(root, "calls.jsonl")) ? readFileSync(join(root, "calls.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line) as string[]) : [];
+  const writes = () => existsSync(join(root, "writes.jsonl")) ? readFileSync(join(root, "writes.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line) as {args: string[]; event: Event}) : [];
+  function checksum() {
+    const files = ["omd-eventkit", "build-info.json"];
+    function walk(dir: string) { for (const file of readdirSync(join(bundle, dir), { withFileTypes: true })) {
+      const name = `${dir}/${file.name}`;
+      if (file.isDirectory()) walk(name); else files.push(name);
+    } }
+    walk("calendar-qa");
+    writeFileSync(join(bundle, "SHA256SUMS"), files.map(file => `${createHash("sha256").update(readFileSync(join(bundle, file))).digest("hex")}  ${file}\n`).join(""));
+  }
+  checksum();
+  return { root, kit, helper, state, statePath, work, env, run, calls, writes, checksum };
+}
+
+test("ready-made ICS fixtures retain fixed dates, recurrence counts and CRLF without importing Calendar", () => {
+  for (const name of ["boundaries", "recurrence", "scope-b", "read-only"]) {
+    const content = readFileSync(join(kitSource, "fixtures", `${name}.ics`), "utf8");
+    assert.match(content, /^BEGIN:VCALENDAR\r\n/u);
+    assert.match(content, /END:VCALENDAR\r\n$/u);
+    assert.doesNotMatch(content.replace(/\r\n/gu, ""), /\n/u);
+  }
+  const recurrence = readFileSync(join(kitSource, "fixtures/recurrence.ics"), "utf8");
+  assert.equal((recurrence.match(/FREQ=WEEKLY;COUNT=6/gu) ?? []).length, 2);
+  assert.match(recurrence, /DTSTART:20270105T230000Z/u);
+  assert.match(readFileSync(join(kitSource, "fixtures/boundaries.ics"), "utf8"), /DTSTART;VALUE=DATE:20270926/u);
+});
+
+test("Finder launcher verifies with minimal GUI PATH; verify-only never accesses Calendar or needs Python", (t) => {
+  const s = setup(t);
+  const result = spawnSync("/bin/sh", [join(s.kit, "Start Calendar QA.command"), "--verify-only"], { env: { ...s.env, PATH: "/usr/bin:/bin", OMD_QA_PYTHON: "/no/python" }, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(s.calls(), [["version"]]);
+  assert.match(result.stdout, /0d9153c544b1a381ca990665e370f574182a8735/u);
+});
+
+test("safe version accepts both JSONEncoder object-key orders without Python", (t) => {
+  const s = setup(t, "reverse-version");
+  const result = s.run("Start Calendar QA.command", ["--verify-only"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(s.calls(), [["version"]]);
+});
+
+test("tampered bundle fails before even safe helper execution; cancelled N05 never reads Calendar", (t) => {
+  const s = setup(t);
+  const cancelled = s.run("Start Calendar QA.command", [], "2\nwrong calendar\nq\n");
+  assert.equal(cancelled.status, 0, cancelled.stderr);
+  assert.deepEqual(s.calls(), [["version"]]);
+  writeFileSync(join(s.kit, "fixtures/scope-b.ics"), "tampered");
+  const result = s.run("Start Calendar QA.command", ["--verify-only"]);
+  assert.notEqual(result.status, 0);
+  assert.equal(s.calls().length, 1);
+});
+
+test("N05 preserves third occurrence identity and performs exactly one future write; evidence prevents rerun", (t) => {
+  const s = setup(t);
+  const result = s.run("tools/n05-future.sh");
+  assert.equal(result.status, 0, result.stderr);
+  const writes = s.writes();
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].args, ["upsert", "--span", "future", "--start-hint", "2027-01-19T23:00:00Z"]);
+  assert.deepEqual(writes[0].event, { ...s.state.events[2], title: "OMD QA future 3 onward" });
+  assert.notEqual(s.run("tools/n05-future.sh").status, 0);
+  assert.equal(s.writes().length, 1);
+});
+
+test("N05 rejects duplicate calendars, read-only calendars and malformed series before any write", (t) => {
+  for (const condition of ["duplicate", "read-only", "missing-version", "wrong-calendar", "five", "seven", "edited"]) {
+    const s = setup(t);
+    if (condition === "duplicate") s.state.calendars.push({ ...s.state.calendars[0], id: "duplicate-id" });
+    if (condition === "read-only") s.state.calendars[0].allowsModifications = false;
+    if (condition === "missing-version") delete s.state.events[2].externalModifiedAt;
+    if (condition === "wrong-calendar") s.state.events[2].appleCalendarId = "not-qa-a";
+    if (condition === "five") s.state.events.pop();
+    if (condition === "seven") s.state.events.push({ ...s.state.events[5] });
+    if (condition === "edited") s.state.events[0].title = "already edited";
+    writeFileSync(s.statePath, JSON.stringify(s.state));
+    assert.notEqual(s.run("tools/n05-future.sh").status, 0, condition);
+    assert.equal(s.writes().length, 0, condition);
+  }
+});
+
+test("N05 wrong span result fails without retrying the possibly committed write", (t) => {
+  const s = setup(t, "wrong-span");
+  const result = s.run("tools/n05-future.sh");
+  assert.notEqual(result.status, 0);
+  assert.equal(s.writes().length, 1);
+  assert.match(result.stderr, /do not retry/u);
+});
+
+test("N09 preparation only reads; wrapper rejects wrong target, drops one successful response and cannot be rearmed", (t) => {
+  const s = setup(t);
+  const prepared = s.run("tools/n09-prepare.sh");
+  assert.equal(prepared.status, 0, prepared.stderr);
+  assert.deepEqual(s.calls(), [["calendars"]]);
+  assert.equal(s.writes().length, 0);
+  const wrapper = join(s.work, "fault/omd-eventkit-qa");
+  const create = { title: "OMD QA unknown result", appleCalendarId: "qa-a", clientRequestId: "synthetic-marker" };
+  const invoke = (event: Event) => spawnSync(wrapper, ["upsert", "--span", "this"], { env: { ...s.env, PATH: "/usr/bin:/bin" }, input: JSON.stringify(event), encoding: "utf8" });
+  for (const bad of [{ ...create, appleCalendarId: "personal" }, { ...create, title: "personal" }, { ...create, appleItemId: "existing" }, { ...create, clientRequestId: "" }]) {
+    assert.notEqual(invoke(bad).status, 0);
+    assert.equal(s.writes().length, 0);
+  }
+  const dropped = invoke(create);
+  assert.equal(dropped.status, 0, dropped.stderr);
+  assert.throws(() => JSON.parse(dropped.stdout));
+  assert.equal(s.writes().length, 1);
+  const fault = join(s.work, "fault");
+  assert.equal(existsSync(join(fault, "calendar-native-drop-next-upsert")), false);
+  const response = readdirSync(join(fault, "calendar-native-private-results")).find(f => f.startsWith("response."));
+  assert.ok(response);
+  assert.equal(JSON.parse(readFileSync(join(fault, "calendar-native-private-results", response), "utf8")).ok, true);
+  writeFileSync(join(fault, "calendar-native-drop-next-upsert"), "");
+  assert.notEqual(invoke(create).status, 0);
+  assert.equal(s.writes().length, 1);
+  assert.notEqual(s.run("tools/n09-prepare.sh").status, 0);
+  assert.match(prepared.stdout, /Restore real helper override immediately after ONE Save/u);
+});
