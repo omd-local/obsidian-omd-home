@@ -351,7 +351,7 @@ want. The plugin checks each backend capability before enabling its integration.
 | Local Vault Q&A | OMD with retrieval support, a Python interpreter, and local Ollama | Bounded evidence over loopback; read-only |
 | Hosted answer providers | OMD with `ai_service`, provider-model discovery, credential support, and per-question consent grants; DeepSeek requires OMD 0.3.0b6 or a later compatible release | Retrieval stays local; after approval the provider receives only the question, bounded excerpts, and opaque source IDs. OMD Home does not add source filenames or paths; text already written inside an approved excerpt is sent exactly as previewed. |
 | Keyword + semantic search | A local embedding model selected in settings | Derived vectors stay local; query vectors are not persisted |
-| Apple Calendar sync | macOS 14+, EventKit helper, Calendar permission | Explicitly selected calendars only |
+| Apple Calendar sync | macOS 14+, EventKit helper, Calendar permission | Selected-calendar display and sync |
 | Google or Outlook calendar sync | Account already added to macOS Calendar | Uses the same selected EventKit calendars |
 
 This table describes the plugin's integrations. Availability depends on the
@@ -528,11 +528,22 @@ Release still contains only the three plugin files**, and a Community Plugins in
 does not install or update the helper. Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
 for setup or the developer source-build fallback. Basic Capture and Markdown-only events need no helper.
 
-In **Settings > OMD Home > Calendar**, select **Refresh calendars**, grant the
-requested macOS permission, enable only approved calendars, and choose a writable
-**Default calendar**. Create a test event in OMD Home with **Destination** set to
-**Vault + [your calendar]** and check both copies. A system Calendar event alone
+macOS requires **Full Access** for the helper to read Calendar events. OMD Home
+lists calendar names and sources so you can choose calendars for normal display
+and sync. This selection is enforced by OMD Home, not a per-calendar macOS permission.
+
+In **Settings > OMD Home > Calendar**, select **Check helper** (**Refresh calendars**
+if already checked). **Check helper** checks the helper protocol, then reads calendar
+names and sources and may request macOS Calendar access. Grant access when asked,
+select the calendars to use, and choose a writable **Default calendar**. Create a test
+event in OMD Home with **Destination** set to **Vault + [your calendar]** and check both copies. A system Calendar event alone
 does not automatically become a vault note.
+
+If access is denied or revoked, allow the helper in **System Settings > Privacy
+& Security > Calendars**, then return and select **Check helper** (or
+**Refresh calendars** if already checked). Use the
+[complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
+to update an existing helper or resolve permission problems.
 
 For a helper stored elsewhere, paste its actual executable path into
 **Advanced Calendar helper > Helper override**. Do not select a source directory.
@@ -660,9 +671,12 @@ repaired or replaced file is used.
 - Optional social capture stores separate local cookie paths. See the
   [cookie access boundaries](#douyin-and-xiaohongshu--rednote-access) before
   enabling these routes.
-- The optional EventKit helper requests Full Access and lists calendars for
-  selection. Sync uses your selection. [Safety checks](docs/architecture.md#operation-boundaries)
-  can look for moved events or duplicates outside that selection.
+- The optional EventKit helper requests **Full Access** to read Calendar events.
+  OMD Home lists calendar names and sources and uses your selection for normal
+  display and sync. [Safety checks](docs/architecture.md#operation-boundaries)
+  for linked or moved events and confirmed **Recreate** recovery may look in
+  other calendars to prevent incorrect changes or duplicates. Writing also
+  requires a writable calendar.
 - Review-first note enrichment sends only bounded note content, ranked
   candidate metadata, and bounded vault tags to the detected local OMD
   installation.
