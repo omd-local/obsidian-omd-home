@@ -46,6 +46,7 @@ import {
   CalendarPartialActionError,
   calendarFetchWindow,
   calendarIdentityKeys,
+  calendarLinkNeedsPersistence,
   classifyLinkedAvailability,
   classifyLinkedChange,
   detachLinkedEvent,
@@ -100,6 +101,7 @@ function loadMethods(file: string, names: string[], dependencies: Record<string,
     CALENDAR_RECREATE_CONFIRMATION,
     CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE,
     CalendarPartialActionError,
+    calendarLinkNeedsPersistence,
     eventKitMutationDefinitelyDidNotCommit,
     eventSyncHash,
     hasUnconfirmedCalendarWrite,
@@ -3075,6 +3077,20 @@ test("read-only conflicts reject note write-back even when a stale descriptor sa
   assert.equal(harness.writes, 1, "the Calendar version can still safely update its vault note");
 });
 
+// Decode only the scalar frontmatter emitted by serializeEventNote in these fixtures.
+function reloadCalendarNote({ markdown, event: file }: { markdown: string; event: CalendarEventRecord }) {
+  const lines = markdown.split("\n");
+  const frontmatter = Object.fromEntries(lines.slice(1, lines.indexOf("---", 1)).map((line) => {
+    const split = line.indexOf(":");
+    const value = line.slice(split + 1).trim();
+    const scalar = value.startsWith('"') || value === "true" || value === "false" ? JSON.parse(value) : value;
+    return [line.slice(0, split), scalar];
+  }));
+  const event = recordFromFrontmatter(file.notePath!, frontmatter);
+  assert.ok(event);
+  return { event: { ...event, vaultModifiedAt: file.vaultModifiedAt }, markdown };
+}
+
 function unconfirmedCreateHarness() {
   const { note } = conflictFixture();
   const stored: CalendarEventRecord = {
@@ -3156,7 +3172,7 @@ test("Calendar review - editing the body during a lost response must not re-enab
   assert.equal(result.unavailableReason, "write-result-unknown");
   assert.match(disk.markdown, /Concurrent body edit/);
   const reloaded = unconfirmedCreateHarness();
-  Object.assign(reloaded.disk, disk);
+  Object.assign(reloaded.disk, reloadCalendarNote(disk));
   await reloaded.plugin.performCalendarRefresh(false);
   const live = reloaded.plugin.calendarEvents[0];
   assert.equal(live.unavailableReason, "write-result-unknown");
@@ -3167,6 +3183,61 @@ test("Calendar review - editing the body during a lost response must not re-enab
   await assert.rejects(reloaded.plugin.recreateCalendarEvent(
     stale, CALENDAR_RECREATE_CONFIRMATION, "cal_1", ["cal_1"],
   ), /write.*not.*confirmed|not.*confirm.*write/i);
+});
+
+test("a confirmed writable link stays clean after Markdown reload and another sync", async () => {
+  const { plugin, outside, disk } = unconfirmedCreateHarness();
+  const writable = { ...outside, readOnly: false };
+  plugin.eventKitBridge.events = async () => [writable];
+  await plugin.performCalendarRefresh(true);
+  assert.equal(plugin.calendarEvents[0].syncState, "clean");
+  const reloaded = unconfirmedCreateHarness();
+  Object.assign(reloaded.disk, reloadCalendarNote(disk));
+  assert.equal(reloaded.disk.event.unavailableReason, undefined);
+  assert.equal(reloaded.disk.event.readOnly, undefined);
+  reloaded.plugin.eventKitBridge.events = async () => [writable];
+  reloaded.plugin.writeCalendarNote = () => assert.fail("a verified link must not be written again");
+  for (const reconcile of [false, true]) {
+    await reloaded.plugin.performCalendarRefresh(reconcile);
+    assert.equal(reloaded.plugin.calendarEvents[0].syncState, "clean");
+  }
+});
+
+test("a body edit during an unconfirmed update blocks Save and Recreate after reload", async () => {
+  const { plugin, stored, outside, disk } = unconfirmedCreateHarness();
+  const original: CalendarEventRecord = {
+    ...stored, appleItemId: outside.appleItemId, appleExternalId: outside.appleExternalId,
+    clientRequestId: undefined, syncState: "clean", unavailableReason: undefined,
+  };
+  const previous = { ...outside, clientRequestId: undefined };
+  disk.event = original;
+  disk.markdown = serializeEventNote(original);
+  plugin.eventKitBridge.events = async () => [previous];
+  plugin.eventKitBridge.upsert = async () => {
+    disk.markdown += "\nConcurrent edit during update\n";
+    throw new EventKitMutationError("response lost", "unknown");
+  };
+  await assert.rejects(plugin.saveCalendarEvent({ ...original, title: "Edited title" }), CalendarPartialActionError);
+  const reloaded = unconfirmedCreateHarness();
+  Object.assign(reloaded.disk, reloadCalendarNote(disk));
+  for (const result of [[], [previous]]) {
+    reloaded.plugin.eventKitBridge.events = async () => result;
+    await reloaded.plugin.performCalendarRefresh(false);
+    const live = reloaded.plugin.calendarEvents[0];
+    assert.equal(calendarRecoveryPresentation(live)?.showRecreate, false);
+    assert.equal(linkedEventSaveBlockReason(live), CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+    assert.match(reloaded.disk.markdown, /Concurrent edit during update/);
+  }
+  const stale = { ...reloaded.plugin.calendarEvents[0], unavailableReason: "unknown" };
+  reloaded.plugin.calendarEvents = [stale];
+  await assert.rejects(reloaded.plugin.recreateCalendarEvent(
+    stale, CALENDAR_RECREATE_CONFIRMATION, "cal_1", ["cal_1"],
+  ), /not.*confirm.*write/i);
+  reloaded.plugin.eventKitBridge.events = async () => [{ ...previous, title: "Edited title", readOnly: false }];
+  reloaded.plugin.eventKitBridge.upsert = () => assert.fail("a verified update must not be sent twice");
+  await reloaded.plugin.performCalendarRefresh(true);
+  assert.equal(reloaded.disk.event.syncState, "clean");
+  assert.match(reloaded.disk.markdown, /Concurrent edit during update/);
 });
 
 test("read-only refresh keeps an unconfirmed edit blocked until explicit sync", async () => {

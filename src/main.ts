@@ -198,6 +198,7 @@ import {
   calendarSyncResultMessage,
   calendarFetchWindow,
   calendarIdentityKeys,
+  calendarLinkNeedsPersistence,
   classifyLinkedChange,
   detachLinkedEvent,
   eventSyncHash,
@@ -3446,17 +3447,7 @@ export default class OmdHomePlugin extends Plugin {
       let currentVault: CalendarEventRecord = { ...vault, unavailableReason: undefined };
       let currentOutside = outside;
       let change = classifyLinkedChange(currentVault, currentOutside);
-      let needsPersistence = change === "clean" && (
-        !currentVault.syncHash
-        || currentVault.syncState === "pending"
-        || unconfirmed
-        || currentVault.appleCalendarId !== currentOutside.appleCalendarId
-        || currentVault.appleItemId !== currentOutside.appleItemId
-        || currentVault.appleExternalId !== currentOutside.appleExternalId
-        || currentVault.occurrenceDate !== currentOutside.occurrenceDate
-        || currentVault.externalModifiedAt !== currentOutside.externalModifiedAt
-        || currentVault.readOnly !== currentOutside.readOnly
-      );
+      let needsPersistence = change === "clean" && calendarLinkNeedsPersistence(vault, currentOutside);
       const needsWrite = reconcile && change !== "conflict" && (change !== "clean" || needsPersistence);
       let expectedMarkdown = currentVault.notePath ? vaultMarkdown.get(currentVault.notePath) : undefined;
       if (needsWrite) {
@@ -3470,17 +3461,7 @@ export default class OmdHomePlugin extends Plugin {
         currentOutside = guarded.external;
         expectedMarkdown = guarded.expectedMarkdown;
         change = classifyLinkedChange(currentVault, currentOutside);
-        needsPersistence = change === "clean" && (
-          !currentVault.syncHash
-          || currentVault.syncState === "pending"
-          || unconfirmed
-          || currentVault.appleCalendarId !== currentOutside.appleCalendarId
-          || currentVault.appleItemId !== currentOutside.appleItemId
-          || currentVault.appleExternalId !== currentOutside.appleExternalId
-          || currentVault.occurrenceDate !== currentOutside.occurrenceDate
-          || currentVault.externalModifiedAt !== currentOutside.externalModifiedAt
-          || currentVault.readOnly !== currentOutside.readOnly
-        );
+        needsPersistence = change === "clean" && calendarLinkNeedsPersistence(currentVault, currentOutside);
       }
       if (change === "conflict" || (change === "vault" && currentOutside.readOnly)) {
         synchronized.push({ ...currentVault, syncState: "conflict", unavailableReason: undefined, conflictExternal: currentOutside });

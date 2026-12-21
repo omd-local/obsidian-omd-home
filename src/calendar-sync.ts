@@ -36,11 +36,23 @@ export class CalendarPartialActionError extends Error {
 export const CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE = "Calendar did not confirm whether this write completed. Calendar may already contain this event. Open the recovery note from Calendar and choose “Retry sync” to check the result. Do not use ordinary Save or Recreate before the result is verified.";
 
 export function hasUnconfirmedCalendarWrite(event: CalendarEventRecord): boolean {
-  // A concurrent body edit can prevent the recovery marker from replacing the
-  // staged create. Its request ID is still on disk, even after a restart.
-  return event.unavailableReason === "write-result-unknown"
-    || (event.source === "linked" && event.syncState === "pending" && event.pendingDirection === "vault"
-      && Boolean(event.clientRequestId) && !event.appleItemId);
+  // A concurrent edit can leave the outgoing write staged on disk instead
+  // of the recovery marker, for both creates and updates.
+  return event.source === "linked" && (event.unavailableReason === "write-result-unknown"
+    || (event.syncState === "pending" && event.pendingDirection === "vault"));
+}
+
+export function calendarLinkNeedsPersistence(vault: CalendarEventRecord, external: CalendarEventRecord): boolean {
+  return !vault.syncHash
+    || vault.syncState === "pending"
+    || vault.unavailableReason === "write-result-unknown"
+    || vault.appleCalendarId !== external.appleCalendarId
+    || vault.appleItemId !== external.appleItemId
+    || vault.appleExternalId !== external.appleExternalId
+    || vault.occurrenceDate !== external.occurrenceDate
+    || vault.externalModifiedAt !== external.externalModifiedAt
+    // Frontmatter omits the flag for writable calendars. EventKit sends false.
+    || Boolean(vault.readOnly) !== Boolean(external.readOnly);
 }
 
 export function isCalendarNoteErrorRecord(
