@@ -29,9 +29,10 @@ else:
         path = root / previous / "summary.json"
         if not path.is_file():
             raise SystemExit("Stop: run the earlier N05-B snapshot stages first")
-        summaries.append(json.loads(path.read_text()))
-    if not summaries[0].get("matches_expected"):
-        raise SystemExit("Stop: the before-edit baseline failed; preserve evidence and do not edit or reimport")
+        summary = json.loads(path.read_text())
+        if summary.get("stage") != previous or summary.get("matches_expected") is not True:
+            raise SystemExit(f"Stop: the {previous} snapshot failed. Preserve evidence and do not edit or reimport")
+        summaries.append(summary)
     identity = summaries[0].get("calendar_id")
     if not identity or any(item.get("calendar_id") != identity for item in summaries):
         raise SystemExit("Stop: prior N05-B calendar identity is inconsistent")

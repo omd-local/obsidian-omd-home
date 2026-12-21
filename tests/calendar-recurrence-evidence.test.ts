@@ -131,6 +131,22 @@ test("N05-B rejects invalid stages, missing prior evidence, duplicate names and 
   }
 });
 
+test("Calendar review - N05-B must stop if the after-edit snapshot failed", (t) => {
+  const s = setup(t);
+  assert.equal(s.run("before-edit").status, 0);
+  s.state.events = occurrences(true).slice(2);
+  s.save();
+  assert.notEqual(s.run("after-edit").status, 0);
+  const previousCalls = s.calls();
+  s.state.events = occurrences(true);
+  s.save();
+  const result = s.run("after-sync");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /after-edit snapshot failed/i);
+  assert.deepEqual(s.calls(), previousCalls);
+  assert.equal(existsSync(s.stage("after-sync")), false);
+});
+
 test("N05-B refuses a calendar identity switch between stages before reading its events", (t) => {
   const s = setup(t);
   assert.equal(s.run("before-edit").status, 0);
