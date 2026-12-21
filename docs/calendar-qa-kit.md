@@ -175,19 +175,19 @@ Private results are created outside the downloaded bundle:
    **Destination → Vault + OMD QA A**，只点一次 **Save**。
    wrapper 只允许这个日历中带请求标记的新测试事件；真实 helper 成功一次后，
    它保存响应并故意返回非法 JSON。预期 OMD 提示 **Calendar write not confirmed**
-   或相同含义的结果未知说明，指引打开恢复笔记并 **Retry Sync**，不显示确定成功、
+   或相同含义的结果未知说明，指引打开恢复笔记并 **Retry sync**，不显示确定成功、
    不自动创建第二次，也不提供 **Recreate…** 作为此时的恢复动作。
 3. **马上恢复真实 helper**：将 **Helper override** 改回菜单打印的
    restore path。若原本使用插件目录的 helper，可恢复空覆盖路径；
    清空是回退到插件目录，并非关闭 Calendar。先确认恢复路径存在且版本匹配。
 4. 在第一次恢复 Sync **之前**重启 Obsidian，确认恢复笔记保留原请求身份。
-   若源事件尚未核实，应继续说明结果未知并提供 **Retry Sync**；若启动时只读查询
+   若源事件尚未核实，应继续说明结果未知并提供 **Retry sync**；若启动时只读查询
    已按请求身份找到源事件，允许显示待验证关联的 **Verify Calendar link** 与
    **Retry sync**。两种状态都应要求先同步，不允许普通编辑、Save 或 **Recreate…**，
    不要求只读查询已经匹配后仍显示未知结果标题。磁盘中的
    `calendar-unavailable-reason: write-result-unknown` 可能保留到显式同步完成，
    不能单凭该字段判断当前 UI 必须是哪一种状态。
-   在 Calendar 查看最新源事件，再 **Sync**、**Retry sync** 或 **Retry full sync**
+   在 Calendar 查看最新源事件，再点 **Sync** 或 **Retry sync**
    完成验证；成功后未知结果或待验证关联提示应清除。不要再点 Save、Create 或
    Recreate；再 Sync 两次并重启，系统事件和关联笔记应各一个、身份一致。
 5. 私有成功响应应包含 `ok: true`、事件身份、正确日历和请求标记。
@@ -279,11 +279,11 @@ OMD **Refresh calendars** 后启用该订阅：应标记 **Read only**，不可�
    **“撤权后旧窗口 Save”子项记 NOT RUN**，不能重开窗口冒充同一个过期编辑器。
    可另做恢复路径：在无权限期间用 Source mode 仅改 baseline 笔记 YAML 的 `title`，
    保留其余身份、时间和正文，保存私有副本，再 Sync。应出现 **Calendar sync paused**
-   或同义设置/读取失败说明，指向检查权限后 **Retry Sync**，不能把事件当作确定缺失
+   或同义设置/读取失败说明，指向检查权限后 **Retry sync**，不能把事件当作确定缺失
    或直接引导 Recreate。笔记中尚未同步的标题修改应保留；这不是要求手工添加
    `sync-state` 或 `pending-direction`。
 4. 重新允许权限，按系统提示重启实际请求应用。回 OMD 点 **Check helper**（已检查后为 **Refresh calendars**），
-   必要时重新选择 A，Sync 或 **Retry full sync**。确认待同步修改按正常同步/冲突
+   必要时重新选择 A，点 **Sync** 或 **Retry sync**。确认待同步修改按正常同步/冲突
    路径处理、正文保留、事件/笔记各一。分别记录首次拒绝、撤回后旧窗口、替代 YAML
    路径和恢复结果；替代路径通过不等于旧窗口子项通过，N06 整组仍可能未完成。
 
