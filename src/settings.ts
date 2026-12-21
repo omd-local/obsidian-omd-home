@@ -1886,7 +1886,7 @@ export function calendarHelperPresentation(
     return {
       custom,
       connectionName: "Calendar helper not checked",
-      connectionDescription: "An executable helper was found. Check its protocol before OMD Home reads or changes Calendar data.",
+      connectionDescription: "Check helper verifies the protocol, then reads calendar names and sources. macOS may ask for Full Access to Calendars.",
       overrideDescription: custom ? "Custom helper found; protocol not checked." : `Automatic helper found; protocol not checked: ${automaticPath}`,
       statusClass: "",
       buttonText: "Check helper",
