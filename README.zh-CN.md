@@ -333,7 +333,7 @@ OMD Home 不会下载模型、自动选择模型或自动切换服务商。模�
 
 ### Apple 日历设置
 
-Apple 日历集成需要 macOS 14+ 和单独构建的 EventKit 辅助程序。按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)，克隆固定的 0.2.5 源码，用 Swift 6+ 和 Xcode Command Line Tools 构建，再通过 Finder 将 `omd-eventkit` 复制到实际插件文件夹。辅助程序通过 `sh scripts/build-eventkit.sh` 构建，不需要 Node.js 或 npm 依赖。仅使用 Markdown 日程时不需要辅助程序。
+Apple 日历集成需要 macOS 14+ 和单独安装的 EventKit 辅助程序。测试 Calendar QA 候选时，请按[预编译 helper 指南](docs/calendar-helper-download.md)手动下载和解压，核对 helper 与插件的 `source_commit` 是否一致。此流程无需 Swift 或 Xcode。测试 helper 尚未经过 Apple 公证。公开的 **0.2.5 Release 仍只有三个插件文件**，社区目录安装不会安装或更新 helper。[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)包含设置和开发者源码编译备用方式。基础 Capture 和仅保存在 Vault 的 Markdown 日程不需要 helper。
 
 在 **Settings > OMD Home > Calendar** 中选择 **Refresh calendars**，授予请求的 macOS 权限，仅启用认可的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
 

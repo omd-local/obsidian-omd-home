@@ -7,6 +7,12 @@ on:
       - master
   pull_request:
   workflow_dispatch:
+    inputs:
+      calendar_helper_source:
+        description: "Optional: full candidate source SHA for a separate macOS Calendar helper"
+        required: false
+        default: ""
+        type: string
   schedule:
     # Keep the full npm audit and existing verify checks fresh between changes.
     - cron: "43 9 * * *"
@@ -60,17 +66,22 @@ jobs:
         run: |
           mkdir -p dist/pr-candidate/omd-home
           install -m 644 main.js manifest.json styles.css dist/pr-candidate/omd-home/
-          install -m 644 docs/first-install-beta.md dist/pr-candidate/TESTING.md
           node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from 'node:fs';
           const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
+          const repoUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`;
           const info = {
             plugin_version: manifest.version,
             source_commit: process.env.PR_HEAD_SHA || process.env.GITHUB_SHA,
             tested_commit: process.env.GITHUB_SHA,
             pull_request_head: process.env.PR_HEAD_SHA || undefined,
-            workflow_run_url: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+            workflow_run_url: `${repoUrl}/actions/runs/${process.env.GITHUB_RUN_ID}`,
           };
+          // TESTING.md ships alone, so its Calendar guide must resolve outside the checkout.
+          const testing = readFileSync('docs/first-install-beta.md', 'utf8').replaceAll(
+            '](calendar-helper-download.md)', `](${repoUrl}/blob/${info.source_commit}/docs/calendar-helper-download.md)`
+          );
+          writeFileSync('dist/pr-candidate/TESTING.md', testing);
           writeFileSync('dist/pr-candidate/build-info.json', JSON.stringify(info, null, 2) + '\n');
           JS
           (
@@ -161,3 +172,106 @@ jobs:
           path: dist/provenance/
           if-no-files-found: error
           retention-days: 14
+
+  calendar-helper:
+    name: Package requested Calendar helper
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.calendar_helper_source != ''
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Validate immutable helper source
+        env:
+          HELPER_SOURCE: ${{ inputs.calendar_helper_source }}
+        run: |
+          if ! [[ "$HELPER_SOURCE" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Use the exact 40-character source_commit from the accepted plugin candidate."
+            exit 1
+          fi
+
+      - name: Check out packaging tools from this workflow revision
+        uses: actions/checkout@v7
+        with:
+          path: packaging-tools
+          persist-credentials: false
+
+      - name: Check out matching helper source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.calendar_helper_source }}
+          path: helper-source
+          persist-credentials: false
+
+      - name: Use Node.js for packaging
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Compile, validate and package the universal helper
+        env:
+          HELPER_SOURCE: ${{ inputs.calendar_helper_source }}
+        run: node packaging-tools/scripts/package-calendar-helper.mjs helper-source "$HELPER_SOURCE" dist/calendar-helper
+
+      - name: Upload separate Calendar helper test package
+        id: helper-upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: omd-calendar-helper-macos-universal
+          path: dist/calendar-helper/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Download uploaded helper by artifact identity
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ steps.helper-upload.outputs.artifact-id }}
+          path: dist/downloaded-helper
+
+      - name: Verify downloaded helper and preserved executable permissions
+        working-directory: dist/downloaded-helper
+        env:
+          HELPER_SOURCE: ${{ inputs.calendar_helper_source }}
+        run: |
+          shasum -a 256 -c SHA256SUMS
+          tar -xzf omd-calendar-helper-macos-universal.tar.gz
+          cd omd-calendar-helper
+          shasum -a 256 -c SHA256SUMS
+          test -x omd-eventkit
+          lipo omd-eventkit -verify_arch arm64 x86_64
+          codesign --verify --strict omd-eventkit
+          ./omd-eventkit version > helper-version.json
+          ./calendar-qa/"Start Calendar QA.command" --verify-only
+          test -s calendar-qa/fixtures/boundaries.ics
+          test -s calendar-qa/fixtures/recurrence.ics
+          test -x calendar-qa/tools/n05-future.sh
+          test -x calendar-qa/tools/n09-prepare.sh
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+          const info = JSON.parse(readFileSync('build-info.json', 'utf8'));
+          const version = JSON.parse(readFileSync('helper-version.json', 'utf8'));
+          assert.equal(version.ok, true);
+          assert.equal(version.version, 3);
+          assert.equal(info.source_commit, process.env.HELPER_SOURCE);
+          assert.equal(info.workflow_source_commit, process.env.GITHUB_SHA);
+          assert.equal(info.protocol_version, 3);
+          assert.equal(info.qa_kit_source_commit, process.env.GITHUB_SHA);
+          assert.equal(Object.keys(info.qa_kit_file_sha256).length, 9);
+          assert.equal(info.notarized, false);
+          JS
+
+      - name: Identify the helper download without replacing the accepted plugin
+        env:
+          HELPER_SOURCE: ${{ inputs.calendar_helper_source }}
+          HELPER_ARTIFACT_URL: ${{ steps.helper-upload.outputs.artifact-url }}
+        run: |
+          {
+            echo "## Calendar helper test package"
+            echo "Download only the [Calendar helper artifact]($HELPER_ARTIFACT_URL)."
+            echo "Helper source_commit: $HELPER_SOURCE"
+            echo "Keep the already accepted plugin package with this source_commit."
+            echo "The plugin artifact in this run comes from the workflow branch and is a different candidate."
+            echo "Includes synthetic ICS, N05/N09 launchers, checksums and offline QA instructions."
+            echo "Keep private test results on the test Mac; native Calendar cases remain NOT RUN until executed."
+            echo "macOS 14+, Apple Silicon + Intel. Ad hoc signed; not Apple notarized."
+          } >> "$GITHUB_STEP_SUMMARY"

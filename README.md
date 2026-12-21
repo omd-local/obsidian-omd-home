@@ -520,12 +520,13 @@ it never writes the file for you.
 
 ### Apple Calendar setup
 
-Apple Calendar integration needs macOS 14+ and a separately built EventKit helper.
-Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-to clone the pinned 0.2.5 source, build with Swift 6+ and Xcode Command Line
-Tools, and copy `omd-eventkit` through Finder into the actual plugin folder.
-The helper build uses `sh scripts/build-eventkit.sh`; it needs neither Node.js
-nor npm dependencies. Markdown-only events need no helper.
+Apple Calendar integration needs macOS 14+ and a separately installed EventKit helper.
+For Calendar QA, use the [precompiled helper guide](docs/calendar-helper-download.md)
+to match the helper's `source_commit` to the plugin's. Manual download and extraction
+require no Swift or Xcode. Apple has not notarized this test helper. The public **0.2.5
+Release still contains only the three plugin files**, and a Community Plugins install
+does not install or update the helper. Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
+for setup or the developer source-build fallback. Basic Capture and Markdown-only events need no helper.
 
 In **Settings > OMD Home > Calendar**, select **Refresh calendars**, grant the
 requested macOS permission, enable only approved calendars, and choose a writable
