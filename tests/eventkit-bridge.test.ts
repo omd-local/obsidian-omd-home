@@ -16,6 +16,8 @@ import {
   resolveEventKitHelperPath,
 } from "../src/eventkit-bridge.ts";
 
+const calendarPermissionRecovery = "Calendar access was not granted. Open System Settings → Privacy & Security → Calendars and allow Full Access for the helper or app shown there. Return to Settings → OMD Home → Calendar and choose Check helper, or Refresh calendars if the helper is already checked.";
+
 test("EventKit helper path prefers an override and otherwise resolves beside the installed plugin", () => {
   assert.equal(
     resolveEventKitHelperPath(" /custom/omd-eventkit ", "/vault", ".obsidian/plugins/omd-home"),
@@ -37,6 +39,9 @@ test("EventKit helper availability requires an executable regular file", () => {
     },
   };
   assert.equal(isEventKitHelperAvailable("/plugin/omd-eventkit", fileSystem), true);
+  assert.equal(isEventKitHelperAvailable("omd-eventkit", {
+    ...fileSystem, statSync: () => ({ isFile: () => true }), accessSync: () => {},
+  }), false);
   assert.equal(isEventKitHelperAvailable("/plugin", fileSystem), false);
   assert.equal(isEventKitHelperAvailable("", fileSystem), false);
 });
@@ -44,12 +49,56 @@ test("EventKit helper availability requires an executable regular file", () => {
 test("sanitizes EventKit permission and writeability errors", () => {
   assert.equal(
     eventKitErrorMessage("Calendar access was not granted in System Settings\n"),
-    "Calendar access was not granted in System Settings.",
+    calendarPermissionRecovery,
   );
   assert.equal(
     eventKitErrorMessage("The selected Calendar is unavailable or no longer writable\n"),
     "The selected Calendar is unavailable or no longer writable.",
   );
+});
+
+test("Calendar access refusal keeps recovery actionable without exposing helper stderr", () => {
+  const privatePath = "/Users/synthetic-private/Library/Calendars/private-calendar.sqlite";
+  const stderr = `Calendar access was not granted in System Settings\nhelper detail: ${privatePath}\n`;
+  assert.equal(eventKitErrorMessage(stderr), calendarPermissionRecovery);
+  assert.equal(eventKitBridgeErrorMessage(stderr), calendarPermissionRecovery);
+  assert.equal(eventKitErrorMessage(stderr).includes(privatePath), false);
+  assert.equal(eventKitMutationCommitState(stderr), "not-committed");
+});
+
+test("an empty event selection performs no helper probe or Calendar query", async () => {
+  const bridge = new EventKitBridge(() => {
+    throw new Error("No helper path should be resolved for an empty selection");
+  });
+  const calls: string[][] = [];
+  Object.assign(bridge, {
+    call: async (args: string[]) => {
+      calls.push(args);
+      throw new Error("An empty selection must not contact the helper");
+    },
+  });
+  assert.deepEqual(await bridge.events([], "2026-12-14T00:00:00Z", "2026-12-15T00:00:00Z"), []);
+  assert.deepEqual(calls, []);
+});
+
+test("normal event queries pass only the selected calendar IDs to the helper", async () => {
+  const bridge = new EventKitBridge(() => "/plugin/omd-eventkit");
+  const calls: string[][] = [];
+  Object.assign(bridge, {
+    call: async (args: string[]) => {
+      calls.push(args);
+      if (args[0] === "version") return { ok: true, version: 3 };
+      if (args[0] === "events") return { ok: true, events: [] };
+      throw new Error(`Unexpected Calendar command: ${args[0]}`);
+    },
+  });
+  const start = "2026-12-14T00:00:00Z";
+  const end = "2026-12-15T00:00:00Z";
+  assert.deepEqual(await bridge.events(["calendar_A"], start, end), []);
+  assert.deepEqual(calls, [
+    ["version"],
+    ["events", "--start", start, "--end", end, "--calendars", "calendar_A"],
+  ]);
 });
 
 test("maps EventKit compare-and-swap failures to safe recovery actions", () => {

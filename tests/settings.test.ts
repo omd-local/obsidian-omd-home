@@ -770,6 +770,8 @@ test("Calendar helper override reports readiness without waiting for a manual re
   assert.equal(unchecked.connectionName, "Calendar helper not checked");
   assert.equal(unchecked.statusClass, "");
   assert.equal(unchecked.buttonText, "Check helper");
+  assert.match(unchecked.connectionDescription, /protocol.*calendar names and sources/iu);
+  assert.match(unchecked.connectionDescription, /macOS may ask for Full Access/iu);
 
   const incompatible = present("", "/vault/.obsidian/plugins/omd-home/omd-eventkit", true, false, "incompatible");
   assert.equal(incompatible.connectionName, "Update Calendar helper");
@@ -810,7 +812,7 @@ test("OMD setup makes automatic discovery primary and keeps path overrides advan
   assert.match(source, /OMD check needed/u);
   assert.match(source, /inputEl\.addEventListener\("blur"/u);
   assert.match(source, /checkEnrichmentCapability\(true\)/u);
-  assert.match(stylesSource, /\.omd-settings-omd-status::before/u);
+  assert.match(stylesSource, /\.omd-settings-omd-status::after/u);
   assert.match(stylesSource, /--omd-status-accent/u);
   assert.match(stylesSource, /\.omd-settings-omd-status\s*\{[^}]*display:\s*grid[^}]*min-height:\s*0/su);
   assert.match(stylesSource, /\.omd-settings-omd-status \.setting-item-control\s*\{[^}]*align-self:\s*start/su);
@@ -895,6 +897,7 @@ function loadCalendarHelperPresentation(fileSource: string): (
 ) => {
   custom: boolean;
   connectionName: string;
+  connectionDescription: string;
   statusClass: string;
   buttonText: string;
   overrideDescription: string;

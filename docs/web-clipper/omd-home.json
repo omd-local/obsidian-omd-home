@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "OMD Home — article and highlights",
+  "behavior": "create",
+  "noteNameFormat": "{{title}} — {{date|date:\"YYYY-MM-DD-HHmmss\"}}",
+  "path": "Sources/Web/Clippings",
+  "noteContentFormat": "{{content}}\n\n{% if highlights|map: item => item.text|join:\"\" %}## Highlights\n\n{{highlights|map: item => item.text|join:\"\\n\\n\"}}{% endif %}",
+  "properties": [
+    {
+      "name": "source_url",
+      "value": "{{url}}",
+      "type": "text"
+    },
+    {
+      "name": "captured_at",
+      "value": "{{date}}",
+      "type": "datetime"
+    },
+    {
+      "name": "capture_method",
+      "value": "web_clipper",
+      "type": "text"
+    },
+    {
+      "name": "omd_home_status",
+      "value": "inbox",
+      "type": "text"
+    }
+  ],
+  "triggers": []
+}
