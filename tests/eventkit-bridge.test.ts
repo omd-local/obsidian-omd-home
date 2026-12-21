@@ -16,7 +16,7 @@ import {
   resolveEventKitHelperPath,
 } from "../src/eventkit-bridge.ts";
 
-const calendarPermissionRecovery = "Calendar access was not granted. Open System Settings → Privacy & Security → Calendars and allow Full Access for the helper or app shown there. Then return to Settings → OMD Home → Calendar and choose Refresh calendars.";
+const calendarPermissionRecovery = "Calendar access was not granted. Open System Settings → Privacy & Security → Calendars and allow Full Access for the helper or app shown there. Return to Settings → OMD Home → Calendar and choose Check helper, or Refresh calendars if the helper is already checked.";
 
 test("EventKit helper path prefers an override and otherwise resolves beside the installed plugin", () => {
   assert.equal(
