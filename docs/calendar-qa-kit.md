@@ -36,16 +36,15 @@ start as **NOT RUN**.
 
    | 字段 | 期望值 |
    | --- | --- |
-   | 插件版本 | 与该包 `omd-home/manifest.json` 一致；版本相同不代表候选相同 |
-   | 插件 / helper `source_commit` | 两者相同，且为负责人提供的修复提交 |
+   | 插件版本 | 两份 `plugin_version` 均与插件包的 `omd-home/manifest.json` 一致 |
+   | 插件 / helper `source_commit` | 两者完整的 40 位提交号相同，且与指定的修复提交一致 |
    | 插件 `pull_request_head` | 若存在，应与插件 `source_commit` 相同 |
    | 插件 `tested_commit` | 保存实际测试树身份；PR 合并测试树可能不同于 `source_commit` |
-   | helper `workflow_source_commit` / `qa_kit_source_commit` | 两者相同，识别本次打包工具和测试手册的提交 |
+   | helper `workflow_source_commit` / `qa_kit_source_commit` | 本轮配对复测要求两者均与插件的 `source_commit` 一致 |
    | 两个包的 `workflow_run_url` | 分别保存实际运行地址，确认来自官方仓库的预期运行 |
-   | helper 协议 | `3` |
+   | helper `protocol_version` | `3` |
 
-   helper 的 `source_commit` 标识 Calendar helper 源码，`workflow_source_commit` 和
-   `qa_kit_source_commit` 标识打包与工具包源码；它们不一定等于 helper 源码。
+   独立打包的 helper 可能使用其他版本的打包脚本和测试工具包。本轮复测只用上表指定的配对包。
    校验值、二进制 hash、完整提交和运行地址共同保留，不能只记 `0.2.5`。
    本包应含 `fixtures/future-external.ics` 和菜单 **5**。身份不符、缺文件或
    校验失败时停止，不混用或手动修包。
@@ -62,7 +61,7 @@ start as **NOT RUN**.
    该子项记 **NOT RUN**，换未授权测试账户；不要重置已有权限。
 6. 保存拒绝结果后，才在测试账户的 **System Settings → Privacy & Security →
    Calendars** 允许实际显示的应用/helper 条目。记录真实名称，回 Obsidian
-   **Refresh calendars**。系统 **Full Access** 范围大于 OMD 的日历筛选，
+   点 **Check helper**（已检查后为 **Refresh calendars**）。系统 **Full Access** 范围大于 OMD 的日历筛选，
    选中日历不是系统级只读授权。然后才运行菜单中的 N05/N09 等日历读取操作。
 
 **Verify both checksum layers and source identity before running anything.**
@@ -283,7 +282,7 @@ OMD **Refresh calendars** 后启用该订阅：应标记 **Read only**，不可�
    或同义设置/读取失败说明，指向检查权限后 **Retry Sync**，不能把事件当作确定缺失
    或直接引导 Recreate。笔记中尚未同步的标题修改应保留；这不是要求手工添加
    `sync-state` 或 `pending-direction`。
-4. 重新允许权限，按系统提示重启实际请求应用；回 OMD **Refresh calendars**，
+4. 重新允许权限，按系统提示重启实际请求应用。回 OMD 点 **Check helper**（已检查后为 **Refresh calendars**），
    必要时重新选择 A，Sync 或 **Retry full sync**。确认待同步修改按正常同步/冲突
    路径处理、正文保留、事件/笔记各一。分别记录首次拒绝、撤回后旧窗口、替代 YAML
    路径和恢复结果；替代路径通过不等于旧窗口子项通过，N06 整组仍可能未完成。

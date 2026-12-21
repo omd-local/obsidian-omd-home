@@ -16,9 +16,11 @@ Use the **paired plugin and helper artifacts identified by the maintainer**.
 A version such as `0.2.5` can identify several unreleased candidates. Replacing
 only the plugin leaves Calendar behavior in the older helper unchanged.
 
-1. Open the plugin candidate's `build-info.json` and
-   copy **source_commit**. A version such as `0.2.5` is insufficient to identify
-   an unreleased candidate.
+1. Unzip the supplied plugin candidate. Run `shasum -a 256 -c SHA256SUMS`
+   in its folder and check that all five entries pass. Open `build-info.json`
+   and compare the full 40-character `source_commit` with the one supplied
+   for the candidate. For a PR, `pull_request_head` must match that value.
+   Keep `tested_commit` separately because it may identify a test merge.
 2. Open the maintainer-provided [CI run](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml).
    Download **omd-calendar-helper-macos-universal** from that run's **Artifacts**
    section while signed in to GitHub. Artifacts expire after 14 days; if absent
@@ -53,9 +55,12 @@ only the plugin leaves Calendar behavior in the older helper unchanged.
    ./omd-eventkit version
    ```
 
-The helper records its source, workflow and QA kit commits separately. For a
-paired repair candidate, check that all three equal the plugin's `source_commit`.
-An older package from a previous acceptance run does not include later repairs.
+Keep both packages' `build-info.json` files. Verify each `workflow_run_url`
+against the supplied run and both `plugin_version` values against the plugin's
+`omd-home/manifest.json`. For this paired repair, the helper's `source_commit`,
+`workflow_source_commit` and `qa_kit_source_commit` must all equal the plugin's
+`source_commit`. Separate helper builds can use different tooling revisions.
+Use only the specified pair for this retest.
 
 **macOS security:** this test helper is ad hoc signed and **not Apple notarized**.
 Checksums and GitHub build metadata are not Apple approval or a security review.
@@ -100,7 +105,7 @@ helper source; use the paired candidate rather than mixing earlier runs.
    **Advanced Calendar helper → Helper override** is empty when using this
    default location. For a helper stored elsewhere, enter the executable's full
    path there instead; moving it requires updating the path.
-4. Select **Check helper** if shown, then **Refresh calendars** when offered.
+4. Select **Check helper** (or **Refresh calendars** if already checked).
    Calendar discovery may request macOS permission. For the nine-case acceptance,
    complete the first-denial step before allowing access. Read the permission
    disclosure before granting it; use only dedicated test calendars. Full Access
@@ -124,9 +129,10 @@ one executable.
 
 ## Maintainers: generate a matching artifact
 
-From the branch containing this workflow change, open **Actions → CI → Run
-workflow**. Set **calendar_helper_source** to the plugin candidate's full
-40-character **source_commit**, then run. The ordinary build and required
+Open **Actions → CI → Run workflow**. For this paired repair, select the branch
+at the plugin candidate's exact commit. Set **calendar_helper_source** to that
+full 40-character **source_commit**. Check the resulting metadata before sharing
+both downloads in case the branch advanced. The ordinary build and required
 **verify** must pass before the macOS job runs. An empty input leaves ordinary
 plugin CI unchanged.
 
@@ -158,15 +164,17 @@ and [中文](getting-started-mac.md#11-选装apple-calendar) guides.
 Intel；测试电脑无需安装 Swift、Xcode 或 Command Line Tools。基本 Capture、Inbox
 审阅和纯 Markdown 日程都不需要它。
 
-下载匹配候选源码提交的 **omd-calendar-helper-macos-universal** artifact，解压 ZIP
-后按上方命令校验外层压缩包，再解压 `.tar.gz` 校验内部文件。核对两份
-`build-info.json` 的 `source_commit` 完全一致；版本号 `0.2.5` 相同不足以证明匹配。
+下载指定的插件和 **omd-calendar-helper-macos-universal** 两个包。校验插件包的五项文件，
+再按上方命令校验 helper 外层压缩包和解压后的内部文件。核对两份 `build-info.json`
+的完整 `source_commit`。本轮配对复测还要求 helper 的 `workflow_source_commit`
+和 `qa_kit_source_commit` 与该提交一致。保留各自的运行地址和插件的 `tested_commit`。
 `version` 应返回 `ok: true`、`version: 3`，不会读取日历。
 
 在隔离测试库先停用 OMD Home，用 Finder 将可执行文件 `omd-eventkit` 复制到插件
 目录，与三个插件文件同层，再启用。默认路径安装时清空 **Helper override**；放在其他
 位置时填实际文件的完整路径。回 **Calendar** 点击 **Check helper**／**Refresh
-calendars**，仅授权并选中专门的测试日历。然后继续九组原生验收。
+calendars**。按[验收手册](calendar-qa-kit.md)在专用 macOS 测试账户先验证首次拒绝，
+再授权并仅选中专门的测试日历。
 
 测试 helper 仅做临时签名，**未经过 Apple 公证**；如系统阻止运行，保留错误并停止，
 不要关闭系统安全检查。哈希与 CI 成功不能代替另一台电脑上的启动／授权验收。

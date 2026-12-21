@@ -66,17 +66,22 @@ jobs:
         run: |
           mkdir -p dist/pr-candidate/omd-home
           install -m 644 main.js manifest.json styles.css dist/pr-candidate/omd-home/
-          install -m 644 docs/first-install-beta.md dist/pr-candidate/TESTING.md
           node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from 'node:fs';
           const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
+          const repoUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`;
           const info = {
             plugin_version: manifest.version,
             source_commit: process.env.PR_HEAD_SHA || process.env.GITHUB_SHA,
             tested_commit: process.env.GITHUB_SHA,
             pull_request_head: process.env.PR_HEAD_SHA || undefined,
-            workflow_run_url: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+            workflow_run_url: `${repoUrl}/actions/runs/${process.env.GITHUB_RUN_ID}`,
           };
+          // TESTING.md ships alone, so its Calendar guide must resolve outside the checkout.
+          const testing = readFileSync('docs/first-install-beta.md', 'utf8').replaceAll(
+            '](calendar-helper-download.md)', `](${repoUrl}/blob/${info.source_commit}/docs/calendar-helper-download.md)`
+          );
+          writeFileSync('dist/pr-candidate/TESTING.md', testing);
           writeFileSync('dist/pr-candidate/build-info.json', JSON.stringify(info, null, 2) + '\n');
           JS
           (

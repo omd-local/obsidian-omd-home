@@ -39,6 +39,9 @@ test("EventKit helper availability requires an executable regular file", () => {
     },
   };
   assert.equal(isEventKitHelperAvailable("/plugin/omd-eventkit", fileSystem), true);
+  assert.equal(isEventKitHelperAvailable("omd-eventkit", {
+    ...fileSystem, statSync: () => ({ isFile: () => true }), accessSync: () => {},
+  }), false);
   assert.equal(isEventKitHelperAvailable("/plugin", fileSystem), false);
   assert.equal(isEventKitHelperAvailable("", fileSystem), false);
 });

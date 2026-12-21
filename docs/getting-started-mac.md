@@ -372,11 +372,13 @@ OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享
 
 **这是选装，不影响基础 Capture 或 Vault 内的 Markdown 日历。** 同步 Apple Calendar，以及已加入 macOS Calendar 的 Google / Outlook 账户，需要 **macOS 14+、独立 EventKit helper、Calendar 权限和明确选定的日历**。BRAT 和三个标准插件文件都不包含 helper。
 
-**授权前请先了解：** macOS 要求 helper 获得日历事件的 **Full Access** 才能读取事件；EventKit 没有系统级只读权限。OMD Home 先读取日历名称和来源供你选择，常规展示和同步使用选中的日历。核对已有链接、移动后的事件，或执行用户明确确认的 **Recreate** 恢复时，可能查找其他日历中的事件，以免错改或重复创建。筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。写入仍要求日历可写，并通过相应的保存或同步操作进行。参见 [Apple 的日历访问说明](https://developer.apple.com/documentation/eventkit/accessing-the-event-store)。
+**日历权限范围**
+
+macOS 要求辅助程序获得 **Full Access** 才能读取日历事件。OMD Home 列出日历名称和来源供你选择，常规展示和同步使用选中的日历。筛选在 OMD Home 内生效，macOS 授权覆盖整个日历事件库。核对已有链接、已移动的事件或执行经你确认的 **Recreate** 恢复时，安全检查可能在其他日历中查找事件，以免错改或重复创建。写入还要求目标日历可写，并执行相应的保存或同步操作。参见 [Apple 的日历访问说明](https://developer.apple.com/documentation/eventkit/accessing-the-event-store)。
 
 ### 11A. 获取匹配的 helper
 
-测试 Calendar QA 候选时，先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 自行下载、校验和解压，并确认 helper 的 `source_commit` 与插件候选一致。此路线无需安装 Swift、Xcode 或 Command Line Tools；这个测试包尚未经过 Apple 公证。
+测试 Calendar QA 候选时，先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 下载、校验和解压。确认 helper 和插件包各自的 `build-info.json` 中完整的 `source_commit` 一致。此路线无需安装 Swift、Xcode 或 Command Line Tools。这个测试包尚未经过 Apple 公证。
 
 公开的 **0.2.5 Release 目前仍只有三个插件文件**。版本号相同不代表源码相同，不要把候选 helper 用于其他提交。插件和 Obsidian 社区目录都不会安装或更新 helper。
 
@@ -391,7 +393,9 @@ swift --version
 
 需要 **Swift 6 或以上**；更旧时先更新开发工具。下面的 helper 脚本直接使用 Swift，**无需为它安装 Node.js 或执行 npm ci**。
 
-下面默认使用 **0.2.5 Release 的 tag**。测试 **main CI 候选**时（`source_commit` 与 `tested_commit` 相同），先把 `OMD_HOME_REF` 换成该插件包 `build-info.json` 中的完整、精确提交，不要用会变化的分支或旧 PR 源码。将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.5` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
+下面默认使用 **0.2.5 Release 的 tag**。测试 **main 或 PR 候选**时，先把 `OMD_HOME_REF` 换成插件包 `build-info.json` 中完整的 `source_commit`。PR 的 `tested_commit` 可能指向单独的合并测试提交。若无法取得指定源码，请停止并向维护者索取匹配的 helper。
+
+将整个代码框粘贴进 Terminal 并按 Return。它在任何一步失败时停止，不覆盖已有源码目录。如果 `~/Developer/omd-home-0.2.5` 已存在，把 clone 末尾和 cd 中的目录名一起换成同一个新名字。
 
 ```bash
 (
@@ -415,7 +419,7 @@ open dist
 
 1. 在已校验并解压的 helper 文件夹中（源码构建则在 `dist` 中）选中 **omd-eventkit**，按 **⌘C**。
 2. 回 Obsidian 的 **Settings → Community plugins**，点文件夹图标，再在 Finder 打开 **omd-home**。
-3. 按 **⌘V** 复制 helper，与 `main.js`、`manifest.json`、`styles.css` 放在同一层；保留可执行权限。更新 helper 时先停用 OMD Home，只替换 `omd-eventkit`，保留 `data.json` 和笔记，再启用插件。helper 的 macOS 权限提示改动需要按 11A 从匹配源码重新构建，再在这里替换；只更新三个插件文件不会更新 helper。
+3. 按 **⌘V** 复制 helper，与 `main.js`、`manifest.json`、`styles.css` 放在同一层；保留可执行权限。更新 helper 时先停用 OMD Home，只替换 `omd-eventkit`，保留 `data.json` 和笔记，再启用插件。macOS 权限提示内嵌在 helper 中。要更新提示，请用 11A 中下载或构建的匹配版本替换 helper。只更新三个插件文件不会更新 helper。
 4. 回 **Settings → OMD Home → Calendar**，首次点 **Check helper**（已检查后为 **Refresh calendars**）。**Check helper** 会先检查辅助程序协议，再读取日历名称和来源，并可能触发 macOS 日历授权提示。系统询问时授予访问权限。
 5. 选择用于常规展示和同步的日历，并把一个可写的测试日历设为 **Default calendar**。标为 **Read only** 的日历可以查看，但不能作为写入目标。
 6. 关闭设置，按 **⌘P** 运行 **OMD Home: Create event**。填测试标题、Start 和 End，在 **Destination** 选 **Vault + 你的测试日历名称**，点 **Save**。
@@ -423,7 +427,7 @@ open dist
 
 **完成标志：选中的日历和测试事件能加载并核对。** 双方都修改时需要选择保留哪边。
 
-**拒绝或撤回权限后：** 打开 **System Settings → Privacy & Security → Calendars**，允许 macOS 显示的对应 helper 或宿主条目。helper 名称是 **OMD Home Calendar Bridge**，系统也可能显示可执行文件或宿主名称。返回 **Settings → OMD Home → Calendar → Refresh calendars**，再检查选中的日历和可写的 **Default calendar**。仍不可用时，可以继续使用 Markdown 日历，先检查界面显示的 helper 错误再重试；同步失败不代表保存成功。
+**拒绝或撤回权限后：** 打开 **System Settings → Privacy & Security → Calendars**，允许 macOS 显示的对应 helper 或宿主条目。helper 名称是 **OMD Home Calendar Bridge**，系统也可能显示可执行文件或宿主名称。返回 **Settings → OMD Home → Calendar**，点 **Check helper**（已检查后为 **Refresh calendars**），再检查选中的日历和可写的 **Default calendar**。仍不可用时，可以继续使用 Markdown 日历，先检查界面显示的 helper 错误再重试；同步失败不代表保存成功。
 
 如果希望 helper 保存在别处，复制实际可执行文件的路径，在 **Calendar → Advanced Calendar helper → Helper override** 中粘贴；不要选源码或 `dist` 文件夹。可执行文件被移动后要更新 override。
 
