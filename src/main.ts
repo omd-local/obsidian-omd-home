@@ -201,6 +201,7 @@ import {
   classifyLinkedChange,
   detachLinkedEvent,
   eventSyncHash,
+  hasUnconfirmedCalendarWrite,
   isCalendarNoteErrorRecord,
   isSelectedWritableCalendar,
   linkedEventSaveBlockReason,
@@ -3185,7 +3186,7 @@ export default class OmdHomePlugin extends Plugin {
         event: {
           ...snapshot.event,
           syncState: "unavailable",
-          unavailableReason: "unknown",
+          unavailableReason: hasUnconfirmedCalendarWrite(snapshot.event) ? "write-result-unknown" : "unknown",
           pendingDirection: undefined,
         },
         blocked: true,
@@ -3312,9 +3313,10 @@ export default class OmdHomePlugin extends Plugin {
         synchronized.push(vault);
         continue;
       }
+      const unconfirmed = hasUnconfirmedCalendarWrite(vault);
       const identityKeyList = calendarIdentityKeys(vault);
       if (!identityKeyList.length) {
-        synchronized.push({ ...vault, syncState: "unavailable", unavailableReason: vault.unavailableReason === "write-result-unknown" ? "write-result-unknown" : "unknown" });
+        synchronized.push({ ...vault, syncState: "unavailable", unavailableReason: unconfirmed ? "write-result-unknown" : "unknown" });
         continue;
       }
       const itemKey = vault.appleItemId
@@ -3407,8 +3409,7 @@ export default class OmdHomePlugin extends Plugin {
         synchronized.push({
           ...vault,
           syncState: "unavailable",
-          unavailableReason: vault.unavailableReason === "write-result-unknown" ? "write-result-unknown" : exactLookupMissing ? "unknown"
-            : identityKeyList.length ? "outside-window" : "unknown",
+          unavailableReason: unconfirmed ? "write-result-unknown" : exactLookupMissing ? "unknown" : "outside-window",
           pendingDirection: undefined,
         });
         continue;
@@ -3448,7 +3449,7 @@ export default class OmdHomePlugin extends Plugin {
       let needsPersistence = change === "clean" && (
         !currentVault.syncHash
         || currentVault.syncState === "pending"
-        || vault.unavailableReason === "write-result-unknown"
+        || unconfirmed
         || currentVault.appleCalendarId !== currentOutside.appleCalendarId
         || currentVault.appleItemId !== currentOutside.appleItemId
         || currentVault.appleExternalId !== currentOutside.appleExternalId
@@ -3472,7 +3473,7 @@ export default class OmdHomePlugin extends Plugin {
         needsPersistence = change === "clean" && (
           !currentVault.syncHash
           || currentVault.syncState === "pending"
-          || vault.unavailableReason === "write-result-unknown"
+          || unconfirmed
           || currentVault.appleCalendarId !== currentOutside.appleCalendarId
           || currentVault.appleItemId !== currentOutside.appleItemId
           || currentVault.appleExternalId !== currentOutside.appleExternalId
@@ -3481,7 +3482,7 @@ export default class OmdHomePlugin extends Plugin {
           || currentVault.readOnly !== currentOutside.readOnly
         );
       }
-      if (change === "conflict") {
+      if (change === "conflict" || (change === "vault" && currentOutside.readOnly)) {
         synchronized.push({ ...currentVault, syncState: "conflict", unavailableReason: undefined, conflictExternal: currentOutside });
       } else if (change === "external") {
         if (reconcile) {
@@ -3500,10 +3501,6 @@ export default class OmdHomePlugin extends Plugin {
         } else synchronized.push({ ...currentVault, syncState: "pending", pendingDirection: "external", conflictExternal: currentOutside });
       } else if (change === "vault") {
         if (reconcile) {
-          if (currentOutside.readOnly) {
-            synchronized.push({ ...currentVault, syncState: "conflict", unavailableReason: undefined, conflictExternal: currentOutside });
-            continue;
-          }
           try {
             const merged = await this.pushLinkedEventToCalendar({
               ...currentVault,
@@ -3518,6 +3515,8 @@ export default class OmdHomePlugin extends Plugin {
             assertRefreshIsCurrent();
             throw error;
           }
+        } else if (unconfirmed) {
+          synchronized.push({ ...vault, syncState: "unavailable", unavailableReason: "write-result-unknown", pendingDirection: undefined });
         } else synchronized.push({ ...currentVault, syncState: "pending", pendingDirection: "vault", conflictExternal: currentOutside });
       } else {
         const healed = {
@@ -3544,7 +3543,7 @@ export default class OmdHomePlugin extends Plugin {
           synchronized.push({
             ...healed,
             syncState: "pending",
-            pendingDirection: currentVault.pendingDirection ?? "external",
+            pendingDirection: unconfirmed ? "external" : currentVault.pendingDirection ?? "external",
           });
         } else synchronized.push(healed);
       }
@@ -3606,6 +3605,9 @@ export default class OmdHomePlugin extends Plugin {
       }, snapshot.markdown, freshOutside);
       if (resolved.syncState !== "clean") {
         await this.refreshCalendarEvents();
+        if (resolved.unavailableReason === "write-result-unknown") {
+          throw new CalendarPartialActionError(CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+        }
         throw new Error("The Calendar event changed while the conflict was being resolved. Nothing was overwritten. Review the refreshed versions and choose again.");
       }
     }
@@ -3663,6 +3665,9 @@ export default class OmdHomePlugin extends Plugin {
           if (linked.unavailableReason === "write-result-unknown") {
             throw new CalendarPartialActionError(CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
           }
+          if (linked.conflictExternal?.readOnly) {
+            throw new CalendarPartialActionError("The calendar is now read-only. Your edits are in the note. Review the Calendar version or detach the note to keep your changes.");
+          }
           throw new CalendarPartialActionError(linked.syncState === "conflict"
             ? "The Calendar event changed after this editor opened. Nothing was overwritten. Review the refreshed versions in Calendar and choose which version to keep."
             : "Calendar could not be checked safely. Nothing was overwritten. Open the event in Calendar and choose Retry Sync after checking Calendar access.");
@@ -3685,6 +3690,7 @@ export default class OmdHomePlugin extends Plugin {
           if (!fresh) {
             throw new Error("The Calendar event could not be located safely. Nothing was overwritten; run Sync and try again.");
           }
+          if (fresh.readOnly) throw new Error("This Calendar is now read-only. Run Sync before editing.");
           if (!fresh.appleCalendarId || !this.isSelectedWritableCalendar(fresh.appleCalendarId)) {
             throw new Error("The Calendar event moved to a calendar that is not selected and writable. Nothing was overwritten; update Calendar settings or run Sync.");
           }
@@ -3746,6 +3752,7 @@ export default class OmdHomePlugin extends Plugin {
       if (!event.appleItemId) throw new Error("This Calendar event no longer has a deletable Calendar identity. Run Sync.");
       const fresh = await this.eventKitBridge.lookup(event.appleItemId, event.occurrenceDate, event.start);
       if (!fresh) throw new Error("The Calendar event no longer exists. Run Sync to refresh Calendar.");
+      if (fresh.readOnly) throw new Error("This Calendar is now read-only. Nothing was deleted.");
       if (!fresh.appleCalendarId || !this.isSelectedWritableCalendar(fresh.appleCalendarId)) {
         throw new Error("The Calendar event moved to a calendar that is not selected and writable. Nothing was deleted; update Calendar settings or run Sync.");
       }
@@ -3790,6 +3797,7 @@ export default class OmdHomePlugin extends Plugin {
       if (!freshOutside) {
         throw new Error("Calendar could not safely locate the linked event. Nothing was detached or deleted; run Sync and review the event.");
       }
+      if (freshOutside.readOnly) throw new Error("This Calendar is now read-only. Nothing was detached or deleted.");
       if (!freshOutside.appleCalendarId || !this.isSelectedWritableCalendar(freshOutside.appleCalendarId)) {
         throw new Error("The Calendar event moved to a calendar that is not selected and writable. Nothing was deleted; update Calendar settings or detach without deleting Calendar data.");
       }
@@ -3972,6 +3980,9 @@ export default class OmdHomePlugin extends Plugin {
     if (this.unloaded) {
       throw new Error("OMD Home was disabled. Nothing was recreated; reopen Calendar and try again.");
     }
+    if (hasUnconfirmedCalendarWrite(snapshot.event)) {
+      throw new Error(CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+    }
     await assertRecoveryStateIsCurrent();
     if (
       snapshot.event.clientRequestId
@@ -4024,6 +4035,9 @@ export default class OmdHomePlugin extends Plugin {
     if (!recreateCanContinue()) return;
     if (recreated.syncState === "clean") this.ambiguousCalendarCreateIds?.delete(event.id);
     await this.refreshCalendarEvents();
+    if (recreated.unavailableReason === "write-result-unknown") {
+      throw new CalendarPartialActionError(CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+    }
   }
 
   private async pushLinkedEventToCalendar(
@@ -4155,7 +4169,7 @@ export default class OmdHomePlugin extends Plugin {
           Boolean(stagedSnapshot.event.externalModifiedAt)
           && freshOutside.externalModifiedAt !== stagedSnapshot.event.externalModifiedAt
         ) || !["clean", "vault"].includes(classifyLinkedChange(stagedSnapshot.event, freshOutside));
-      if (externalChanged) {
+      if (freshOutside.readOnly || externalChanged) {
         return await this.writeCalendarNote({
           ...event,
           syncState: "conflict",

@@ -50,6 +50,7 @@ import {
   classifyLinkedChange,
   detachLinkedEvent,
   eventSyncHash,
+  hasUnconfirmedCalendarWrite,
   isCalendarNoteErrorRecord,
   linkedEventSaveBlockReason,
   mergeExternalIntoLinked,
@@ -64,6 +65,7 @@ import {
   normalizeEventKitEvent,
 } from "../src/eventkit-bridge.ts";
 import { CalendarSnapshotChangedError, calendarEventVersion } from "../src/calendar-safety.ts";
+import { calendarRecoveryPresentation } from "../src/calendar-ui.ts";
 import type { CalendarEventRecord } from "../src/model.ts";
 import * as markdownFormatting from "../src/markdown-formatting.ts";
 import { MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE } from "../src/omd-bridge.ts";
@@ -100,6 +102,7 @@ function loadMethods(file: string, names: string[], dependencies: Record<string,
     CalendarPartialActionError,
     eventKitMutationDefinitelyDidNotCommit,
     eventSyncHash,
+    hasUnconfirmedCalendarWrite,
     isCalendarNoteErrorRecord,
     stableExternalCandidates,
     ...dependencies,
@@ -3070,6 +3073,178 @@ test("read-only conflicts reject note write-back even when a stale descriptor sa
   assert.equal(harness.writes, 0);
   await harness.plugin.resolveCalendarConflict({ ...note, conflictExternal: readOnly }, "external");
   assert.equal(harness.writes, 1, "the Calendar version can still safely update its vault note");
+});
+
+function unconfirmedCreateHarness() {
+  const { note } = conflictFixture();
+  const stored: CalendarEventRecord = {
+    ...note, appleItemId: undefined, appleExternalId: undefined, clientRequestId: "pending-request",
+    conflictExternal: undefined, syncState: "unavailable", unavailableReason: "write-result-unknown",
+  };
+  stored.syncHash = eventSyncHash(stored);
+  const outside: CalendarEventRecord = {
+    ...stored, source: "external", notePath: undefined, syncState: "clean",
+    unavailableReason: undefined, appleItemId: "item_1", appleExternalId: "external_1",
+  };
+  const plugin = loadMethods("src/main.ts", [
+    "performCalendarRefresh", "revalidateCalendarWrite", "readFreshExternalEvent",
+    "recreateCalendarEvent", "calendarNoteSnapshotForAction", "preserveAmbiguousCalendarMutation",
+    "pushLinkedEventToCalendar", "saveCalendarEvent",
+  ], {
+    Platform: { isMacOS: true }, calendarFetchWindow, calendarIdentityKeys, classifyLinkedChange,
+    mergeExternalIntoLinked, summarizeCalendarSync, calendarEventVersion, CalendarSnapshotChangedError,
+    serializeEventNote, updateEventNote, linkedEventSaveBlockReason, normalizeEventKitEvent,
+  });
+  const disk = { event: stored, markdown: serializeEventNote(stored) };
+  Object.assign(plugin, {
+    settings: { selectedCalendarIds: ["cal_1"], defaultExternalCalendarId: "cal_1" },
+    app: {
+      vault: { getMarkdownFiles: () => [{ path: stored.notePath, stat: { mtime: Date.parse(stored.vaultModifiedAt!) } }] },
+      metadataCache: { getFileCache: () => ({ frontmatter: { type: "event" } }) },
+    },
+    readCalendarNoteSnapshot: async () => ({ ...disk }),
+    readCalendarNoteSnapshotByPath: async () => ({ ...disk }),
+    writeCalendarNote: async (event: CalendarEventRecord, expected?: string) => {
+      if (expected !== undefined && expected !== disk.markdown) throw new CalendarSnapshotChangedError();
+      disk.event = { ...event, notePath: stored.notePath };
+      disk.markdown = expected === undefined ? serializeEventNote(disk.event) : updateEventNote(expected, disk.event);
+      return disk.event;
+    },
+    hasEventKitHelper: () => true,
+    isSelectedWritableCalendar: () => true,
+    eventKitBridge: {
+      events: async () => [], lookup: async () => null, calendars: async () => [{ id: "cal_1" }],
+    },
+    calendarWriteOverrides: new Map(), calendarEvents: [], ambiguousCalendarCreateIds: new Set(),
+    clearIssue() {}, recordIssue() {}, refreshOpenViews() {}, refreshCalendarEvents: async () => {},
+  });
+  return { plugin, stored, outside, disk };
+}
+
+test("Calendar review - a second empty read must keep an unconfirmed create blocked", async () => {
+  const { plugin, outside } = unconfirmedCreateHarness();
+  let reads = 0;
+  plugin.eventKitBridge.events = async () => ++reads === 1 ? [outside] : [];
+  await plugin.performCalendarRefresh(true);
+  assert.equal(reads, 2);
+  const live = plugin.calendarEvents[0];
+  assert.deepEqual({
+    reason: live.unavailableReason, recreate: calendarRecoveryPresentation(live)?.showRecreate,
+  }, { reason: "write-result-unknown", recreate: false });
+});
+
+test("Calendar review - Recreate must recheck the persisted recovery marker", async () => {
+  const { plugin, stored } = unconfirmedCreateHarness();
+  const stale = { ...stored, unavailableReason: "unknown" as const };
+  plugin.calendarEvents = [stale];
+  let attempts = 0;
+  plugin.pushLinkedEventToCalendar = async () => { attempts++; return stored; };
+  const error = await plugin.recreateCalendarEvent(stale, CALENDAR_RECREATE_CONFIRMATION, "cal_1", ["cal_1"])
+    .then(() => undefined, (cause: unknown) => cause);
+  assert.equal(attempts, 0);
+  assert.match(String(error), /write.*not.*confirmed|not.*confirm.*write/i);
+});
+
+test("Calendar review - editing the body during a lost response must not re-enable Recreate", async () => {
+  const { plugin, stored, disk } = unconfirmedCreateHarness();
+  const draft = { ...stored, notePath: undefined, syncState: "clean" as const, unavailableReason: undefined };
+  plugin.eventKitBridge.upsert = async () => {
+    disk.markdown += "\nConcurrent body edit\n";
+    throw new EventKitMutationError("response lost", "unknown");
+  };
+  const result = await plugin.pushLinkedEventToCalendar(draft);
+  assert.equal(result.unavailableReason, "write-result-unknown");
+  assert.match(disk.markdown, /Concurrent body edit/);
+  const reloaded = unconfirmedCreateHarness();
+  Object.assign(reloaded.disk, disk);
+  await reloaded.plugin.performCalendarRefresh(false);
+  const live = reloaded.plugin.calendarEvents[0];
+  assert.equal(live.unavailableReason, "write-result-unknown");
+  assert.equal(calendarRecoveryPresentation(live)?.showRecreate, false);
+  assert.match(reloaded.disk.markdown, /Concurrent body edit/);
+  const stale = { ...live, unavailableReason: "unknown" };
+  reloaded.plugin.calendarEvents = [stale];
+  await assert.rejects(reloaded.plugin.recreateCalendarEvent(
+    stale, CALENDAR_RECREATE_CONFIRMATION, "cal_1", ["cal_1"],
+  ), /write.*not.*confirmed|not.*confirm.*write/i);
+});
+
+test("read-only refresh keeps an unconfirmed edit blocked until explicit sync", async () => {
+  const { plugin, outside, stored, disk } = unconfirmedCreateHarness();
+  disk.event = {
+    ...stored, appleItemId: outside.appleItemId, appleExternalId: outside.appleExternalId,
+    title: "Edited while linked",
+  };
+  disk.markdown = serializeEventNote(disk.event);
+  plugin.eventKitBridge.events = async () => [outside];
+  await plugin.performCalendarRefresh(false);
+  assert.equal(linkedEventSaveBlockReason(plugin.calendarEvents[0]), CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+});
+
+test("Calendar review - conflict resolution must report a lost write response", async () => {
+  const { note, external } = conflictFixture();
+  const { plugin } = conflictResolverHarness(note, external);
+  plugin.pushLinkedEventToCalendar = async () => ({
+    ...note, syncState: "unavailable", unavailableReason: "write-result-unknown",
+  });
+  await assert.rejects(plugin.resolveCalendarConflict(note, "vault"), (error: unknown) =>
+    error instanceof CalendarPartialActionError && error.message === CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+});
+
+test("Calendar review - Recreate must report a lost write response", async () => {
+  const { plugin, stored, disk } = unconfirmedCreateHarness();
+  const event = { ...stored, unavailableReason: "unknown" as const };
+  disk.event = event;
+  disk.markdown = serializeEventNote(event);
+  plugin.calendarEvents = [event];
+  plugin.eventKitBridge.upsert = async () => { throw new EventKitMutationError("response lost", "unknown"); };
+  await assert.rejects(plugin.recreateCalendarEvent(event, CALENDAR_RECREATE_CONFIRMATION, "cal_1", ["cal_1"]),
+    (error: unknown) => error instanceof CalendarPartialActionError && error.message === CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+});
+
+test("Calendar review - Save must respect fresh read-only status with stale writable settings", async () => {
+  const { plugin, outside, disk } = unconfirmedCreateHarness();
+  const original = {
+    ...disk.event, appleItemId: outside.appleItemId, appleExternalId: outside.appleExternalId,
+    syncState: "clean" as const, unavailableReason: undefined, readOnly: false,
+  };
+  disk.event = original;
+  disk.markdown = serializeEventNote(original);
+  const fresh = { ...outside, readOnly: true };
+  let reads = 0;
+  plugin.eventKitBridge.lookup = async () => { reads++; return fresh; };
+  plugin.eventKitBridge.events = async () => [fresh];
+  let upserts = 0;
+  plugin.eventKitBridge.upsert = async () => { upserts++; return fresh; };
+  const failure = await plugin.saveCalendarEvent({ ...original, title: "Edited title" })
+    .then(() => undefined, (cause: unknown) => cause);
+  assert.equal(reads, 1);
+  assert.equal(upserts, 0);
+  assert.ok(failure instanceof Error);
+  assert.match(failure.message, /read-only/i);
+  assert.equal(disk.event.title, "Edited title");
+  assert.equal(disk.event.syncState, "conflict");
+});
+
+test("fresh read-only status stops direct edits and deletion before changing either copy", async () => {
+  const { note, external } = conflictFixture();
+  const fresh = { ...external, readOnly: true };
+  const plugin = loadMethods("src/main.ts", ["saveCalendarEvent", "detachCalendarEvent"]);
+  const linked = { ...note, syncState: "clean", conflictExternal: undefined };
+  let writes = 0;
+  const write = async () => { writes++; return fresh; };
+  Object.assign(plugin, {
+    isSelectedWritableCalendar: () => true,
+    calendarNoteSnapshotForAction: async () => ({ event: linked, markdown: "original" }),
+    readFreshExternalEvent: async () => fresh,
+    eventKitBridge: { lookup: async () => fresh, upsert: write, remove: write },
+    writeCalendarNote: write, refreshCalendarEvents: async () => {},
+  });
+  await assert.rejects(plugin.saveCalendarEvent(external), /read-only/i);
+  for (const event of [external, linked]) {
+    await assert.rejects(plugin.detachCalendarEvent(event, CALENDAR_EVENT_DELETE_CONFIRMATION), /read-only/i);
+  }
+  assert.equal(writes, 0);
 });
 
 test("Recreate refuses an unconfirmed write before reading or creating anything", async () => {

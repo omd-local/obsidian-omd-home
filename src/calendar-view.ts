@@ -1005,12 +1005,17 @@ class EventEditorModal extends Modal {
       return;
     }
     this.openTrackedModal(new RecreateCalendarConfirmationModal(this.app, this.draft, defaultCalendar, async () => {
-      await this.actions.recreateCalendarEvent!(
-        { ...this.draft, title },
-        CALENDAR_RECREATE_CONFIRMATION,
-        defaultCalendar.id,
-        defaultCalendar.selectedCalendarIds,
-      );
+      try {
+        await this.actions.recreateCalendarEvent!(
+          { ...this.draft, title },
+          CALENDAR_RECREATE_CONFIRMATION,
+          defaultCalendar.id,
+          defaultCalendar.selectedCalendarIds,
+        );
+      } catch (error) {
+        if (error instanceof CalendarPartialActionError) this.close();
+        throw error;
+      }
       this.close();
     }));
   }

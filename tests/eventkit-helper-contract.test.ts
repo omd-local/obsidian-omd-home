@@ -34,7 +34,7 @@ test("identified updates resolve the exact occurrence and never recreate a missi
   );
   assert.match(
     upsertSource,
-    /try requireUnchangedExternalVersion\(input\.externalModifiedAt, for: existing\)\s*event = existing/u,
+    /try requireWritableUnchangedEvent\(input\.externalModifiedAt, for: existing\)\s*event = existing/u,
   );
   const existingBranch = upsertSource.slice(
     upsertSource.indexOf("if let identifier = input.appleItemId"),
@@ -162,10 +162,14 @@ test("recurrence mutations preserve requested EventKit span semantics", () => {
   );
 });
 
-test("EventKit compare-and-swap runs before update or delete", () => {
+test("EventKit rechecks write access and version before update or delete", () => {
+  assert.match(
+    sourceBetween("func requireWritableUnchangedEvent", "func eventRecord("),
+    /guard event\.calendar\?\.allowsContentModifications == true else \{ throw HelperError\.calendarNotFound \}/u,
+  );
   assert.match(
     upsertSource,
-    /guard existing\.refresh\(\) else \{ throw HelperError\.eventNotFound \}\s*try requireUnchangedExternalVersion\(input\.externalModifiedAt, for: existing\)/u,
+    /guard existing\.refresh\(\) else \{ throw HelperError\.eventNotFound \}\s*try requireWritableUnchangedEvent\(input\.externalModifiedAt, for: existing\)/u,
   );
   assert.match(
     helperSource,
@@ -174,7 +178,7 @@ test("EventKit compare-and-swap runs before update or delete", () => {
   assert.match(helperSource, /guard let expectedValue else \{ throw HelperError\.eventChanged \}/u);
   assert.match(
     helperSource,
-    /guard event\.refresh\(\) else \{ throw HelperError\.eventNotFound \}\s*try requireUnchangedExternalVersion\(try optionalValue\(after: "--modified-at", in: arguments\), for: event\)\s*try store\.remove/u,
+    /guard event\.refresh\(\) else \{ throw HelperError\.eventNotFound \}\s*try requireWritableUnchangedEvent\(try optionalValue\(after: "--modified-at", in: arguments\), for: event\)\s*try store\.remove/u,
   );
 });
 

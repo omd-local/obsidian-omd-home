@@ -278,6 +278,25 @@ test("Recreate opens a separate confirmation and Cancel performs no write", asyn
   assert.equal(confirmed.closed, true);
 });
 
+test("an unconfirmed Recreate closes both the confirmation and stale editor", async () => {
+  notices.length = 0;
+  let confirmation: RecreateConfirmationStub | undefined;
+  const editor = new classes.EventEditorModal({}, {
+    ...event, source: "linked", syncState: "unavailable", unavailableReason: "unknown",
+  }, { id: "cal_1", title: "Work", selectedCalendarIds: ["cal_1"] }, async () => {}, {
+    recreateCalendarEvent: async () => {
+      throw new calendarSync.CalendarPartialActionError(calendarSync.CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+    },
+    trackModal: (modal: RecreateConfirmationStub) => { confirmation = modal; return modal; },
+  });
+  await editor.recreateCalendarCopy();
+  assert.ok(confirmation);
+  await confirmation.confirm();
+  assert.equal(confirmation.closed, true);
+  assert.equal(editor.closed, true);
+  assert.deepEqual(notices, [calendarSync.CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE]);
+});
+
 test("destructive Calendar actions require a separate confirmation and coalesce repeated clicks", async () => {
   let release!: () => void;
   const pending = new Promise<void>((resolve) => { release = resolve; });

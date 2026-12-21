@@ -156,7 +156,7 @@ struct OmdEventKit {
                 throw HelperError.eventNotFound
             }
             guard existing.refresh() else { throw HelperError.eventNotFound }
-            try requireUnchangedExternalVersion(input.externalModifiedAt, for: existing)
+            try requireWritableUnchangedEvent(input.externalModifiedAt, for: existing)
             event = existing
         } else {
             guard let calendarId = input.appleCalendarId,
@@ -203,13 +203,14 @@ struct OmdEventKit {
             throw HelperError.eventNotFound
         }
         guard event.refresh() else { throw HelperError.eventNotFound }
-        try requireUnchangedExternalVersion(try optionalValue(after: "--modified-at", in: arguments), for: event)
+        try requireWritableUnchangedEvent(try optionalValue(after: "--modified-at", in: arguments), for: event)
         try store.remove(event, span: spanValue(try optionalValue(after: "--span", in: arguments) ?? "this"), commit: true)
         try emit(OkResponse())
     }
 }
 
-func requireUnchangedExternalVersion(_ expectedValue: String?, for event: EKEvent) throws {
+func requireWritableUnchangedEvent(_ expectedValue: String?, for event: EKEvent) throws {
+    guard event.calendar?.allowsContentModifications == true else { throw HelperError.calendarNotFound }
     guard let expectedValue else { throw HelperError.eventChanged }
     guard let actual = event.lastModifiedDate else { throw HelperError.eventChanged }
     let expected = try isoDateTime(expectedValue)

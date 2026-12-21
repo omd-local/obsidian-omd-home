@@ -35,6 +35,14 @@ export class CalendarPartialActionError extends Error {
 
 export const CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE = "Calendar did not confirm whether this write completed. Calendar may already contain this event. Open the recovery note from Calendar and choose “Retry sync” to check the result. Do not use ordinary Save or Recreate before the result is verified.";
 
+export function hasUnconfirmedCalendarWrite(event: CalendarEventRecord): boolean {
+  // A concurrent body edit can prevent the recovery marker from replacing the
+  // staged create. Its request ID is still on disk, even after a restart.
+  return event.unavailableReason === "write-result-unknown"
+    || (event.source === "linked" && event.syncState === "pending" && event.pendingDirection === "vault"
+      && Boolean(event.clientRequestId) && !event.appleItemId);
+}
+
 export function isCalendarNoteErrorRecord(
   event: Pick<CalendarEventRecord, "id" | "notePath" | "syncState">,
 ): boolean {
