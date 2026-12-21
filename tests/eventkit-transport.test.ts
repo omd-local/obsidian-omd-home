@@ -171,9 +171,12 @@ if (command === "version") {
       : [],
     committed: () => existsSync(commitPath),
     async waitForCommand(command) {
-      await bounded((async () => {
-        while (!existsSync(readyPath) || readFileSync(readyPath, "utf8") !== command) await delay(10);
-      })());
+      // Racing the loop against a timeout leaves it polling a deleted fixture.
+      const deadline = performance.now() + operationTimeout;
+      while (!existsSync(readyPath) || readFileSync(readyPath, "utf8") !== command) {
+        if (performance.now() >= deadline) throw new Error(`Synthetic helper did not start ${command} in time`);
+        await delay(10);
+      }
       const launch = launches.find((entry) => entry.args[0] === command);
       assert.ok(launch);
       return launch;
@@ -208,6 +211,12 @@ if (command === "version") {
 }
 
 const options = { skip: process.platform === "win32", timeout: 15_000 };
+
+test("a missing helper command stops polling before fixture cleanup", options, async () => {
+  await withFixture("normal", async ({ waitForCommand }) => {
+    await assert.rejects(waitForCommand("calendars"), /did not start calendars in time/);
+  }, 25);
+});
 
 test("real EventKit transport returns calendars and sends an exact JSON write through stdin", options, async () => {
   await withFixture("normal", async ({ bridge, journal }) => {
