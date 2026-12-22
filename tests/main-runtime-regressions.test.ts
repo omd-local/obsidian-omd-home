@@ -954,7 +954,7 @@ test("calendar sync fails explicitly when selected calendars have no executable 
   assert.equal(plugin.calendarEvents[0].unavailableReason, "setup-or-read-failure");
 });
 
-test("calendar sync persists a refreshed external version token even when visible fields are clean", async () => {
+test("calendar refresh keeps writable notes clean and requires Sync for real Calendar changes", async () => {
   const linked: CalendarEventRecord = {
     id: "evt_token", title: "Token fixture", start: "2026-10-08T10:00:00.000Z",
     end: "2026-10-08T11:00:00.000Z", allDay: false, calendar: "Activity",
@@ -962,11 +962,12 @@ test("calendar sync persists a refreshed external version token even when visibl
     appleItemId: "item_1", appleExternalId: "external_1",
   };
   linked.syncHash = eventSyncHash(linked);
-  const outside: CalendarEventRecord = {
+  // EventKit returns an explicit false for writable calendars. The note omits that flag.
+  let outside = normalizeEventKitEvent({
     ...linked,
     id: "apple:item_1", source: "external", notePath: undefined, syncHash: undefined,
-    externalModifiedAt: "2026-10-05T00:12:00.000Z",
-  };
+    readOnly: false,
+  });
   let written: CalendarEventRecord | undefined;
   let writeCount = 0;
   const plugin = loadMethods("src/main.ts", ["performCalendarRefresh"], {
@@ -1005,6 +1006,26 @@ test("calendar sync persists a refreshed external version token even when visibl
     refreshOpenViews() {},
   });
 
+  for (const reconcile of [false, true, false]) {
+    const summary = await plugin.performCalendarRefresh(reconcile);
+    assert.equal(summary.pending, 0, "reopening an unchanged writable note should allow editing");
+    assert.equal(plugin.calendarEvents[0].syncState, "clean");
+  }
+  assert.equal(writeCount, 0, "Sync should not rewrite an unchanged note");
+
+  outside.title = "Apple Calendar edit";
+  await plugin.performCalendarRefresh(false);
+  assert.equal(plugin.calendarEvents[0].pendingDirection, "external");
+  outside.title = linked.title;
+
+  outside = normalizeEventKitEvent({ ...outside, readOnly: true });
+  await plugin.performCalendarRefresh(false);
+  assert.equal(plugin.calendarEvents[0].pendingDirection, "external");
+  assert.equal(plugin.calendarEvents[0].readOnly, true);
+
+  outside = normalizeEventKitEvent({
+    ...outside, readOnly: false, externalModifiedAt: "2026-10-05T00:12:00.000Z",
+  });
   const preview = await plugin.performCalendarRefresh(false);
   assert.deepEqual(preview, { conflicts: 0, unavailable: 0, errors: 0, pending: 1 });
   assert.equal(plugin.calendarEvents[0].pendingDirection, "external");
@@ -1356,6 +1377,57 @@ test("pending note staging is verified byte-for-byte before EventKit receives an
   );
   assert.equal(upserts, 0, "an edited pending note must stop before EventKit");
 });
+
+for (const source of ["linked", "external"] as const) {
+  test(`an unconfirmed ${source} Save shows one recovery notice and retains one request marker`, async () => {
+    const draft: CalendarEventRecord = {
+      id: "evt_missing_receipt", title: "OMD QA unknown result", source, calendar: "QA A",
+      appleCalendarId: "cal_qa", allDay: false, start: "2027-01-06T14:00:00Z", end: "2027-01-06T15:00:00Z",
+    };
+    const notices: string[] = [];
+    const plugin = loadMethods("src/main.ts", [
+      "saveCalendarEvent", "pushLinkedEventToCalendar", "preserveAmbiguousCalendarMutation",
+    ], {
+      linkedEventSaveBlockReason, normalizeEventKitEvent, serializeEventNote,
+      Notice: class { constructor(text: string) { notices.push(text); } },
+    });
+    let writes = 0;
+    const path = "Calendar/Events/unknown.md";
+    const notes = new Map<string, CalendarEventRecord>();
+    Object.assign(plugin, {
+      settings: { defaultExternalCalendarId: "cal_qa" },
+      ambiguousCalendarCreateIds: new Set(),
+      eventKitBridge: { upsert() {
+        writes++;
+        throw new EventKitMutationError("Calendar returned an incomplete response", "unknown");
+      } },
+      isSelectedWritableCalendar: () => true,
+      writeCalendarNote(next: CalendarEventRecord) {
+        const saved = { ...next, notePath: path };
+        notes.set(path, saved);
+        return saved;
+      },
+      readCalendarNoteSnapshotByPath() {
+        const staged = notes.get(path)!;
+        return { event: staged, markdown: serializeEventNote(staged) };
+      },
+      recordIssue() {},
+      refreshCalendarEvents() {
+        assert.equal(notices.length, 1, "show the recovery notice before waiting for Calendar refresh");
+      },
+    });
+
+    await plugin.saveCalendarEvent(draft);
+    assert.equal(notices.length, 1);
+    assert.match(notices[0], /could not confirm.*check Apple Calendar.*sync before saving again/i);
+    assert.equal(notes.size, 1);
+    assert.equal(notes.get(path)?.syncState, "unavailable");
+    assert.equal(notes.get(path)?.clientRequestId, draft.id);
+    await assert.rejects(plugin.saveCalendarEvent(draft), /Ordinary Save is blocked/);
+    assert.equal(writes, 1);
+    assert.equal(notices.length, 1);
+  });
+}
 
 test("a failed linked create removes only its temporary note so retry leaves one recoverable note", async () => {
   class TestFile {

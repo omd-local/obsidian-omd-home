@@ -84,7 +84,8 @@ test("idempotent recovery rejects marker collisions whose payload differs", () =
   for (const contract of [
     /event\.title == input\.title/u,
     /sameInstant\(event\.startDate, dateRange\.start\)/u,
-    /sameInstant\(event\.endDate, dateRange\.end\)/u,
+    /let end = exclusiveEndDate\(event\.endDate, allDay: event\.isAllDay, localTimeZone: Calendar\.current\.timeZone\)/u,
+    /sameInstant\(end, dateRange\.end\)/u,
     /event\.isAllDay == input\.allDay/u,
     /\(event\.location \?\? ""\) == \(input\.location \?\? ""\)/u,
     /event\.calendar\.calendarIdentifier == calendar\.calendarIdentifier/u,
@@ -177,11 +178,11 @@ test("EventKit compare-and-swap runs before update or delete", () => {
 test("EventKit all-day writes parse date-only exclusive bounds in Calendar local time", () => {
   assert.match(
     helperSource,
-    /let dateRange = try eventDateRange\(input, localTimeZone: Calendar\.current\.timeZone\)/u,
+    /let localTimeZone = Calendar\.current\.timeZone\s*let dateRange = try eventDateRange\(input, localTimeZone: localTimeZone\)/u,
   );
   assert.match(
-    helperSource,
-    /if input\.allDay \{[\s\S]*event\.timeZone = Calendar\.current\.timeZone[\s\S]*\}\s*event\.startDate = dateRange\.start\s*event\.endDate = dateRange\.end/u,
+    upsertSource,
+    /try applyEventDates\(event, dateRange: dateRange, allDay: input\.allDay, localTimeZone: localTimeZone\)[\s\S]*try store\.save/u,
   );
   assert.match(
     helperSource,
@@ -196,13 +197,16 @@ test("EventKit all-day writes parse date-only exclusive bounds in Calendar local
 });
 
 test("EventKit all-day reads preserve date-only note boundaries instead of converting through UTC", () => {
+  const recordSource = sourceBetween("func eventRecord(", "func eventRecordId");
+  assert.match(recordSource, /let localTimeZone = Calendar\.current\.timeZone/u);
+  assert.match(recordSource, /let end = exclusiveEndDate\(event\.endDate, allDay: event\.isAllDay, localTimeZone: localTimeZone\)/u);
   assert.match(
-    helperSource,
+    recordSource,
     /start: event\.isAllDay \? dateOnlyString\(event\.startDate, timeZone: localTimeZone\) : isoString\(event\.startDate\)/u,
   );
   assert.match(
-    helperSource,
-    /end: event\.isAllDay \? dateOnlyString\(event\.endDate, timeZone: localTimeZone\) : isoString\(event\.endDate\)/u,
+    recordSource,
+    /end: event\.isAllDay \? dateOnlyString\(end, timeZone: localTimeZone\) : isoString\(end\)/u,
   );
 });
 

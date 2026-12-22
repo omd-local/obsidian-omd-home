@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { CalendarEventRecord } from "../src/model.ts";
 import { eventKitErrorMessage, eventKitProcessErrorMessage } from "../src/eventkit-errors.ts";
 import {
   EventKitBridge,
@@ -200,6 +201,41 @@ test("bridge normalization preserves the all-day date-only and exclusive-end con
   assert.equal(event.start, "2026-09-27");
   assert.equal(event.end, "2026-09-28");
   assert.equal(event.allDay, true);
+});
+
+test("an all-day write only succeeds when Calendar confirms the same date range and mode", async () => {
+  const bridge = new EventKitBridge(() => "/plugin/omd-eventkit");
+  const requested: CalendarEventRecord = {
+    id: "all-day-edit",
+    title: "LA spring",
+    calendar: "Activity",
+    source: "linked",
+    allDay: true,
+    start: "2027-03-14",
+    end: "2027-03-15",
+  };
+  let acknowledgement = { allDay: true, start: requested.start, end: requested.end };
+  let writes = 0;
+  Object.assign(bridge, {
+    call: async (args: string[], stdin?: string) => {
+      if (args[0] === "version") return { version: 3 };
+      assert.equal(args[0], "upsert");
+      assert.deepEqual(JSON.parse(stdin ?? "{}"), requested);
+      writes++;
+      return { ok: true, event: { ...requested, ...acknowledgement } };
+    },
+  });
+
+  assert.equal((await bridge.upsert(requested)).end, requested.end);
+  for (acknowledgement of [
+    { allDay: false, start: "2027-03-14T08:00:00.000Z", end: "2027-03-15T07:00:00.000Z" },
+    { allDay: true, start: requested.start, end: requested.start },
+    { allDay: true, start: "2027-03-13", end: "2027-03-14" },
+  ]) {
+    await assert.rejects(bridge.upsert(requested), (error: unknown) =>
+      error instanceof EventKitMutationError && error.commitState === "unknown");
+  }
+  assert.equal(writes, 4);
 });
 
 test("bridge forwards the exact recurrence occurrence to lookup and version-guarded delete", async () => {

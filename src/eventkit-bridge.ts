@@ -182,7 +182,15 @@ export class EventKitBridge {
         "unknown",
       );
     }
-    return normalizeEventKitEvent(response.event as CalendarEventRecord);
+    const saved = normalizeEventKitEvent(response.event as CalendarEventRecord);
+    const allDayDatesChanged = event.allDay && (saved.start !== event.start || saved.end !== event.end);
+    if (saved.allDay !== event.allDay || allDayDatesChanged) {
+      throw new EventKitMutationError(
+        "Calendar returned a different all-day setting or date range after saving. Run Sync and review the event.",
+        "unknown",
+      );
+    }
+    return saved;
   }
 
   async remove(
@@ -335,6 +343,8 @@ export function normalizeEventKitEvent(event: CalendarEventRecord): CalendarEven
     occurrenceDate: trimOptional(event.occurrenceDate),
     externalModifiedAt: trimOptional(event.externalModifiedAt),
     clientRequestId: trimOptional(event.clientRequestId),
+    // Writable notes omit calendar-read-only from frontmatter.
+    readOnly: event.readOnly || undefined,
   };
 }
 
