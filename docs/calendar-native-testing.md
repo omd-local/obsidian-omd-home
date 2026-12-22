@@ -21,6 +21,12 @@ Calendar data. Its JSON explicitly reports persisted Calendar acceptance as
 **NOT RUN**. A passing regex or pure-function check must not be recorded as a
 passing native matrix row.
 
+For a native mode-switch check, run `sh scripts/calendar-native-checks.sh --unsaved-events`.
+This optional run constructs an EventKit store and exercises the production setters
+on an unsaved synthetic event. It does not request access, query calendars or save
+events. The [Skydive retest guide](calendar-retest-zh.md) covers the persisted N03
+round trips and the N09 user-visible recovery prompt.
+
 ## Prepare an isolated native environment
 
 1. Use a dedicated macOS test account or disposable Mac with **no personal,

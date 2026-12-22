@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run production date/identity helpers without opening an EventKit store.
+# Verify production date/identity helpers. Pass --unsaved-events to exercise native setters too.
 set -eu
 
 if [ "$(uname -s)" != Darwin ]; then
@@ -19,7 +19,7 @@ trap 'rm -rf "$scratch_dir"' EXIT HUP INT TERM
 mkdir "$scratch_dir/module-cache"
 
 # Keep every production implementation intact; only replace its CLI entry point.
-# The test entry point never constructs EKEventStore or calls OmdEventKit.main.
+# The test entry point neither requests Calendar access nor calls OmdEventKit.main.
 python3 - "$repo_dir/eventkit-helper/Sources/omd-eventkit/main.swift" "$scratch_dir/production.swift" <<'PY'
 from pathlib import Path
 import sys
@@ -34,4 +34,4 @@ PY
 swiftc -parse-as-library -module-cache-path "$scratch_dir/module-cache" \
   "$scratch_dir/production.swift" "$repo_dir/scripts/calendar-native-checks.swift" \
   -o "$scratch_dir/calendar-native-checks"
-"$scratch_dir/calendar-native-checks"
+"$scratch_dir/calendar-native-checks" "$@"

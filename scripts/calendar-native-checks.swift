@@ -1,8 +1,8 @@
 import EventKit
 import Foundation
 
-// No EKEventStore, EKCalendar or EKEvent is constructed by this executable.
-// These checks exercise the compiled production helpers, not a reimplementation.
+// The default checks construct no store. --unsaved-events also exercises EventKit
+// setters on transient objects, without requesting access, fetching or saving.
 @main
 struct CalendarNativeChecks {
     static func main() throws {
@@ -24,11 +24,11 @@ struct CalendarNativeChecks {
             return try JSONDecoder().decode(EventRecord.self, from: data)
         }
 
-        for (zoneName, start, end, hours) in [
-            ("America/Los_Angeles", "2027-03-14", "2027-03-15", 23.0),
-            ("America/Los_Angeles", "2027-11-07", "2027-11-08", 25.0),
-            ("Pacific/Auckland", "2027-09-26", "2027-09-27", 23.0),
-            ("Pacific/Auckland", "2027-04-04", "2027-04-05", 25.0),
+        for (zoneName, start, end, hours, finalOffset) in [
+            ("America/Los_Angeles", "2027-03-14", "2027-03-15", 23.0, "-07:00"),
+            ("America/Los_Angeles", "2027-11-07", "2027-11-08", 25.0, "-08:00"),
+            ("Pacific/Auckland", "2027-09-26", "2027-09-27", 23.0, "+13:00"),
+            ("Pacific/Auckland", "2027-04-04", "2027-04-05", 25.0, "+12:00"),
         ] {
             guard let zone = TimeZone(identifier: zoneName) else {
                 throw NSError(domain: "CalendarNativeChecks", code: 2, userInfo: [NSLocalizedDescriptionKey: "Missing time zone: \(zoneName)"])
@@ -39,9 +39,22 @@ struct CalendarNativeChecks {
                     && dateOnlyString(range.start, timeZone: zone) == start
                     && dateOnlyString(range.end, timeZone: zone) == end
             }
+            let lastSecond = try isoDateTime("\(start)T23:59:59\(finalOffset)")
+            try check("EventKit all-day write, read and create replay: \(zoneName) \(start)") {
+                eventKitEndDate(range.end, allDay: true) == lastSecond
+                    && exclusiveEndDate(lastSecond, allDay: true, localTimeZone: zone) == range.end
+                    && exclusiveEndDate(range.end, allDay: true, localTimeZone: zone) == range.end
+            }
         }
 
         let utc = TimeZone(secondsFromGMT: 0)!
+        let la = TimeZone(identifier: "America/Los_Angeles")!
+        try check("multi-day all-day end is exclusive across a DST change") {
+            let range = try eventDateRange(record(start: "2027-03-13", end: "2027-03-16", allDay: true), localTimeZone: la)
+            let nativeEnd = try isoDateTime("2027-03-15T23:59:59-07:00")
+            return eventKitEndDate(range.end, allDay: true) == nativeEnd
+                && exclusiveEndDate(nativeEnd, allDay: true, localTimeZone: la) == range.end
+        }
         for (name, start, end) in [
             ("timed spring-forward", "2027-03-14T01:30:00-08:00", "2027-03-14T03:30:00-07:00"),
             ("timed repeated hour", "2027-11-07T01:30:00-07:00", "2027-11-07T01:30:00-08:00"),
@@ -49,6 +62,8 @@ struct CalendarNativeChecks {
             let range = try eventDateRange(record(start: start, end: end, allDay: false), localTimeZone: utc)
             try check(name) {
                 range.end.timeIntervalSince(range.start) == 3_600 && !sameInstant(range.start, range.end)
+                    && eventKitEndDate(range.end, allDay: false) == range.end
+                    && exclusiveEndDate(range.end, allDay: false, localTimeZone: la) == range.end
             }
         }
         try check("timed values require an explicit offset") {
@@ -89,9 +104,43 @@ struct CalendarNativeChecks {
                 && window.end.timeIntervalSince(around) == 86_400
         }
 
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        let unsavedEvents = arguments == ["--unsaved-events"]
+        guard arguments.isEmpty || unsavedEvents else {
+            throw NSError(domain: "CalendarNativeChecks", code: 3, userInfo: [NSLocalizedDescriptionKey: "Expected no options or --unsaved-events"])
+        }
+        if unsavedEvents {
+            let zone = Calendar.current.timeZone
+            let store = EKEventStore()
+            let calendar = EKCalendar(for: .event, eventStore: store)
+            calendar.title = "Unsaved local fixture"
+            let event = EKEvent(eventStore: store)
+            event.calendar = calendar
+            let input = try record(start: "2027-03-14", end: "2027-03-15", allDay: true)
+            let dates = try eventDateRange(input, localTimeZone: zone)
+            let timed = (start: dates.start - 900, end: dates.start + 900)
+            event.title = input.title
+            event.timeZone = zone
+            event.startDate = timed.start
+            event.endDate = timed.end
+            try applyEventDates(event, dateRange: dates, allDay: true, localTimeZone: zone)
+            try check("unsaved timed event becomes one floating all-day event and matches its create retry") {
+                let output = eventRecord(event)
+                return event.isAllDay && event.timeZone == nil && output.allDay
+                    && output.start == input.start && output.end == input.end
+                    && createPayloadMatches(event, input: input, dateRange: dates, calendar: calendar)
+            }
+            try applyEventDates(event, dateRange: timed, allDay: false, localTimeZone: zone)
+            try check("unsaved all-day event switches back to the original timed instants") {
+                !event.isAllDay && event.startDate == timed.start && event.endDate == timed.end
+            }
+        }
+
         let report: [String: Any] = [
-            "scope": "compiled production pure helpers with native Foundation and EventKit enums",
-            "calendar_store_accessed": false,
+            "scope": unsavedEvents ? "compiled production helpers and unsaved EventKit objects" : "compiled production pure helpers with native Foundation and EventKit enums",
+            "unsaved_events_tested": unsavedEvents,
+            "calendar_store_accessed": unsavedEvents,
+            "persisted_events_read_or_written": false,
             "calendar_permission_requested": false,
             "persisted_calendar_acceptance": "NOT RUN",
             "passed": passed.count,

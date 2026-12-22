@@ -142,7 +142,8 @@ struct OmdEventKit {
     static func upsertEvent(_ store: EKEventStore, arguments: [String]) throws {
         let span = spanValue(try optionalValue(after: "--span", in: arguments) ?? "this")
         let input = try JSONDecoder().decode(EventRecord.self, from: FileHandle.standardInput.readDataToEndOfFile())
-        let dateRange = try eventDateRange(input, localTimeZone: Calendar.current.timeZone)
+        let localTimeZone = Calendar.current.timeZone
+        let dateRange = try eventDateRange(input, localTimeZone: localTimeZone)
         let event: EKEvent
         if let identifier = input.appleItemId {
             guard let existing = try resolveEvent(
@@ -182,15 +183,7 @@ struct OmdEventKit {
             event = created
         }
         event.title = input.title
-        event.isAllDay = input.allDay
-        if input.allDay {
-            // EventKit stores all-day boundaries as Date values. Anchor the note's
-            // floating YYYY-MM-DD dates in Calendar's local time zone so a UTC
-            // conversion cannot move either exclusive boundary to another day.
-            event.timeZone = Calendar.current.timeZone
-        }
-        event.startDate = dateRange.start
-        event.endDate = dateRange.end
+        try applyEventDates(event, dateRange: dateRange, allDay: input.allDay, localTimeZone: localTimeZone)
         event.location = input.location
         try store.save(event, span: span, commit: true)
         try emit(EventResponse(event: eventRecord(event)))
@@ -222,13 +215,30 @@ func requireUnchangedExternalVersion(_ expectedValue: String?, for event: EKEven
     guard isoString(actual) == isoString(expected) else { throw HelperError.eventChanged }
 }
 
+func applyEventDates(_ event: EKEvent, dateRange: (start: Date, end: Date), allDay: Bool, localTimeZone: TimeZone) throws {
+    if allDay {
+        // Assigning an explicit time zone turns an all-day EKEvent back into a timed event.
+        event.timeZone = nil
+        event.isAllDay = true
+    } else if event.isAllDay {
+        event.isAllDay = false
+        event.timeZone = localTimeZone
+    }
+    event.startDate = dateRange.start
+    event.endDate = eventKitEndDate(dateRange.end, allDay: allDay)
+    guard event.isAllDay == allDay else {
+        throw HelperError.invalidArguments("Calendar could not apply the requested All day setting")
+    }
+}
+
 func eventRecord(_ event: EKEvent) -> EventRecord {
-    let localTimeZone = event.timeZone ?? Calendar.current.timeZone
+    let localTimeZone = Calendar.current.timeZone
+    let end = exclusiveEndDate(event.endDate, allDay: event.isAllDay, localTimeZone: localTimeZone)
     return EventRecord(
         id: eventRecordId(event),
         title: event.title ?? "Untitled event",
         start: event.isAllDay ? dateOnlyString(event.startDate, timeZone: localTimeZone) : isoString(event.startDate),
-        end: event.isAllDay ? dateOnlyString(event.endDate, timeZone: localTimeZone) : isoString(event.endDate),
+        end: event.isAllDay ? dateOnlyString(end, timeZone: localTimeZone) : isoString(end),
         allDay: event.isAllDay,
         calendar: event.calendar.title,
         source: "external",
@@ -339,9 +349,10 @@ func createPayloadMatches(
     dateRange: (start: Date, end: Date),
     calendar: EKCalendar
 ) -> Bool {
-    event.title == input.title
+    let end = exclusiveEndDate(event.endDate, allDay: event.isAllDay, localTimeZone: Calendar.current.timeZone)
+    return event.title == input.title
         && sameInstant(event.startDate, dateRange.start)
-        && sameInstant(event.endDate, dateRange.end)
+        && sameInstant(end, dateRange.end)
         && event.isAllDay == input.allDay
         && (event.location ?? "") == (input.location ?? "")
         && event.calendar.calendarIdentifier == calendar.calendarIdentifier
@@ -391,6 +402,20 @@ func eventDateRange(_ input: EventRecord, localTimeZone: TimeZone) throws -> (st
         throw HelperError.invalidArguments("Event End must be after Start; all-day End is exclusive")
     }
     return (start, end)
+}
+
+// TN3130: modern EventKit uses the final second of the last all-day date.
+// The wire format uses the first instant of the next local date.
+func eventKitEndDate(_ exclusiveEnd: Date, allDay: Bool) -> Date {
+    allDay ? exclusiveEnd.addingTimeInterval(-1) : exclusiveEnd
+}
+
+func exclusiveEndDate(_ eventKitEnd: Date, allDay: Bool, localTimeZone: TimeZone) -> Date {
+    guard allDay else { return eventKitEnd }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = localTimeZone
+    // A legacy end at the next midnight stays on that same date.
+    return calendar.startOfDay(for: eventKitEnd.addingTimeInterval(1))
 }
 
 func dateOnly(_ value: String, timeZone: TimeZone) throws -> Date {

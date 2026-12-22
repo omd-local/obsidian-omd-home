@@ -3603,6 +3603,11 @@ export default class OmdHomePlugin extends Plugin {
       throw new Error("Calendar may already contain this event. Ordinary Save is blocked until you review the pending note and run Sync.");
     }
     let saved = { ...event };
+    const notifyUnconfirmedSave = () => {
+      if (!this.unloaded) {
+        new Notice("OMD Home could not confirm this save. Check Apple Calendar, then sync before saving again.", 12_000);
+      }
+    };
     const noteSnapshot = event.notePath
       ? await this.calendarNoteSnapshotForAction(event)
       : undefined;
@@ -3640,6 +3645,9 @@ export default class OmdHomePlugin extends Plugin {
         saved.appleCalendarId = targetId;
         const linked = await this.pushLinkedEventToCalendar(saved, noteSnapshot?.markdown);
         if (createKey && linked.notePath) this.calendarCreatedNotePaths?.set(createKey, linked.notePath);
+        if (linked.syncState === "unavailable" && this.ambiguousCalendarCreateIds?.has(event.id)) {
+          notifyUnconfirmedSave();
+        }
         await this.refreshCalendarEvents();
         return;
       } finally {
@@ -3690,6 +3698,7 @@ export default class OmdHomePlugin extends Plugin {
         if (!recovery.notePath) {
           throw new Error(`Calendar may have created the event, but OMD Home could not save a recovery note. Do not retry Save; check Calendar first. ${message(error)}`, { cause: error });
         }
+        notifyUnconfirmedSave();
         await this.refreshCalendarEvents();
         return;
       }
