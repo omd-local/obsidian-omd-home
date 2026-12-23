@@ -7,7 +7,11 @@ struct EventsResponse: Encodable { let ok = true; let events: [EventRecord] }
 struct EventResponse: Encodable { let ok = true; let event: EventRecord }
 struct EventLookupResponse: Encodable { let ok = true; let event: EventRecord? }
 struct OkResponse: Encodable { let ok = true }
-struct VersionResponse: Encodable { let ok = true; let version = 3 }
+struct VersionResponse: Encodable {
+    let ok = true
+    let version = 3
+    let scopedExistingUpdates: Bool?
+}
 
 struct CalendarDescriptor: Codable {
     let id: String
@@ -72,7 +76,9 @@ struct OmdEventKit {
             let arguments = Array(CommandLine.arguments.dropFirst())
             guard let command = arguments.first else { throw HelperError.invalidArguments("Expected version, calendars, events, lookup, upsert, or delete") }
             if command == "version" {
-                try emit(VersionResponse())
+                // Keep bare version output compatible with existing QA launchers.
+                let scopedExistingUpdates: Bool? = arguments.dropFirst().contains("--capabilities") ? true : nil
+                try emit(VersionResponse(scopedExistingUpdates: scopedExistingUpdates))
                 return
             }
             let store = EKEventStore()
@@ -150,11 +156,15 @@ struct OmdEventKit {
                 store,
                 identifier: identifier,
                 occurrenceDate: input.occurrenceDate,
-                startHint: try optionalValue(after: "--start-hint", in: arguments)
+                startHint: try optionalValue(after: "--start-hint", in: arguments),
+                calendarId: input.appleCalendarId
             ) else {
                 throw HelperError.eventNotFound
             }
             guard existing.refresh() else { throw HelperError.eventNotFound }
+            if let calendarId = input.appleCalendarId, existing.calendar.calendarIdentifier != calendarId {
+                throw HelperError.eventNotFound
+            }
             try requireUnchangedExternalVersion(input.externalModifiedAt, for: existing)
             event = existing
         } else {
@@ -268,7 +278,8 @@ func resolveEvent(
     _ store: EKEventStore,
     identifier: String,
     occurrenceDate: String?,
-    startHint: String?
+    startHint: String?,
+    calendarId: String? = nil
 ) throws -> EKEvent? {
     guard let occurrenceDate else { return store.event(withIdentifier: identifier) }
     let wanted = try isoDateTime(occurrenceDate)
@@ -277,7 +288,14 @@ func resolveEvent(
     }
     let currentStart = try eventStartHint(startHint)
     let window = boundedSearchWindow(around: currentStart)
-    let predicate = store.predicateForEvents(withStart: window.start, end: window.end, calendars: nil)
+    let calendars: [EKCalendar]?
+    if let calendarId {
+        guard let calendar = store.calendar(withIdentifier: calendarId) else { throw HelperError.calendarNotFound }
+        calendars = [calendar]
+    } else {
+        calendars = nil
+    }
+    let predicate = store.predicateForEvents(withStart: window.start, end: window.end, calendars: calendars)
     let matches = store.events(matching: predicate).filter { event in
         guard event.eventIdentifier == identifier, let actual = event.occurrenceDate else { return false }
         return sameInstant(actual, wanted)

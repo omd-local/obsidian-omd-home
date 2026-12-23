@@ -368,7 +368,7 @@ test("bridge sends the pre-edit start hint when updating a moved recurrence", as
   Object.assign(bridge, {
     call: async (args: string[], stdin?: string) => {
       calls.push({ args, stdin });
-      if (args[0] === "version") return { ok: true, version: 3 };
+      if (args[0] === "version") return { ok: true, version: 3, scopedExistingUpdates: true };
       if (args[0] === "upsert") return { ok: true, event: edited };
       throw new Error(`unexpected command ${args[0]}`);
     },
@@ -377,9 +377,65 @@ test("bridge sends the pre-edit start hint when updating a moved recurrence", as
   const preEditStart = "2026-10-12T09:00:00.000Z";
   await bridge.upsert(edited, "this", preEditStart);
   assert.deepEqual(calls.map((entry) => entry.args), [
-    ["version"],
+    ["version", "--capabilities"],
     ["upsert", "--span", "this", "--start-hint", preEditStart],
   ]);
+});
+
+test("a legacy helper can update only an exact Calendar event with the expected version", async () => {
+  const event = {
+    id: "apple:legacy_series",
+    title: "Edited title",
+    start: "2027-03-14",
+    end: "2027-03-15",
+    allDay: true,
+    calendar: "QA",
+    source: "linked",
+    appleCalendarId: "calendar_1",
+    appleItemId: "legacy_series",
+    occurrenceDate: "2027-03-14T08:00:00.000Z",
+    externalModifiedAt: "2026-12-22T01:02:03.000Z",
+  } as const;
+  const path = "/old-helper/omd-eventkit";
+  let pathReads = 0;
+  const bridge = new EventKitBridge(() => ++pathReads === 1 ? path : "/wrong-helper/omd-eventkit");
+  const calls: string[][] = [];
+  let lookupEvent: unknown = { ...event, title: "Before editing", source: "external" };
+  Object.assign(bridge, {
+    call: async (args: string[], stdin?: string, helperPath?: string) => {
+      assert.equal(helperPath, path, "use the same executable for the probe, lookup and upsert");
+      calls.push(args);
+      if (args[0] === "version") return { ok: true, version: 3 };
+      if (args[0] === "lookup") {
+        if (lookupEvent instanceof Error) throw lookupEvent;
+        return { ok: true, event: lookupEvent };
+      }
+      assert.equal(args[0], "upsert");
+      assert.deepEqual(JSON.parse(stdin ?? "{}"), event);
+      return { ok: true, event };
+    },
+  });
+  const guardedLookup = [
+    ["version", "--capabilities"],
+    ["lookup", "--id", event.appleItemId, "--occurrence-date", event.occurrenceDate, "--start-hint", event.start],
+  ];
+  await bridge.upsert(event, "this", event.start);
+  assert.deepEqual(calls, [...guardedLookup, ["upsert", "--span", "this", "--start-hint", event.start]]);
+
+  for (lookupEvent of [
+    null,
+    { ...event, appleItemId: "different_item" },
+    { ...event, appleCalendarId: "other_calendar" },
+    { ...event, occurrenceDate: "2027-03-15T07:00:00.000Z" },
+    { ...event, externalModifiedAt: "2026-12-22T01:02:04.000Z" },
+    new Error("Calendar lookup was ambiguous"),
+  ]) {
+    calls.length = 0;
+    pathReads = 0;
+    await assert.rejects(bridge.upsert(event, "this", event.start), (error: unknown) =>
+      error instanceof EventKitMutationError && error.commitState === "not-committed");
+    assert.deepEqual(calls, guardedLookup);
+  }
 });
 
 test("delete classifies a compatibility-probe failure as definitely not committed", async () => {
