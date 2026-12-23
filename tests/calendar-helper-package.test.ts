@@ -98,6 +98,7 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.equal(info.qa_kit_source_commit, environment.GITHUB_SHA);
   assert.deepEqual(Object.keys(info.qa_kit_file_sha256).sort(), [
     "calendar-qa/README.md", "calendar-qa/Start Calendar QA.command",
+    "calendar-qa/Prepare N09A.command", "calendar-qa/Prepare N09B.command",
     "calendar-qa/fixtures/boundaries.ics", "calendar-qa/fixtures/read-only.ics",
     "calendar-qa/fixtures/recurrence.ics", "calendar-qa/fixtures/scope-b.ics",
     "calendar-qa/tools/calendar-native-drop-response.sh", "calendar-qa/tools/n05-future.sh",
@@ -133,6 +134,13 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.ifError(verified.error);
   assert.equal(verified.status, 0, verified.stderr);
   assert.match(verified.stdout, /version.*3/u);
+  for (const entry of ["Prepare N09A.command", "Prepare N09B.command"]) {
+    const prepared = spawnSync("sh", [join(bundle, "calendar-qa", entry), "--verify-only"], {
+      encoding: "utf8", env: { PATH: "/usr/bin:/bin", HOME: setup.root },
+    });
+    assert.equal(prepared.status, 0, prepared.stderr);
+    assert.match(prepared.stdout, /version.*3/u);
+  }
   assert.equal(existsSync(join(setup.root, "Library")), false, "verification must not create QA state");
   writeFileSync(join(bundle, "calendar-qa/fixtures/scope-b.ics"), "tampered");
   const rejected = spawnSync("sh", [launcher, "--verify-only"], { encoding: "utf8" });

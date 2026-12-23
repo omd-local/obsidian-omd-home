@@ -34,11 +34,17 @@ case "$(printf '%s' "$qa_version" | tr -d '[:space:]')" in
 esac
 printf '\nVerified helper version: %s\n' "$qa_version"
 printf 'Real helper / 恢复时填写的真实 helper: %s\n' "$OMD_CALENDAR_HELPER"
-if [ "${1:-}" = --verify-only ]; then
+if [ "$#" -eq 1 ] && [ "$1" = --verify-only ]; then
   trap - 0
   exit 0
 fi
-if [ "$#" -ne 0 ]; then echo 'Usage: Start Calendar QA.command [--verify-only]' >&2; exit 1; fi
+qa_requested_case=''
+if [ "$#" -eq 2 ] && [ "$1" = --prepare-n09 ]; then
+  case "$2" in N09A|N09B) qa_requested_case=$2 ;; *) echo 'Choose N09A or N09B.' >&2; exit 1 ;; esac
+elif [ "$#" -ne 0 ]; then
+  echo 'Usage: Start Calendar QA.command [--verify-only | --prepare-n09 N09A|N09B]' >&2
+  exit 1
+fi
 
 require_python() {
   qa_python_candidate=''
@@ -92,6 +98,86 @@ private_work() {
   printf 'Private results (keep off GitHub): %s\n' "$OMD_QA_WORK"
 }
 
+prepare_n09() {
+  qa_case=$1
+  printf '\n%s prepares a new private wrapper; no event is created now.\n' "$qa_case"
+  printf 'Restore the real helper and reconcile the previous result BEFORE starting another session.\n'
+  require_test_account || return 1
+  require_python || return 1
+  qa_base="$HOME/Library/Application Support/OMD Home Calendar QA"
+  [ ! -L "$qa_base" ] || { echo 'Stop: private QA directory must not be a symlink.' >&2; return 1; }
+  mkdir -p "$qa_base" || return 1
+  chmod 700 "$qa_base" || return 1
+  OMD_QA_ACTIVE_N09="$qa_base/current-n09-session.txt"
+  [ ! -L "$OMD_QA_ACTIVE_N09" ] || { echo 'Stop: active-session file must not be a symlink.' >&2; return 1; }
+  [ ! -e "$OMD_QA_ACTIVE_N09" ] || [ -f "$OMD_QA_ACTIVE_N09" ] || {
+    echo 'Stop: active-session path must be a regular file.' >&2; return 1;
+  }
+  OMD_QA_WORK=$(mktemp -d "$qa_base/$qa_case.XXXXXX") || return 1
+  export OMD_QA_WORK OMD_QA_ACTIVE_N09
+  /bin/sh "$qa_kit/tools/n09-prepare.sh" || return 1
+  qa_wrapper="$OMD_QA_WORK/fault/omd-eventkit-qa"
+  qa_steps="$OMD_QA_WORK/NEXT-STEPS.txt"
+  {
+    printf '%s — private acceptance session / 私有验收会话\n\n' "$qa_case"
+    printf 'QA helper override: %s\n' "$qa_wrapper"
+    printf 'Real helper restore path: %s\n' "$OMD_CALENDAR_HELPER"
+    printf 'Private evidence: %s/fault/calendar-native-private-results\n\n' "$OMD_QA_WORK"
+    printf '1. Paste THIS session wrapper into Settings → OMD Home → Calendar → Advanced Calendar helper → Helper override.\n'
+    printf '2. Create ONE new OMD QA unknown result event; Destination → Vault + OMD QA A. Click Save ONCE.\n'
+    if [ "$qa_case" = N09A ]; then
+      printf '   Use local time 2027-01-06 14:00–15:00, All day off.\n'
+    else
+      printf '   Use local time 2027-01-07 14:00–15:00, All day off.\n'
+    fi
+    printf '3. Immediately restore the real helper path above. Do not Save again.\n'
+    if [ "$qa_case" = N09A ]; then
+      printf '   In the linked note under ## Notes, add OMD-N09-A-BODY-KEEP; do not edit YAML. Keep a private before-recovery copy.\n'
+    else
+      printf '   In the linked note under ## Notes, add OMD-N09-B-BODY-KEEP; do not edit YAML. Keep a private before-recovery copy.\n'
+    fi
+    printf '4. Keep the note/body, restart Obsidian BEFORE the first explicit Sync, and verify Calendar write not confirmed still blocks editing/Save/Recreate.\n'
+    if [ "$qa_case" = N09A ]; then
+      printf '5. N09A: leave the Apple Calendar event unchanged; choose Retry full sync. Expect one clean linked note and one Calendar event.\n'
+    else
+      printf '5. N09B: before the first explicit Sync, change ONLY the title in Apple Calendar to OMD QA N09-B Calendar edited. Sync, open Review Calendar write, then choose Use calendar version. No Use note version is allowed.\n'
+    fi
+    printf '6. Sync twice more and restart; confirm one event, one linked note, correct identity and preserved body.\n\n'
+    printf 'This preparation performed no write. New sessions retire older new-style wrappers; consumed wrappers reject writes.\n'
+    printf 'Earlier packages have no session guard: restore the real helper and never reuse those old wrapper paths.\n'
+    printf 'Do not relaunch Prepare merely to copy a path; use this file or the still-open copy menu.\n'
+    printf 'Keep this file and all JSON/screenshots private. Never delete fault/ or rearm an unknown result.\n'
+  } > "$qa_steps" || return 1
+  qa_pointer_tmp=$(mktemp "$qa_base/.current-n09.XXXXXX") || return 1
+  if ! printf '%s\n' "$OMD_QA_WORK/fault" > "$qa_pointer_tmp" || ! mv -f "$qa_pointer_tmp" "$OMD_QA_ACTIVE_N09"; then
+    rm -f "$qa_pointer_tmp"
+    return 1
+  fi
+  printf '\nActive session: %s\nInstructions: %s\n' "$qa_case" "$qa_steps"
+  printf 'Finder → Go → Go to Folder (⇧⌘G): %s\n' "$OMD_QA_WORK"
+  printf '先恢复真实 helper，再重启检查未知状态；首次 Sync 前按本次 A/B 说明操作。\n'
+  while :; do
+    printf '\nCopy path explicitly: w/c = THIS wrapper; r = real helper restore path; q/Return = finish: '
+    IFS= read -r qa_copy || break
+    case "$qa_copy" in
+      w|c) qa_copy_path=$qa_wrapper ;;
+      r) qa_copy_path=$OMD_CALENDAR_HELPER ;;
+      q|n|'') break ;;
+      *) echo 'Choose w, r or q.'; continue ;;
+    esac
+    if [ -x /usr/bin/pbcopy ] && printf '%s' "$qa_copy_path" | /usr/bin/pbcopy; then
+      printf 'Copied: %s\n' "$qa_copy_path"
+    else
+      printf 'Clipboard unavailable; copy this path from NEXT-STEPS.txt: %s\n' "$qa_copy_path" >&2
+    fi
+  done
+}
+
+if [ -n "$qa_requested_case" ]; then
+  prepare_n09 "$qa_requested_case"
+  exit 0
+fi
+
 while :; do
   printf '\nCalendar QA — read README.md for the full nine-case plan.\n'
   printf '1  Verify / 查看已校验包\n'
@@ -110,11 +196,11 @@ while :; do
         fi
       fi ;;
     3)
-      printf '\nN09 prepares a wrapper; it does not create an event now. Use it for ONE Save in Obsidian, then restore the real helper.\n'
-      if require_test_account && require_python && private_work; then
-        if ! /bin/sh "$qa_kit/tools/n09-prepare.sh"; then
-          printf '\nN09 preparation stopped. Preserve fault/; restore the real helper before continuing.\n' >&2
-        fi
+      printf 'Case: a/N09A = matching result; b/N09B = externally changed result; anything else cancels: '
+      IFS= read -r qa_case_choice || break
+      case "$qa_case_choice" in a|N09A) qa_case=N09A ;; b|N09B) qa_case=N09B ;; *) echo 'Cancelled.'; continue ;; esac
+      if ! prepare_n09 "$qa_case"; then
+        printf '\nN09 preparation stopped. Preserve fault/; restore the real helper before continuing.\n' >&2
       fi ;;
     4)
       printf '\nServes only synthetic fixtures at http://127.0.0.1:8765/read-only.ics.\nCalendar → File → New Calendar Subscription. Ctrl+C stops this server.\n'

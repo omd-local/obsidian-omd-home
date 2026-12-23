@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -55,7 +55,7 @@ else if (args[0] === 'upsert') {
   writeFileSync(statePath, JSON.stringify(state));
   const work = join(root, "private state");
   mkdirSync(join(work, "evidence"), { recursive: true, mode: 0o700 });
-  const env = { ...process.env, OMD_CALENDAR_HELPER: helper, OMD_QA_WORK: work, OMD_QA_PYTHON: python, OMD_QA_KIT: kit, QA_FAKE_ROOT: root };
+  const env = { ...process.env, HOME: join(root, "test home"), OMD_CALENDAR_HELPER: helper, OMD_QA_WORK: work, OMD_QA_PYTHON: python, OMD_QA_KIT: kit, QA_FAKE_ROOT: root };
   const run = (file: string, args: string[] = [], input = "") => spawnSync("/bin/sh", [join(kit, file), ...args], { env, input, encoding: "utf8" });
   const calls = () => existsSync(join(root, "calls.jsonl")) ? readFileSync(join(root, "calls.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line) as string[]) : [];
   const writes = () => existsSync(join(root, "writes.jsonl")) ? readFileSync(join(root, "writes.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line) as {args: string[]; event: Event}) : [];
@@ -169,9 +169,138 @@ test("N09 preparation only reads; wrapper rejects wrong target, drops one succes
   const response = readdirSync(join(fault, "calendar-native-private-results")).find(f => f.startsWith("response."));
   assert.ok(response);
   assert.equal(JSON.parse(readFileSync(join(fault, "calendar-native-private-results", response), "utf8")).ok, true);
+  assert.notEqual(invoke(create).status, 0, "consumed wrapper must not forward a second write");
+  assert.equal(s.writes().length, 1);
+  const deleted = spawnSync(wrapper, ["delete"], { env: s.env, encoding: "utf8" });
+  assert.notEqual(deleted.status, 0);
+  assert.equal(s.calls().filter(args => args[0] === "delete").length, 0);
   writeFileSync(join(fault, "calendar-native-drop-next-upsert"), "");
   assert.notEqual(invoke(create).status, 0);
   assert.equal(s.writes().length, 1);
   assert.notEqual(s.run("tools/n09-prepare.sh").status, 0);
   assert.match(prepared.stdout, /Restore real helper override immediately after ONE Save/u);
+});
+
+function preparedWrapper(stdout: string) {
+  const path = stdout.match(/QA helper override: (.+)$/mu)?.[1];
+  assert.ok(path, stdout);
+  return path;
+}
+
+test("N09A and N09B Finder entrypoints verify safely without Python or Calendar reads", (t) => {
+  for (const name of ["Prepare N09A.command", "Prepare N09B.command"]) {
+    const s = setup(t);
+    const checked = spawnSync("/bin/sh", [join(s.kit, name), "--verify-only"], {
+      env: { ...s.env, PATH: "/usr/bin:/bin", OMD_QA_PYTHON: "/missing/python" }, encoding: "utf8",
+    });
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.deepEqual(s.calls(), [["version"]]);
+    assert.equal(existsSync(join(s.env.HOME, "Library")), false);
+  }
+});
+
+test("N09 Finder preparation creates fresh case-labelled sessions, instructions and one active write wrapper", (t) => {
+  const s = setup(t);
+  const prepare = (name: string) => s.run(`Prepare ${name}.command`, [], "OMD QA A\nn\n");
+  const a = prepare("N09A");
+  assert.equal(a.status, 0, a.stderr);
+  const first = preparedWrapper(a.stdout);
+  const secondA = prepare("N09A");
+  assert.equal(secondA.status, 0, secondA.stderr);
+  const second = preparedWrapper(secondA.stdout);
+  const b = prepare("N09B");
+  assert.equal(b.status, 0, b.stderr);
+  const current = preparedWrapper(b.stdout);
+  assert.equal(new Set([first, second, current]).size, 3);
+  assert.match(first, /N09A\.[^/]+\/fault/u);
+  assert.match(current, /N09B\.[^/]+\/fault/u);
+  assert.equal(s.writes().length, 0);
+  const aGuide = readFileSync(join(first, "../../NEXT-STEPS.txt"), "utf8");
+  const bGuide = readFileSync(join(current, "../../NEXT-STEPS.txt"), "utf8");
+  assert.match(aGuide, /N09A/u);
+  assert.match(aGuide, /leave.*Calendar.*unchanged/iu);
+  assert.match(bGuide, /N09B/u);
+  assert.match(bGuide, /before.*first.*Sync/iu);
+  assert.match(bGuide, /Use calendar version/u);
+  for (const [guide, wrapper] of [[aGuide, first], [bGuide, current]]) {
+    assert.ok(guide.includes(wrapper));
+    assert.ok(guide.includes(s.helper));
+    assert.match(guide, /restart Obsidian/iu);
+    assert.match(guide, /calendar-native-private-results/u);
+  }
+  const create = JSON.stringify({ title: "OMD QA unknown result", appleCalendarId: "qa-a", clientRequestId: "fresh-session" });
+  const invoke = (wrapper: string, args = ["upsert"]) => spawnSync(wrapper, args, { env: s.env, input: create, encoding: "utf8" });
+  assert.notEqual(invoke(first).status, 0, "a new session retires old wrappers");
+  assert.notEqual(invoke(second).status, 0);
+  assert.equal(s.writes().length, 0);
+  const config = join(current, "../calendar-native-active-session.txt");
+  const savedConfig = readFileSync(config, "utf8");
+  writeFileSync(config, "\n");
+  assert.notEqual(invoke(current).status, 0, "empty session metadata must not act as legacy mode");
+  rmSync(config);
+  const missing = invoke(current);
+  assert.notEqual(missing.status, 0, "missing session metadata must not permit writes");
+  assert.match(missing.stderr, /session metadata missing/u);
+  writeFileSync(config, savedConfig);
+  const pointer = savedConfig.trim();
+  const savedPointer = readFileSync(pointer, "utf8");
+  rmSync(pointer);
+  assert.notEqual(invoke(current).status, 0, "missing active pointer blocks writes");
+  writeFileSync(pointer, savedPointer);
+  assert.equal(s.writes().length, 0);
+  const dropped = invoke(current);
+  assert.equal(dropped.status, 0, dropped.stderr);
+  assert.throws(() => JSON.parse(dropped.stdout));
+  assert.equal(s.writes().length, 1);
+  assert.notEqual(invoke(current).status, 0);
+  assert.notEqual(invoke(current, ["delete"]).status, 0);
+  assert.equal(s.writes().length, 1);
+  assert.equal(invoke(first, ["version"]).status, 0, "inactive wrapper reads still reach real helper");
+  assert.equal(invoke(current, ["events"]).status, 0, "consumed wrapper stays usable for recovery reads");
+});
+
+test("N09 Finder cancellation, unavailable Python and checksum tampering stop before Calendar access", (t) => {
+  const cancelled = setup(t);
+  assert.notEqual(cancelled.run("Prepare N09A.command", [], "cancel\n").status, 0);
+  assert.deepEqual(cancelled.calls(), [["version"]]);
+  const missing = setup(t);
+  const badPython = join(missing.root, "python unavailable");
+  writeFileSync(badPython, "#!/bin/sh\nexit 1\n");
+  chmodSync(badPython, 0o755);
+  const blocked = spawnSync("/bin/sh", [join(missing.kit, "Prepare N09B.command")], {
+    env: { ...missing.env, OMD_QA_PYTHON: badPython }, input: "OMD QA A\n", encoding: "utf8",
+  });
+  assert.notEqual(blocked.status, 0);
+  assert.deepEqual(missing.calls(), [["version"]]);
+  const tampered = setup(t);
+  writeFileSync(join(tampered.kit, "fixtures/scope-b.ics"), "tampered");
+  assert.notEqual(tampered.run("Prepare N09A.command", [], "OMD QA A\nn\n").status, 0);
+  assert.deepEqual(tampered.calls(), []);
+});
+
+test("menu N09 preparation selects A/B and never reuses the legacy hash directory", (t) => {
+  const s = setup(t);
+  const prepared = s.run("Start Calendar QA.command", [], "3\na\nOMD QA A\nn\n3\nb\nOMD QA A\nn\nq\n");
+  assert.equal(prepared.status, 0, prepared.stderr);
+  const wrappers = [...prepared.stdout.matchAll(/QA helper override: (.+)$/gmu)].map(match => match[1]);
+  assert.equal(wrappers.length, 2);
+  assert.notEqual(wrappers[0], wrappers[1]);
+  assert.match(wrappers[0], /N09A\.[^/]+\/fault/u);
+  assert.match(wrappers[1], /N09B\.[^/]+\/fault/u);
+  assert.equal(s.writes().length, 0);
+});
+
+test("N09 preparation rejects an unsafe active-session location before reading Calendar", (t) => {
+  for (const condition of ["symlink", "directory"]) {
+    const s = setup(t);
+    const base = join(s.env.HOME, "Library/Application Support/OMD Home Calendar QA");
+    mkdirSync(base, { recursive: true });
+    const pointer = join(base, "current-n09-session.txt");
+    if (condition === "directory") mkdirSync(pointer);
+    else symlinkSync(join(s.root, "do not touch"), pointer);
+    const blocked = s.run("Prepare N09A.command", [], "OMD QA A\nn\n");
+    assert.notEqual(blocked.status, 0, condition);
+    assert.deepEqual(s.calls(), [["version"]], condition);
+    assert.equal(s.writes().length, 0);
+  }
 });

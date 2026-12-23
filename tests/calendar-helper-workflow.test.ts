@@ -57,6 +57,9 @@ test("helper artifact is opt-in, follows required verify and is verified after d
   assert.match(helperJob, /tar -xzf omd-calendar-helper-macos-universal\.tar\.gz/u);
   assert.match(helperJob, /test -x omd-eventkit/u);
   assert.match(helperJob, /Start Calendar QA\.command" --verify-only/u);
+  assert.match(helperJob, /Prepare N09A\.command" --verify-only/u);
+  assert.match(helperJob, /Prepare N09B\.command" --verify-only/u);
+  assert.match(helperJob, /Object\.keys\(info\.qa_kit_file_sha256\)\.length, 11/u);
   assert.match(helperJob, /info\.qa_kit_source_commit/u);
   assert.match(helperJob, /lipo omd-eventkit -verify_arch arm64 x86_64/u);
   assert.match(helperJob, /codesign --verify --strict omd-eventkit/u);
