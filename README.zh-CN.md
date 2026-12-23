@@ -10,7 +10,7 @@
 
 **[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
 
-[读者反馈表 / Reader feedback](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform) · [反馈管理页 / Manage feedback](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit)（仅限编辑者 / editors only）
+[读者反馈表 / Reader feedback](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform)
 
 ## 关于
 
@@ -245,7 +245,7 @@ OMD 不会绕过付费墙、登录限制、验证码、访问控制或平台限�
 | 本地仓库问答 | 支持检索的 OMD、Python 解释器和本地 Ollama | 通过本机回环连接处理限定范围的证据，只读 |
 | 云端回答服务 | OMD 支持 `ai_service`、服务商模型发现、凭证和逐次提问授权；DeepSeek 需要 OMD 0.3.0b6 或之后的兼容版本 | 检索留在本地；获批后服务商仅收到问题、限定片段和不透明来源 ID。OMD Home 不会额外添加来源文件名或路径；已包含在获批片段中的文字会按预览原样发送。 |
 | 关键词与语义搜索 | 设置中选中的本地嵌入模型 | 派生向量保存在本地，不持久化查询向量 |
-| Apple 日历同步 | macOS 14+、EventKit 辅助程序和日历权限 | 仅明确选中的日历 |
+| Apple 日历同步 | macOS 14+、EventKit 辅助程序和日历权限 | 展示和同步选中日历 |
 | Google 或 Outlook 日历同步 | 账号已添加到 macOS 日历 | 使用同一套已选 EventKit 日历 |
 
 此表描述插件的集成范围。是否可用取决于已安装后端声明的能力和可选工具。OMD **0.3.0b6** 同时提供基础 Capture 和 DeepSeek 披露修复。先完成基础采集，仅在需要时配置[可选 DeepSeek](docs/getting-started-mac.md#deepseek-candidate)。
@@ -333,9 +333,13 @@ OMD Home 不会下载模型、自动选择模型或自动切换服务商。模�
 
 ### Apple 日历设置
 
-Apple 日历集成需要 macOS 14+ 和单独构建的 EventKit 辅助程序。按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)，克隆固定的 0.2.5 源码，用 Swift 6+ 和 Xcode Command Line Tools 构建，再通过 Finder 将 `omd-eventkit` 复制到实际插件文件夹。辅助程序通过 `sh scripts/build-eventkit.sh` 构建，不需要 Node.js 或 npm 依赖。仅使用 Markdown 日程时不需要辅助程序。
+Apple 日历集成需要 macOS 14+ 和单独安装的 EventKit 辅助程序。测试 Calendar QA 候选时，请按[预编译 helper 指南](docs/calendar-helper-download.md)手动下载和解压，核对 helper 与插件的 `source_commit` 是否一致。此流程无需 Swift 或 Xcode。测试 helper 尚未经过 Apple 公证。公开的 **0.2.5 Release 仍只有三个插件文件**，社区目录安装不会安装或更新 helper。[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)包含设置和开发者源码编译备用方式。基础 Capture 和仅保存在 Vault 的 Markdown 日程不需要 helper。
 
-在 **Settings > OMD Home > Calendar** 中选择 **Refresh calendars**，授予请求的 macOS 权限，仅启用认可的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
+macOS 要求辅助程序获得日历事件的 **Full Access** 才能读取事件。OMD Home 先读取日历名称和来源供你选择，常规展示和同步使用选中的日历。这个筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。
+
+在 **Settings > OMD Home > Calendar** 中首次选择 **Check helper**（已检查后为 **Refresh calendars**）。**Check helper** 会先检查辅助程序协议，再读取日历名称和来源，并可能触发 macOS 日历授权提示。系统询问时授予访问权限，选择要使用的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
+
+拒绝或撤回权限后，在 **System Settings > Privacy & Security > Calendars** 中允许辅助程序，再返回选择 **Check helper**（已检查后为 **Refresh calendars**）。更新已有辅助程序或排查权限问题时，按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)操作。
 
 辅助程序保存在其他位置时，在 **Advanced Calendar helper > Helper override** 粘贴实际可执行文件路径，不要选择源码目录。
 
@@ -390,7 +394,7 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 - 部分本地处理会在系统临时目录创建 Markdown 或音频副本，正常清理会删除；进程中断可能留下临时文件。此步骤不会上传这些文件。
 - **Review transcript** 还会将完整音频副本缓存到 `<vault>/<configDir>/plugins/omd-home/transcript-repair-cache/<session>/source.m4a`。`<configDir>` 是仓库配置目录，通常为 `.obsidian`；自定义配置目录会改变位置。关闭审阅会尝试删除对应会话缓存，崩溃或删除失败可能残留音频，启动时不会自动清扫旧会话。包含此目录的备份或同步工具可能复制音频。清理时先关闭转录审阅并停止音频处理，然后只删除本插件目录中残留的会话文件夹或 `transcript-repair-cache`，保留笔记、`data.json` 和插件文件夹的其他内容。
 - 可选社交采集分别保存本地 Cookie 路径。启用前请阅读 [Cookie 访问边界](#douyin-and-xiaohongshu--rednote-access)。
-- 可选的 EventKit 辅助程序会申请完整访问权限并列出日历供你选择。同步限于所选日历。[安全检查](docs/architecture.md#operation-boundaries)可能在其他日历查找已移动或重复的事件。
+- 可选的 EventKit 辅助程序会申请 **Full Access** 以读取日历事件。OMD Home 列出日历名称和来源供你选择，常规展示和同步使用选中的日历。核对已有链接、已移动的事件或执行经你确认的 **Recreate** 恢复时，[安全检查](docs/architecture.md#operation-boundaries)可能在其他日历中查找事件，以免错改或重复创建。写入还要求目标日历可写。
 - 先审阅再应用的笔记建议，只向检测到的本地 OMD 安装发送限定的笔记内容、已排序候选元数据及限定的仓库标签。
 - Polish Markdown 仅发送本次本地整理所需的采集笔记内容。
 - 检索、内容建议和嵌入处理保留在本地。只有明确获批的云端回答请求才会向服务商发送选定证据。依赖生成的答案、链接和标签前，请先审阅。
@@ -503,8 +507,6 @@ Omnibox 的 **Commands** 也会搜索 Obsidian 核心功能和已启用社区插
 <a id="发布与贡献指南"></a>
 
 审阅笔记后，你能找回原网页吗？可以在[读者反馈表](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform)告诉我们哪一步顺利、哪一步卡住了。
-
-[反馈管理页](https://docs.google.com/forms/d/1oT5DDHaUkOGayhN2Q3RlqvvDSaeb_CuFCo9Kt7iXxlo/edit)（仅限有编辑权限的 Google 账号）。
 
 | 文档 | 适用场景 |
 |---|---|

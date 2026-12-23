@@ -267,6 +267,10 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       return;
     }
 
+    new Setting(container)
+      .setName("Calendar permission")
+      .setDesc("macOS requires full access to read events. OMD Home lists calendar names and sources so you can choose calendars for display and sync. Linked-event checks and recreate recovery may inspect other calendars to find moved events or avoid duplicates. Your selection is an OMD Home rule, not a macOS permission limit.");
+
     const initialHelper = calendarHelperPresentation(
       this.plugin.settings.eventKitHelperPath,
       this.plugin.resolvedEventKitHelperPath(),
@@ -1882,7 +1886,7 @@ export function calendarHelperPresentation(
     return {
       custom,
       connectionName: "Calendar helper not checked",
-      connectionDescription: "An executable helper was found. Check its protocol before OMD Home reads or changes Calendar data.",
+      connectionDescription: "Check helper verifies the protocol, then reads calendar names and sources. macOS may ask for Full Access to Calendars.",
       overrideDescription: custom ? "Custom helper found; protocol not checked." : `Automatic helper found; protocol not checked: ${automaticPath}`,
       statusClass: "",
       buttonText: "Check helper",
