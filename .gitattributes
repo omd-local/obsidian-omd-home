@@ -1,0 +1,2 @@
+# iCalendar fixtures require CRLF; preserve their exact bytes on every checkout.
+scripts/calendar-qa-kit/fixtures/*.ics -text whitespace=cr-at-eol

@@ -2,7 +2,7 @@ export function eventKitErrorMessage(stderr: string): string {
   const tokens = normalize(stderr);
   if (!tokens) return "Calendar helper failed. Check the local EventKit setup and try again.";
   if (tokens.includes("calendar access was not granted")) {
-    return "Calendar access was not granted in System Settings.";
+    return "Calendar access was not granted. Open System Settings → Privacy & Security → Calendars and allow Full Access for the helper or app shown there. Return to Settings → OMD Home → Calendar and choose Check helper, or Refresh calendars if the helper is already checked.";
   }
   if (tokens.includes("selected calendar is unavailable") || tokens.includes("no longer writable")) {
     return "The selected Calendar is unavailable or no longer writable.";

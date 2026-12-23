@@ -402,11 +402,22 @@ Under **Settings → OMD Home → Capture and processing → Social capture acce
 
 ## 11. Optional: Apple Calendar
 
-**This is an advanced optional setup. Basic Capture and Markdown events in your vault do not need it.** Apple Calendar sync, including Google / Outlook accounts already added to macOS Calendar, needs **macOS 14+, a separate EventKit helper, Calendar permission, and explicitly selected calendars**. Neither BRAT nor the three standard plugin files include the helper.
+**This is optional. Basic Capture and Markdown events in your vault do not need it.** Apple Calendar sync, including Google / Outlook accounts already added to macOS Calendar, needs **macOS 14+, a separate EventKit helper, Calendar permission, and explicitly selected calendars**. Neither BRAT nor the three standard plugin files include the helper.
 
-### 11A. Build the helper
+**Calendar access**
 
-Build on this Mac from the matching plugin source. This optional helper needs Xcode Command Line Tools; the Homebrew backend installation may also require current CLT. If absent, request them with `xcode-select --install`, wait for the system installation to finish, then check in Terminal:
+macOS requires **Full Access** for the helper to read Calendar events. OMD Home lists calendar names and sources and uses your selection for normal display and sync. The selection applies inside OMD Home. macOS grants access to the whole event store. Checks for linked or moved events and confirmed **Recreate** recovery may look in other calendars to prevent incorrect changes or duplicates. Writes require a writable calendar and the corresponding save or sync action. See [Apple's Calendar access documentation](https://developer.apple.com/documentation/eventkit/accessing-the-event-store).
+
+### 11A. Get a matching helper
+
+For Calendar QA, follow the **[precompiled Calendar helper download and verification guide](calendar-helper-download.md)**. Check that the helper and plugin packages have the same full `source_commit` in `build-info.json`. Downloading and extracting this test build requires no Swift, Xcode or Command Line Tools. Apple has not notarized the helper.
+
+The public **0.2.5 Release currently contains only the three plugin files**. Its version number alone does not identify this candidate. Do not use the candidate helper for a different source commit. The plugin and Obsidian's directory do not install or update the helper.
+
+<details>
+<summary>Developer fallback: build from matching source</summary>
+
+If no matching precompiled helper is available, build on this Mac from the matching plugin source. This optional helper needs Xcode Command Line Tools; the Homebrew backend installation may also require current CLT. If absent, request them with `xcode-select --install`, wait for the system installation to finish, then check in Terminal:
 
 ```bash
 swift --version
@@ -414,7 +425,9 @@ swift --version
 
 You need **Swift 6 or newer**; update the developer tools first if older. The helper script uses Swift directly: **no Node.js installation or npm ci is needed for it**.
 
-The block below defaults to the **0.2.5 release tag**. For a **main CI candidate** (`source_commit` equals `tested_commit`), replace `OMD_HOME_REF` with that exact commit from the plugin package's `build-info.json` before copying. Use the full commit, not a moving branch or an older PR's source. Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.5` exists, change the clone destination and following cd to the same new directory name.
+The block defaults to the **0.2.5 release tag**. For a **main or PR candidate**, set `OMD_HOME_REF` to the full `source_commit` in the plugin package's `build-info.json`. A PR's `tested_commit` can refer to a separate test merge. If the exact source is unavailable, stop and request a matching helper.
+
+Paste the whole block into Terminal and press Return. It stops on failure and refuses to overwrite an existing source directory. If `~/Developer/omd-home-0.2.5` exists, change the clone destination and following cd to the same new directory name.
 
 ```bash
 (
@@ -432,19 +445,23 @@ open dist
 
 On success, Terminal prints the helper's version and Finder opens `dist` containing the **omd-eventkit** executable. Do not double-click it.
 
+</details>
+
 ### 11B. Copy with Finder, without typing a hidden path
 
-1. Select **omd-eventkit** in `dist` and press **⌘C**.
+1. In the verified, extracted helper folder (or `dist` after a source build), select **omd-eventkit** and press **⌘C**.
 2. In Obsidian, open **Settings → Community plugins**, select the folder icon, then open **omd-home** in Finder.
-3. Press **⌘V** to copy the helper beside `main.js`, `manifest.json`, and `styles.css`, preserving executable permission. For a helper update, disable OMD Home before replacement and enable it afterward.
-4. Return to **Settings → OMD Home → Calendar**, select **Refresh calendars**, and grant access when macOS asks.
-5. Enable only calendars OMD may access and choose a writable test calendar as **Default calendar**.
+3. Press **⌘V** to copy the helper beside `main.js`, `manifest.json`, and `styles.css`, preserving executable permission. For a helper update, disable OMD Home before replacing only `omd-eventkit`, keep `data.json` and your notes, then enable the plugin again. The macOS permission message is embedded in the helper. To update it, replace the helper with the matching download or build from 11A. Updating the three plugin files leaves the helper unchanged.
+4. Return to **Settings → OMD Home → Calendar** and select **Check helper** (**Refresh calendars** if already checked). **Check helper** checks the helper protocol, then reads calendar names and sources and may request macOS Calendar access. Grant access when asked.
+5. Select the calendars for normal display and sync, then choose a writable test calendar as **Default calendar**. A calendar marked **Read only** can be viewed but cannot be a write destination.
 6. Close Settings, press **⌘P**, and run **OMD Home: Create event**. Enter a test title, Start and End; set **Destination** to **Vault + your test calendar name**, then select **Save**.
 7. Check the event in OMD Home Calendar and the system Calendar app, and open its vault note. Creating an ordinary event only in the system Calendar does not automatically create a vault note.
 
-**Success check:** selected calendars and the test event load and can be checked. If both copies change, choose which to keep. After denying access, adjust **System Settings → Privacy & Security → Calendars**.
+**Success check:** selected calendars and the test event load and can be checked. If both copies change, choose which to keep.
 
-To keep the helper elsewhere, copy the actual executable's pathname into **Calendar → Advanced Calendar helper → Helper override**. Do not select source code or the `dist` directory. Moving its source folder afterward requires updating the override.
+**If access is denied or revoked:** open **System Settings → Privacy & Security → Calendars** and allow the corresponding helper or host entry shown by macOS. The helper's name is **OMD Home Calendar Bridge**; the system may show its executable or host name instead. Return to **Settings → OMD Home → Calendar** and select **Check helper** (**Refresh calendars** if already checked). Then check your selected calendars and writable **Default calendar**. If access remains unavailable, keep using Markdown events and check the displayed helper error before retrying. Do not treat a failed sync as a successful save.
+
+To keep the helper elsewhere, copy the actual executable's pathname into **Calendar → Advanced Calendar helper → Helper override**. Do not select source code or the `dist` directory. Moving that executable afterward requires updating the override.
 
 ## 12. Upgrades, backups, and demo checks
 
@@ -454,7 +471,7 @@ Before upgrading, back up the whole vault, stop captures, and disable OMD Home i
 - **BRAT installation:** the optional route in section 2 pins 0.2.5, so later versions will not replace it automatically. When ready to upgrade, change the plugin's version selection in BRAT's plugin list and update to your chosen version; switching to Latest version is unnecessary.
 - **Manual installation:** download the target release's three files and replace only `main.js`, `manifest.json`, and `styles.css`. Preserve `data.json` and `omd-eventkit`; do not delete the entire plugin folder to update it.
 - **Backend:** use the existing Homebrew or source/Python environment upgrade route in section 4. Stop active work first, then recheck its version and capabilities; the plugin does not update it.
-- **Calendar helper:** if updated, build and replace it from the matching tag using section 11.
+- **Calendar helper:** download and verify a matching precompiled package when available, then replace it using section 11. Source builds remain a developer fallback; the plugin does not update the helper.
 
 Enable the plugin again, reopen Obsidian, and recheck OMD and the AI / Calendar features you use. To roll back, disable it and restore backed-up files/settings without deleting notes. Do not overwrite your vault with a demo vault's settings.
 
@@ -481,7 +498,7 @@ Enable the plugin again, reopen Obsidian, and recheck OMD and the AI / Calendar 
 | AI setup fails | Keep Ollama running and check the model finished downloading; use Check setup under AI answers and check text/embedding models separately. |
 | Current task disappears after completion | It shows active work only; open the result in Inbox. |
 | A webpage rejects access or requires login | Try a public page needing no login, or capture a local copy you may save; use section 10 for platform-specific setup. |
-| Calendar has no results | Check the helper's folder or executable override, system permission, then Refresh calendars and select calendars. |
+| Calendar has no results | Check the helper's folder or executable override and system permission. Select **Check helper** (**Refresh calendars** if already checked), grant access if asked, then select calendars. |
 
 Report plugin and OMD versions, Mac chip, the failed step, and error text; include diagnostics if needed after removing personal paths. Do not attach your whole vault, API keys, or cookie contents.
 
