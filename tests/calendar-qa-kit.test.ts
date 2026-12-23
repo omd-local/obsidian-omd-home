@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
 const kitSource = resolve("scripts/calendar-qa-kit");
-const python = execFileSync("python3", ["-c", "import sys;print(sys.executable)"], { encoding: "utf8" }).trim();
+const hostPython = execFileSync("python3", ["-c", "import sys;print(sys.executable)"], { encoding: "utf8" }).trim();
 
 type Event = Record<string, unknown>;
 function setup(t: { after: (callback: () => void) => void }, mode = "normal") {
   const root = mkdtempSync(join(tmpdir(), "omd QA kit "));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  // A copied, pip-free venv models a separately installed runtime on both CI and macOS.
+  // Passing Linux's /usr/bin/python3 directly would intentionally trigger the macOS stub guard.
+  const runtime = join(root, "installed Python");
+  execFileSync(hostPython, ["-m", "venv", "--without-pip", "--copies", runtime]);
+  const python = realpathSync(join(runtime, "bin/python3"));
   const bundle = join(root, "helper bundle");
   mkdirSync(bundle);
   const kit = join(bundle, "calendar-qa");
@@ -197,6 +202,26 @@ test("N09A and N09B Finder entrypoints verify safely without Python or Calendar 
     assert.deepEqual(s.calls(), [["version"]]);
     assert.equal(existsSync(join(s.env.HOME, "Library")), false);
   }
+});
+
+test("Finder Python discovery rejects system runtime metadata and uses a private installed fixture runtime", (t) => {
+  const s = setup(t);
+  assert.ok(realpathSync(s.env.OMD_QA_PYTHON).startsWith(`${realpathSync(s.root)}/`),
+    "the fixture must not depend on whether the host Python is an allowed macOS install path");
+  const systemRuntime = join(s.root, "system Python metadata");
+  writeFileSync(systemRuntime, "#!/bin/sh\nprintf '/usr/bin/python3\\n'\n");
+  chmodSync(systemRuntime, 0o755);
+  const blocked = spawnSync("/bin/sh", [join(s.kit, "Prepare N09A.command")], {
+    env: { ...s.env, OMD_QA_PYTHON: systemRuntime }, input: "OMD QA A\nn\n", encoding: "utf8",
+  });
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /Developer-tool Python is not used/u);
+  assert.deepEqual(s.calls(), [["version"]]);
+  const prepared = s.run("Prepare N09A.command", [], "OMD QA A\nn\n");
+  assert.equal(prepared.status, 0, prepared.stderr);
+  assert.doesNotMatch(prepared.stdout, /Enter its absolute executable path/u);
+  assert.deepEqual(s.calls(), [["version"], ["version"], ["calendars"]]);
+  assert.equal(s.writes().length, 0);
 });
 
 test("N09 Finder preparation creates fresh case-labelled sessions, instructions and one active write wrapper", (t) => {
