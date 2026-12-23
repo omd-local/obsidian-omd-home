@@ -954,6 +954,71 @@ test("calendar sync fails explicitly when selected calendars have no executable 
   assert.equal(plugin.calendarEvents[0].unavailableReason, "setup-or-read-failure");
 });
 
+test("a pending imported all-day note keeps its on-disk editor baseline until explicit Sync", async () => {
+  const file = { path: "Calendar/Events/LA spring.md", stat: { mtime: 100 } };
+  let persisted: CalendarEventRecord = {
+    id: "apple:imported", title: "LA spring", calendar: "LA", allDay: true,
+    start: "2027-03-14", end: "2027-03-15", appleCalendarId: "cal_la",
+    appleItemId: "item_la", appleExternalId: "fixture_la", source: "linked",
+    notePath: file.path, syncState: "pending", pendingDirection: "vault",
+  };
+  const outside: CalendarEventRecord = {
+    ...persisted, source: "external", notePath: undefined, syncState: "clean", pendingDirection: undefined,
+    externalModifiedAt: "2026-12-21T00:00:00.000Z",
+  };
+  const snapshot = () => ({
+    event: { ...persisted, vaultModifiedAt: new Date(file.stat.mtime).toISOString() },
+    markdown: serializeEventNote(persisted),
+  });
+  const plugin = loadMethods("src/main.ts", [
+    "performCalendarRefresh", "calendarNoteSnapshotForAction", "revalidateCalendarWrite",
+  ], {
+    Platform: { isMacOS: true }, calendarFetchWindow, calendarIdentityKeys, stableExternalCandidates,
+    classifyLinkedChange, mergeExternalIntoLinked, summarizeCalendarSync, CalendarSnapshotChangedError,
+    calendarEventVersion,
+  });
+  let writes = 0;
+  Object.assign(plugin, {
+    app: {
+      vault: { getMarkdownFiles: () => [file] },
+      metadataCache: { getFileCache: () => null },
+    },
+    settings: { selectedCalendarIds: ["cal_la"] },
+    hasEventKitHelper: () => true,
+    eventKitBridge: { events: async () => [outside] },
+    readCalendarNoteSnapshot: snapshot,
+    readCalendarNoteSnapshotByPath: snapshot,
+    readFreshExternalEvent: async () => outside,
+    writeCalendarNote: async (event: CalendarEventRecord, expectedMarkdown: string) => {
+      assert.equal(expectedMarkdown, snapshot().markdown);
+      persisted = event;
+      file.stat.mtime++;
+      writes++;
+      return snapshot().event;
+    },
+    calendarWriteOverrides: new Map(), calendarEvents: [],
+    clearIssue() {}, recordIssue() {}, refreshOpenViews() {},
+  });
+
+  assert.equal((await plugin.performCalendarRefresh(false)).pending, 1);
+  assert.equal(writes, 0);
+  const pendingEditor = plugin.calendarEvents[0];
+  await plugin.calendarNoteSnapshotForAction(pendingEditor);
+  assert.equal((await plugin.performCalendarRefresh(true)).pending, 0);
+  assert.equal(writes, 1);
+  assert.equal(persisted.syncState, "clean");
+  assert.equal(persisted.syncHash, eventSyncHash(outside));
+  assert.equal(persisted.externalModifiedAt, outside.externalModifiedAt);
+  await assert.rejects(plugin.calendarNoteSnapshotForAction(pendingEditor), CalendarSnapshotChangedError);
+  await plugin.performCalendarRefresh(false);
+  const reopened = plugin.calendarEvents[0];
+  await plugin.calendarNoteSnapshotForAction(reopened);
+  persisted = { ...persisted, title: "Concurrent note edit" };
+  file.stat.mtime++;
+  await assert.rejects(plugin.calendarNoteSnapshotForAction(reopened), CalendarSnapshotChangedError);
+  assert.equal(writes, 1);
+});
+
 test("calendar refresh keeps writable notes clean and requires Sync for real Calendar changes", async () => {
   const linked: CalendarEventRecord = {
     id: "evt_token", title: "Token fixture", start: "2026-10-08T10:00:00.000Z",
@@ -1515,6 +1580,97 @@ test("a failed linked create removes only its temporary note so retry leaves one
   assert.equal(saved.syncState, "clean");
   assert.equal(saved.appleItemId, "item_created");
 });
+
+for (const scenario of ["unchanged", "missing", "ambiguous", "deselected", "changed", "note edited during lookup"] as const) {
+  test(`linking a Calendar-only event keeps its staged note when the source is ${scenario}`, async () => {
+    const { external } = conflictFixture();
+    const draft: CalendarEventRecord = {
+      ...external, title: "Imported all-day event", allDay: true,
+      start: "2027-03-14", end: "2027-03-15", source: "linked",
+    };
+    const path = "Calendar/Events/imported.md";
+    const file = { path, stat: { mtime: 100 } };
+    let markdown = "";
+    const issues: Error[] = [];
+    let appleWrites = 0;
+    const plugin = loadMethods("src/main.ts", [
+      "saveCalendarEvent", "calendarNoteSnapshotForAction", "pushLinkedEventToCalendar", "readFreshExternalEvent", "writeCalendarNote",
+    ], {
+      normalizeEventKitEvent, serializeEventNote, updateEventNote, CalendarSnapshotChangedError,
+      calendarFetchWindow, classifyLinkedChange, mergeExternalIntoLinked, linkedEventSaveBlockReason, eventNotePath: () => path,
+    });
+    const outside = {
+      ...draft, source: "external" as const,
+      ...(scenario === "changed" ? { title: "New Apple title" } : {}),
+      ...(scenario === "deselected" ? { appleCalendarId: "other-calendar" } : {}),
+    };
+    Object.assign(plugin, {
+      calendarWriteOverrides: new Map(),
+      refreshCalendarEvents: async () => {},
+      ensureFolder: async () => {},
+      uniquePath: async () => path,
+      settings: { selectedCalendarIds: [draft.appleCalendarId] },
+      isSelectedWritableCalendar: (id: string) => id === draft.appleCalendarId,
+      app: { vault: {
+        create: async (name: string, initial: string) => {
+          assert.equal(name, path);
+          assert.equal(markdown, "", "linking must create only one note");
+          markdown = initial;
+          return file;
+        },
+        getFileByPath: (name: string) => name === path && markdown ? file : null,
+        process: async (_file: unknown, update: (current: string) => string) => { markdown = update(markdown); },
+      } },
+      readCalendarNoteSnapshotByPath: async (name: string) => ({
+        event: plugin.calendarWriteOverrides.get(name)?.event, markdown,
+      }),
+      recordIssue: (_area: string, issue: Error) => { issues.push(issue); },
+      eventKitBridge: {
+        lookup: async () => {
+          if (scenario === "note edited during lookup") markdown += "\nManual note edit\n";
+          return scenario === "missing" || scenario === "note edited during lookup" ? null : outside;
+        },
+        events: async () => scenario === "ambiguous" ? [outside, { ...outside }] : [],
+        upsert: (next: CalendarEventRecord) => {
+          appleWrites++;
+          assert.equal(next.appleItemId, outside.appleItemId);
+          assert.equal(next.externalModifiedAt, outside.externalModifiedAt);
+          return { ...outside, title: next.title };
+        },
+      },
+    });
+    const save = plugin.saveCalendarEvent(draft);
+    if (scenario === "note edited during lookup") {
+      await assert.rejects(save, (error: unknown) => error instanceof CalendarSnapshotChangedError
+        && !error.message.includes("no longer exists"));
+      assert.match(markdown, /Manual note edit/);
+      return;
+    }
+    await save;
+    const saved = plugin.calendarWriteOverrides.get(path).event;
+    assert.equal(appleWrites, 0, "linking unchanged content or a blocked identity must not write to Apple Calendar");
+    const [state, reason] = {
+      unchanged: ["clean", undefined], missing: ["unavailable", "unknown"], ambiguous: ["error", "setup-or-read-failure"],
+      deselected: ["unavailable", "calendar-deselected"], changed: ["conflict", undefined],
+    }[scenario];
+    assert.equal(saved.notePath, path);
+    assert.equal(saved.appleItemId, draft.appleItemId);
+    assert.equal(saved.syncState, state);
+    assert.equal(saved.unavailableReason, reason);
+    assert.ok(markdown.includes(`sync-state: ${state}`));
+    if (scenario === "unchanged") {
+      assert.equal(saved.syncHash, eventSyncHash(outside));
+      assert.equal(saved.pendingDirection, undefined);
+      assert.match(markdown, /start: "2027-03-14"\nend: "2027-03-15"\nall-day: true/);
+      await plugin.saveCalendarEvent({ ...saved, title: "Title edited after linking" });
+      assert.equal(appleWrites, 1, "only the subsequent edit updates Apple");
+      assert.match(markdown, /title: "Title edited after linking"/);
+      assert.equal(plugin.calendarWriteOverrides.get(path).event.syncState, "clean");
+    }
+    if (scenario === "ambiguous") assert.match(issues[0]?.message ?? "", /multiple occurrences/);
+    if (scenario === "changed") assert.equal(saved.conflictExternal.title, outside.title);
+  });
+}
 
 test("linked writes pass the freshly re-read EventKit version into the helper upsert", async () => {
   const original = "---\ntype: event\n---\n\n# Before\n";

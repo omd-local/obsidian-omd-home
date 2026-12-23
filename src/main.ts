@@ -3528,8 +3528,10 @@ export default class OmdHomePlugin extends Plugin {
             synchronized.push(raced);
           }
         } else if (!reconcile && needsPersistence) {
+          // Editor guards must match the note on disk until Sync commits the new baseline.
           synchronized.push({
-            ...healed,
+            ...currentVault,
+            readOnly: currentOutside.readOnly,
             syncState: "pending",
             pendingDirection: currentVault.pendingDirection ?? "external",
           });
@@ -4098,7 +4100,7 @@ export default class OmdHomePlugin extends Plugin {
         if (!preExternalMutationIsCurrent()) return await stopBeforeExternalMutation();
         this.recordIssue("calendar", error);
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           syncState: "error",
           unavailableReason: "setup-or-read-failure",
           pendingDirection: undefined,
@@ -4108,7 +4110,7 @@ export default class OmdHomePlugin extends Plugin {
       if (!preExternalMutationCanContinue()) return await stopBeforeExternalMutation();
       if (!freshOutside) {
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           syncState: "unavailable",
           unavailableReason: "unknown",
           pendingDirection: undefined,
@@ -4117,7 +4119,7 @@ export default class OmdHomePlugin extends Plugin {
       }
       if (!freshOutside.appleCalendarId || !this.isSelectedWritableCalendar(freshOutside.appleCalendarId)) {
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           appleCalendarId: freshOutside.appleCalendarId,
           appleItemId: freshOutside.appleItemId,
           appleExternalId: freshOutside.appleExternalId,
@@ -4129,20 +4131,26 @@ export default class OmdHomePlugin extends Plugin {
           conflictExternal: undefined,
         }, stagedSnapshot.markdown, preExternalMutationCanContinue);
       }
+      const change = classifyLinkedChange(stagedSnapshot.event, freshOutside);
       const externalChanged = expectedExternal
         ? calendarEventVersion(freshOutside) !== calendarEventVersion(expectedExternal)
         : (
           Boolean(stagedSnapshot.event.externalModifiedAt)
           && freshOutside.externalModifiedAt !== stagedSnapshot.event.externalModifiedAt
-        ) || !["clean", "vault"].includes(classifyLinkedChange(stagedSnapshot.event, freshOutside));
+        ) || !["clean", "vault"].includes(change);
       if (externalChanged) {
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           syncState: "conflict",
           unavailableReason: undefined,
           pendingDirection: undefined,
           conflictExternal: freshOutside,
         }, stagedSnapshot.markdown, preExternalMutationCanContinue);
+      }
+      if (createdNewNote && change === "clean") {
+        return await this.writeCalendarNote(
+          mergeExternalIntoLinked(staged, freshOutside), stagedSnapshot.markdown, preExternalMutationCanContinue,
+        );
       }
       writeCandidate = {
         ...staged,
