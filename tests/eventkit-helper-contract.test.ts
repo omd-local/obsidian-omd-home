@@ -19,14 +19,15 @@ const upsertSource = sourceBetween("static func upsertEvent", "static func delet
 const lookupSource = sourceBetween("static func outputEvent", "static func upsertEvent");
 const resolveSource = sourceBetween("func resolveEvent", "func clientRequestMarker");
 
-test("EventKit helper advertises safety protocol v3", () => {
-  assert.match(helperSource, /struct VersionResponse: Encodable \{ let ok = true; let version = 3 \}/u);
+test("EventKit helper advertises safety protocol v3 and includes capabilities on request", () => {
+  assert.match(helperSource, /struct VersionResponse: Encodable \{\s*let ok = true\s*let version = 3\s*let scopedExistingUpdates: Bool\?\s*\}/u);
+  assert.match(helperSource, /arguments\.dropFirst\(\)\.contains\("--capabilities"\) \? true : nil\s*try emit\(VersionResponse\(scopedExistingUpdates: scopedExistingUpdates\)\)/u);
 });
 
 test("identified updates resolve the exact occurrence and never recreate a missing item", () => {
   assert.match(
     upsertSource,
-    /if let identifier = input\.appleItemId \{\s*guard let existing = try resolveEvent\([\s\S]*identifier: identifier,[\s\S]*occurrenceDate: input\.occurrenceDate,[\s\S]*startHint: try optionalValue\(after: "--start-hint", in: arguments\)[\s\S]*\) else \{\s*throw HelperError\.eventNotFound/u,
+    /if let identifier = input\.appleItemId \{\s*guard let existing = try resolveEvent\([\s\S]*identifier: identifier,[\s\S]*occurrenceDate: input\.occurrenceDate,[\s\S]*startHint: try optionalValue\(after: "--start-hint", in: arguments\),\s*calendarId: input\.appleCalendarId\s*\) else \{\s*throw HelperError\.eventNotFound/u,
   );
   assert.match(
     upsertSource,
@@ -108,7 +109,7 @@ test("lookup, update, and delete resolve a requested recurrence occurrence from 
   assert.match(resolveSource, /guard let occurrenceDate else \{ return store\.event\(withIdentifier: identifier\) \}/u);
   assert.match(
     resolveSource,
-    /guard let startHint else \{[\s\S]*Recurring Calendar operations require the current occurrence start[\s\S]*let currentStart = try eventStartHint\(startHint\)[\s\S]*boundedSearchWindow\(around: currentStart\)[\s\S]*predicateForEvents\(withStart: window\.start, end: window\.end, calendars: nil\)[\s\S]*event\.eventIdentifier == identifier[\s\S]*let actual = event\.occurrenceDate[\s\S]*sameInstant\(actual, wanted\)/u,
+    /guard let startHint else \{[\s\S]*Recurring Calendar operations require the current occurrence start[\s\S]*let currentStart = try eventStartHint\(startHint\)[\s\S]*boundedSearchWindow\(around: currentStart\)[\s\S]*predicateForEvents\(withStart: window\.start, end: window\.end, calendars: calendars\)[\s\S]*event\.eventIdentifier == identifier[\s\S]*let actual = event\.occurrenceDate[\s\S]*sameInstant\(actual, wanted\)/u,
   );
   assert.match(resolveSource, /if matches\.count > 1 \{ throw HelperError\.eventAmbiguous \}/u);
   assert.match(
@@ -118,6 +119,13 @@ test("lookup, update, and delete resolve a requested recurrence occurrence from 
   assert.match(
     helperSource,
     /func eventStartHint[\s\S]*\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$[\s\S]*dateOnly\(value, timeZone: Calendar\.current\.timeZone\)[\s\S]*isoDateTime\(value\)/u,
+  );
+});
+
+test("existing upserts restrict occurrence search to the source calendar when provided", () => {
+  assert.match(
+    resolveSource,
+    /if let calendarId \{\s*guard let calendar = store\.calendar\(withIdentifier: calendarId\) else \{ throw HelperError\.calendarNotFound \}\s*calendars = \[calendar\]\s*\} else \{\s*calendars = nil\s*\}\s*let predicate = store\.predicateForEvents\(withStart: window\.start, end: window\.end, calendars: calendars\)/u,
   );
 });
 
@@ -162,7 +170,7 @@ test("recurrence mutations preserve requested EventKit span semantics", () => {
 test("EventKit compare-and-swap runs before update or delete", () => {
   assert.match(
     upsertSource,
-    /guard existing\.refresh\(\) else \{ throw HelperError\.eventNotFound \}\s*try requireUnchangedExternalVersion\(input\.externalModifiedAt, for: existing\)/u,
+    /guard existing\.refresh\(\) else \{ throw HelperError\.eventNotFound \}\s*if let calendarId = input\.appleCalendarId, existing\.calendar\.calendarIdentifier != calendarId \{\s*throw HelperError\.eventNotFound\s*\}\s*try requireUnchangedExternalVersion\(input\.externalModifiedAt, for: existing\)/u,
   );
   assert.match(
     helperSource,
