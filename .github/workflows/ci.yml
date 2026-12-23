@@ -177,7 +177,8 @@ jobs:
     name: Package requested Calendar helper
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.calendar_helper_source != ''
-    runs-on: macos-15
+    # Keep universal builds off the capacity-constrained macOS arm64 queue.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - name: Validate immutable helper source
