@@ -246,6 +246,16 @@ test("unavailable linked events expose only recovery actions", () => {
   }) ?? "", /Recreate or Detach/);
 });
 
+test("an unconfirmed Calendar write offers verification without another write", () => {
+  const event = { source: "linked", syncState: "unavailable", unavailableReason: "write-result-unknown" };
+  const actions = helpers.calendarEditorCapabilities(event);
+  assert.equal(actions.showSave, false);
+  assert.equal(actions.showDelete, false);
+  assert.equal(actions.showRecreate, false);
+  assert.equal(actions.showRetrySync, true);
+  assert.match(helpers.calendarEditorSaveBlockReason(event) ?? "", /Check Apple Calendar.*Retry full sync/);
+});
+
 test("vault notes and paused linked notes retain explicit local cleanup actions", () => {
   const vault = helpers.calendarEditorCapabilities({
     source: "vault", syncState: "clean", notePath: "Calendar/Events/Vault.md",

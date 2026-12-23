@@ -33,6 +33,28 @@ export class CalendarPartialActionError extends Error {
   }
 }
 
+export const CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE = "Calendar may already contain this event. Check Apple Calendar, then choose Retry full sync to confirm the result before saving again.";
+
+export function hasUnconfirmedCalendarWrite(event: CalendarEventRecord): boolean {
+  if (event.source !== "linked") return false;
+  // An interrupted write can leave the staged note on disk if the recovery marker could not be saved.
+  return event.unavailableReason === "write-result-unknown"
+    || (event.syncState === "pending" && event.pendingDirection === "vault")
+    // Older builds saved an unconfirmed create without the reason or an Apple event identity.
+    || (event.syncState === "unavailable" && Boolean(event.clientRequestId && event.syncHash)
+      && !event.appleItemId && !event.appleExternalId);
+}
+
+export function unconfirmedCalendarWriteRecord(event: CalendarEventRecord): CalendarEventRecord {
+  return {
+    ...event,
+    syncState: "unavailable",
+    unavailableReason: "write-result-unknown",
+    pendingDirection: undefined,
+    conflictExternal: undefined,
+  };
+}
+
 export function isCalendarNoteErrorRecord(
   event: Pick<CalendarEventRecord, "id" | "notePath" | "syncState">,
 ): boolean {
@@ -230,6 +252,9 @@ export function classifyLinkedAvailability(
 
 export function linkedEventSaveBlockReason(event: CalendarEventRecord): string | undefined {
   if (event.source !== "linked") return undefined;
+  if (event.unavailableReason === "write-result-unknown") {
+    return CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE;
+  }
   if (event.syncState === "error") {
     return "Calendar access failed. Check Calendar setup and Retry Sync before editing this linked event";
   }
@@ -300,6 +325,7 @@ const STORED_CALENDAR_FIELDS = [
   "lastSyncedAt",
   "syncHash",
   "syncState",
+  "unavailableReason",
   "pendingDirection",
   "readOnly",
 ] as const;

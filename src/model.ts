@@ -27,6 +27,7 @@ export type CalendarUnavailableReason =
   | "calendar-deselected"
   | "setup-or-read-failure"
   | "outside-window"
+  | "write-result-unknown"
   | "unknown";
 
 export interface CalendarEventRecord {
