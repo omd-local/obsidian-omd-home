@@ -70,7 +70,8 @@ function qaKitFiles() {
 
 function sourceProtocol(sourceDir) {
   const source = readFileSync(join(sourceDir, SOURCE_FILES[0]), "utf8");
-  const version = Number(source.match(/struct VersionResponse[^\n]*let version = (\d+)/u)?.[1]);
+  const response = source.match(/\bstruct\s+VersionResponse\b[^{}]*\{([^{}]*)\}/u)?.[1];
+  const version = Number(response?.match(/\blet\s+version\s*=\s*(\d+)\b/u)?.[1]);
   if (version !== 3) throw new Error("This packaging workflow requires Calendar helper protocol 3.");
   return version;
 }

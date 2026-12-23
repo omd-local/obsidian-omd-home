@@ -14,7 +14,7 @@ const environment = {
   GITHUB_RUN_ID: "12345",
 };
 
-function fixture(t: { after: (callback: () => void) => void }) {
+function fixture(t: { after: (callback: () => void) => void }, versionSource = "struct VersionResponse: Encodable { let ok = true; let version = 3 }\n") {
   const root = mkdtempSync(join(tmpdir(), "omd-calendar-package-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const sourceDir = join(root, "source");
@@ -25,7 +25,7 @@ function fixture(t: { after: (callback: () => void) => void }) {
     "eventkit-helper/Package.swift": "// swift-tools-version: 6.0\n",
     "eventkit-helper/Info.plist": "<plist>synthetic metadata</plist>\n",
     "eventkit-helper/omd-eventkit.entitlements": "<plist>synthetic entitlements</plist>\n",
-    "eventkit-helper/Sources/omd-eventkit/main.swift": "struct VersionResponse: Encodable { let ok = true; let version = 3 }\n",
+    "eventkit-helper/Sources/omd-eventkit/main.swift": versionSource,
   };
   for (const [file, content] of Object.entries(sourceFiles)) {
     mkdirSync(dirname(join(sourceDir, file)), { recursive: true });
@@ -45,6 +45,26 @@ function fixture(t: { after: (callback: () => void) => void }) {
 function digest(path: string) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
+
+test("packaging accepts the multiline protocol declaration used by the current helper", (t) => {
+  const setup = fixture(t, `struct VersionResponse: Encodable {
+    let ok = true
+    let version = 3
+    let scopedExistingUpdates: Bool?
+}
+`);
+  assert.equal(packageHelper({ ...setup, environment }).protocol_version, 3);
+});
+
+test("packaging does not read a protocol version from another response type", (t) => {
+  const setup = fixture(t, `struct VersionResponse: Encodable {
+    let ok = true
+}
+struct OtherResponse: Encodable { let version = 3 }
+`);
+  assert.throws(() => packageHelper({ ...setup, environment }), /requires Calendar helper protocol 3/u);
+  assert.equal(existsSync(setup.outputDir), false);
+});
 
 test("helper source rejects ambiguous references, mismatches, and tracked modifications", (t) => {
   const setup = fixture(t);
