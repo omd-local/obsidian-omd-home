@@ -404,6 +404,10 @@ Under **Settings → OMD Home → Capture and processing → Social capture acce
 
 **This is optional. Basic Capture and Markdown events in your vault do not need it.** Apple Calendar sync, including Google / Outlook accounts already added to macOS Calendar, needs **macOS 14+, a separate EventKit helper, Calendar permission, and explicitly selected calendars**. Neither BRAT nor the three standard plugin files include the helper.
 
+**Calendar access**
+
+macOS requires **Full Access** for the helper to read Calendar events. OMD Home lists calendar names and sources and uses your selection for normal display and sync. The selection applies inside OMD Home. macOS grants access to the whole event store. Checks for linked or moved events and confirmed **Recreate** recovery may look in other calendars to prevent incorrect changes or duplicates. Writes require a writable calendar and the corresponding save or sync action. See [Apple's Calendar access documentation](https://developer.apple.com/documentation/eventkit/accessing-the-event-store).
+
 ### 11A. Get a matching helper
 
 For Calendar QA, follow the **[precompiled Calendar helper download and verification guide](calendar-helper-download.md)**. Check that the helper and plugin packages have the same full `source_commit` in `build-info.json`. Downloading and extracting this test build requires no Swift, Xcode or Command Line Tools. Apple has not notarized the helper.
@@ -447,13 +451,15 @@ On success, Terminal prints the helper's version and Finder opens `dist` contain
 
 1. In the verified, extracted helper folder (or `dist` after a source build), select **omd-eventkit** and press **⌘C**.
 2. In Obsidian, open **Settings → Community plugins**, select the folder icon, then open **omd-home** in Finder.
-3. Press **⌘V** to copy the helper beside `main.js`, `manifest.json`, and `styles.css`, preserving executable permission. For a helper update, disable OMD Home before replacement and enable it afterward.
-4. Return to **Settings → OMD Home → Calendar**, select **Refresh calendars**, and grant access when macOS asks.
-5. Enable only calendars OMD may access and choose a writable test calendar as **Default calendar**.
+3. Press **⌘V** to copy the helper beside `main.js`, `manifest.json`, and `styles.css`, preserving executable permission. For a helper update, disable OMD Home before replacing only `omd-eventkit`, keep `data.json` and your notes, then enable the plugin again. The macOS permission message is embedded in the helper. To update it, replace the helper with the matching download or build from 11A. Updating the three plugin files leaves the helper unchanged.
+4. Return to **Settings → OMD Home → Calendar** and select **Check helper** (**Refresh calendars** if already checked). **Check helper** checks the helper protocol, then reads calendar names and sources and may request macOS Calendar access. Grant access when asked.
+5. Select the calendars for normal display and sync, then choose a writable test calendar as **Default calendar**. A calendar marked **Read only** can be viewed but cannot be a write destination.
 6. Close Settings, press **⌘P**, and run **OMD Home: Create event**. Enter a test title, Start and End; set **Destination** to **Vault + your test calendar name**, then select **Save**.
 7. Check the event in OMD Home Calendar and the system Calendar app, and open its vault note. Creating an ordinary event only in the system Calendar does not automatically create a vault note.
 
-**Success check:** selected calendars and the test event load and can be checked. If both copies change, choose which to keep. After denying access, adjust **System Settings → Privacy & Security → Calendars**.
+**Success check:** selected calendars and the test event load and can be checked. If both copies change, choose which to keep.
+
+**If access is denied or revoked:** open **System Settings → Privacy & Security → Calendars** and allow the corresponding helper or host entry shown by macOS. The helper's name is **OMD Home Calendar Bridge**; the system may show its executable or host name instead. Return to **Settings → OMD Home → Calendar** and select **Check helper** (**Refresh calendars** if already checked). Then check your selected calendars and writable **Default calendar**. If access remains unavailable, keep using Markdown events and check the displayed helper error before retrying. Do not treat a failed sync as a successful save.
 
 To keep the helper elsewhere, copy the actual executable's pathname into **Calendar → Advanced Calendar helper → Helper override**. Do not select source code or the `dist` directory. Moving that executable afterward requires updating the override.
 
@@ -492,7 +498,7 @@ Enable the plugin again, reopen Obsidian, and recheck OMD and the AI / Calendar 
 | AI setup fails | Keep Ollama running and check the model finished downloading; use Check setup under AI answers and check text/embedding models separately. |
 | Current task disappears after completion | It shows active work only; open the result in Inbox. |
 | A webpage rejects access or requires login | Try a public page needing no login, or capture a local copy you may save; use section 10 for platform-specific setup. |
-| Calendar has no results | Check the helper's folder or executable override, system permission, then Refresh calendars and select calendars. |
+| Calendar has no results | Check the helper's folder or executable override and system permission. Select **Check helper** (**Refresh calendars** if already checked), grant access if asked, then select calendars. |
 
 Report plugin and OMD versions, Mac chip, the failed step, and error text; include diagnostics if needed after removing personal paths. Do not attach your whole vault, API keys, or cookie contents.
 

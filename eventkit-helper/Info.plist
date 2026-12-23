@@ -4,5 +4,5 @@
   <key>CFBundleIdentifier</key><string>local.omd.home.eventkit</string>
   <key>CFBundleName</key><string>OMD Home Calendar Bridge</string>
   <key>NSCalendarsFullAccessUsageDescription</key>
-  <string>OMD Home reads and updates only the calendars selected in plugin settings.</string>
+  <string>OMD Home needs full Calendar access to list calendars and read or update events. Your selections control normal display and sync. Linked-event checks and Recreate recovery may inspect other calendars to find moved events or avoid duplicates.</string>
 </dict></plist>

@@ -118,15 +118,19 @@ export class EventKitBridge {
     return requireCompatibleEventKitHelperProtocol(await this.protocolVersion());
   }
 
-  private async compatibleHelperPath(): Promise<string> {
-    const helperPath = this.helperPath();
-    const response = await this.call(["version"], undefined, helperPath);
+  private async compatibleHelper(probeCapabilities = false): Promise<{
+    path: string;
+    scopedExistingUpdates: boolean;
+  }> {
+    const path = this.helperPath();
+    const args = probeCapabilities ? ["version", "--capabilities"] : ["version"];
+    const response = await this.call(args, undefined, path);
     requireCompatibleEventKitHelperProtocol(parseEventKitHelperProtocolVersion(response.version));
-    return helperPath;
+    return { path, scopedExistingUpdates: response.scopedExistingUpdates === true };
   }
 
   async calendars(): Promise<ExternalCalendarDescriptor[]> {
-    const helperPath = await this.compatibleHelperPath();
+    const { path: helperPath } = await this.compatibleHelper();
     const response = await this.call(["calendars"], undefined, helperPath);
     return Array.isArray(response.calendars)
       ? (response.calendars as ExternalCalendarDescriptor[]).map(normalizeEventKitCalendar)
@@ -135,7 +139,7 @@ export class EventKitBridge {
 
   async events(calendarIds: string[], start: string, end: string): Promise<CalendarEventRecord[]> {
     if (!calendarIds.length) return [];
-    const helperPath = await this.compatibleHelperPath();
+    const { path: helperPath } = await this.compatibleHelper();
     const response = await this.call(
       ["events", "--start", start, "--end", end, "--calendars", calendarIds.join(",")],
       undefined,
@@ -151,7 +155,16 @@ export class EventKitBridge {
     occurrenceDate?: string,
     startHint?: string,
   ): Promise<CalendarEventRecord | null> {
-    const helperPath = await this.compatibleHelperPath();
+    const { path } = await this.compatibleHelper();
+    return await this.lookupWithHelper(path, eventId, occurrenceDate, startHint);
+  }
+
+  private async lookupWithHelper(
+    helperPath: string,
+    eventId: string,
+    occurrenceDate?: string,
+    startHint?: string,
+  ): Promise<CalendarEventRecord | null> {
     const args = ["lookup", "--id", eventId];
     if (occurrenceDate) args.push("--occurrence-date", occurrenceDate);
     if (startHint) args.push("--start-hint", startHint);
@@ -166,9 +179,22 @@ export class EventKitBridge {
     span: "this" | "future" = "this",
     startHint?: string,
   ): Promise<CalendarEventRecord> {
+    const scopedItemId = event.appleCalendarId ? event.appleItemId : undefined;
     let helperPath: string;
     try {
-      helperPath = await this.compatibleHelperPath();
+      const helper = await this.compatibleHelper(Boolean(scopedItemId));
+      helperPath = helper.path;
+      if (scopedItemId && !helper.scopedExistingUpdates) {
+        const current = await this.lookupWithHelper(helperPath, scopedItemId, event.occurrenceDate, startHint);
+        if (!current
+          || current.appleItemId !== scopedItemId
+          || current.appleCalendarId !== event.appleCalendarId
+          || current.occurrenceDate !== event.occurrenceDate
+          || current.externalModifiedAt !== event.externalModifiedAt
+        ) {
+          throw new Error("The installed Calendar helper could not confirm the event's calendar and version. Run Sync and review the event before retrying.");
+        }
+      }
     } catch (error) {
       if (error instanceof EventKitHelperCompatibilityError) throw error;
       throw new EventKitMutationError(errorMessage(error), "not-committed", { cause: error });
@@ -182,7 +208,15 @@ export class EventKitBridge {
         "unknown",
       );
     }
-    return normalizeEventKitEvent(response.event as CalendarEventRecord);
+    const saved = normalizeEventKitEvent(response.event as CalendarEventRecord);
+    const allDayDatesChanged = event.allDay && (saved.start !== event.start || saved.end !== event.end);
+    if (saved.allDay !== event.allDay || allDayDatesChanged) {
+      throw new EventKitMutationError(
+        "Calendar returned a different all-day setting or date range after saving. Run Sync and review the event.",
+        "unknown",
+      );
+    }
+    return saved;
   }
 
   async remove(
@@ -194,7 +228,7 @@ export class EventKitBridge {
   ): Promise<void> {
     let helperPath: string;
     try {
-      helperPath = await this.compatibleHelperPath();
+      ({ path: helperPath } = await this.compatibleHelper());
     } catch (error) {
       if (error instanceof EventKitHelperCompatibilityError) throw error;
       throw new EventKitMutationError(errorMessage(error), "not-committed", { cause: error });
@@ -335,6 +369,8 @@ export function normalizeEventKitEvent(event: CalendarEventRecord): CalendarEven
     occurrenceDate: trimOptional(event.occurrenceDate),
     externalModifiedAt: trimOptional(event.externalModifiedAt),
     clientRequestId: trimOptional(event.clientRequestId),
+    // Writable notes omit calendar-read-only from frontmatter.
+    readOnly: event.readOnly || undefined,
   };
 }
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { CalendarEventRecord } from "../src/model.ts";
 import { eventKitErrorMessage, eventKitProcessErrorMessage } from "../src/eventkit-errors.ts";
 import {
   EventKitBridge,
@@ -15,6 +16,8 @@ import {
   requireCompatibleEventKitHelperProtocol,
   resolveEventKitHelperPath,
 } from "../src/eventkit-bridge.ts";
+
+const calendarPermissionRecovery = "Calendar access was not granted. Open System Settings → Privacy & Security → Calendars and allow Full Access for the helper or app shown there. Return to Settings → OMD Home → Calendar and choose Check helper, or Refresh calendars if the helper is already checked.";
 
 test("EventKit helper path prefers an override and otherwise resolves beside the installed plugin", () => {
   assert.equal(
@@ -47,12 +50,56 @@ test("EventKit helper availability requires an executable regular file", () => {
 test("sanitizes EventKit permission and writeability errors", () => {
   assert.equal(
     eventKitErrorMessage("Calendar access was not granted in System Settings\n"),
-    "Calendar access was not granted in System Settings.",
+    calendarPermissionRecovery,
   );
   assert.equal(
     eventKitErrorMessage("The selected Calendar is unavailable or no longer writable\n"),
     "The selected Calendar is unavailable or no longer writable.",
   );
+});
+
+test("Calendar access refusal keeps recovery actionable without exposing helper stderr", () => {
+  const privatePath = "/Users/synthetic-private/Library/Calendars/private-calendar.sqlite";
+  const stderr = `Calendar access was not granted in System Settings\nhelper detail: ${privatePath}\n`;
+  assert.equal(eventKitErrorMessage(stderr), calendarPermissionRecovery);
+  assert.equal(eventKitBridgeErrorMessage(stderr), calendarPermissionRecovery);
+  assert.equal(eventKitErrorMessage(stderr).includes(privatePath), false);
+  assert.equal(eventKitMutationCommitState(stderr), "not-committed");
+});
+
+test("an empty event selection performs no helper probe or Calendar query", async () => {
+  const bridge = new EventKitBridge(() => {
+    throw new Error("No helper path should be resolved for an empty selection");
+  });
+  const calls: string[][] = [];
+  Object.assign(bridge, {
+    call: async (args: string[]) => {
+      calls.push(args);
+      throw new Error("An empty selection must not contact the helper");
+    },
+  });
+  assert.deepEqual(await bridge.events([], "2026-12-14T00:00:00Z", "2026-12-15T00:00:00Z"), []);
+  assert.deepEqual(calls, []);
+});
+
+test("normal event queries pass only the selected calendar IDs to the helper", async () => {
+  const bridge = new EventKitBridge(() => "/plugin/omd-eventkit");
+  const calls: string[][] = [];
+  Object.assign(bridge, {
+    call: async (args: string[]) => {
+      calls.push(args);
+      if (args[0] === "version") return { ok: true, version: 3 };
+      if (args[0] === "events") return { ok: true, events: [] };
+      throw new Error(`Unexpected Calendar command: ${args[0]}`);
+    },
+  });
+  const start = "2026-12-14T00:00:00Z";
+  const end = "2026-12-15T00:00:00Z";
+  assert.deepEqual(await bridge.events(["calendar_A"], start, end), []);
+  assert.deepEqual(calls, [
+    ["version"],
+    ["events", "--start", start, "--end", end, "--calendars", "calendar_A"],
+  ]);
 });
 
 test("maps EventKit compare-and-swap failures to safe recovery actions", () => {
@@ -154,6 +201,41 @@ test("bridge normalization preserves the all-day date-only and exclusive-end con
   assert.equal(event.start, "2026-09-27");
   assert.equal(event.end, "2026-09-28");
   assert.equal(event.allDay, true);
+});
+
+test("an all-day write only succeeds when Calendar confirms the same date range and mode", async () => {
+  const bridge = new EventKitBridge(() => "/plugin/omd-eventkit");
+  const requested: CalendarEventRecord = {
+    id: "all-day-edit",
+    title: "LA spring",
+    calendar: "Activity",
+    source: "linked",
+    allDay: true,
+    start: "2027-03-14",
+    end: "2027-03-15",
+  };
+  let acknowledgement = { allDay: true, start: requested.start, end: requested.end };
+  let writes = 0;
+  Object.assign(bridge, {
+    call: async (args: string[], stdin?: string) => {
+      if (args[0] === "version") return { version: 3 };
+      assert.equal(args[0], "upsert");
+      assert.deepEqual(JSON.parse(stdin ?? "{}"), requested);
+      writes++;
+      return { ok: true, event: { ...requested, ...acknowledgement } };
+    },
+  });
+
+  assert.equal((await bridge.upsert(requested)).end, requested.end);
+  for (acknowledgement of [
+    { allDay: false, start: "2027-03-14T08:00:00.000Z", end: "2027-03-15T07:00:00.000Z" },
+    { allDay: true, start: requested.start, end: requested.start },
+    { allDay: true, start: "2027-03-13", end: "2027-03-14" },
+  ]) {
+    await assert.rejects(bridge.upsert(requested), (error: unknown) =>
+      error instanceof EventKitMutationError && error.commitState === "unknown");
+  }
+  assert.equal(writes, 4);
 });
 
 test("bridge forwards the exact recurrence occurrence to lookup and version-guarded delete", async () => {
@@ -286,7 +368,7 @@ test("bridge sends the pre-edit start hint when updating a moved recurrence", as
   Object.assign(bridge, {
     call: async (args: string[], stdin?: string) => {
       calls.push({ args, stdin });
-      if (args[0] === "version") return { ok: true, version: 3 };
+      if (args[0] === "version") return { ok: true, version: 3, scopedExistingUpdates: true };
       if (args[0] === "upsert") return { ok: true, event: edited };
       throw new Error(`unexpected command ${args[0]}`);
     },
@@ -295,9 +377,65 @@ test("bridge sends the pre-edit start hint when updating a moved recurrence", as
   const preEditStart = "2026-10-12T09:00:00.000Z";
   await bridge.upsert(edited, "this", preEditStart);
   assert.deepEqual(calls.map((entry) => entry.args), [
-    ["version"],
+    ["version", "--capabilities"],
     ["upsert", "--span", "this", "--start-hint", preEditStart],
   ]);
+});
+
+test("a legacy helper can update only an exact Calendar event with the expected version", async () => {
+  const event = {
+    id: "apple:legacy_series",
+    title: "Edited title",
+    start: "2027-03-14",
+    end: "2027-03-15",
+    allDay: true,
+    calendar: "QA",
+    source: "linked",
+    appleCalendarId: "calendar_1",
+    appleItemId: "legacy_series",
+    occurrenceDate: "2027-03-14T08:00:00.000Z",
+    externalModifiedAt: "2026-12-22T01:02:03.000Z",
+  } as const;
+  const path = "/old-helper/omd-eventkit";
+  let pathReads = 0;
+  const bridge = new EventKitBridge(() => ++pathReads === 1 ? path : "/wrong-helper/omd-eventkit");
+  const calls: string[][] = [];
+  let lookupEvent: unknown = { ...event, title: "Before editing", source: "external" };
+  Object.assign(bridge, {
+    call: async (args: string[], stdin?: string, helperPath?: string) => {
+      assert.equal(helperPath, path, "use the same executable for the probe, lookup and upsert");
+      calls.push(args);
+      if (args[0] === "version") return { ok: true, version: 3 };
+      if (args[0] === "lookup") {
+        if (lookupEvent instanceof Error) throw lookupEvent;
+        return { ok: true, event: lookupEvent };
+      }
+      assert.equal(args[0], "upsert");
+      assert.deepEqual(JSON.parse(stdin ?? "{}"), event);
+      return { ok: true, event };
+    },
+  });
+  const guardedLookup = [
+    ["version", "--capabilities"],
+    ["lookup", "--id", event.appleItemId, "--occurrence-date", event.occurrenceDate, "--start-hint", event.start],
+  ];
+  await bridge.upsert(event, "this", event.start);
+  assert.deepEqual(calls, [...guardedLookup, ["upsert", "--span", "this", "--start-hint", event.start]]);
+
+  for (lookupEvent of [
+    null,
+    { ...event, appleItemId: "different_item" },
+    { ...event, appleCalendarId: "other_calendar" },
+    { ...event, occurrenceDate: "2027-03-15T07:00:00.000Z" },
+    { ...event, externalModifiedAt: "2026-12-22T01:02:04.000Z" },
+    new Error("Calendar lookup was ambiguous"),
+  ]) {
+    calls.length = 0;
+    pathReads = 0;
+    await assert.rejects(bridge.upsert(event, "this", event.start), (error: unknown) =>
+      error instanceof EventKitMutationError && error.commitState === "not-committed");
+    assert.deepEqual(calls, guardedLookup);
+  }
 });
 
 test("delete classifies a compatibility-probe failure as definitely not committed", async () => {

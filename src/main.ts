@@ -472,7 +472,9 @@ export default class OmdHomePlugin extends Plugin {
       if (isHostedApiProvider(this.settings.aiProvider)) {
         void this.ensureHostedCredentialState(this.settings.aiProvider);
       }
-      if (Platform.isMacOS && this.hasEventKitHelper()) void this.refreshExternalCalendars(false);
+      if (Platform.isMacOS && this.settings.selectedCalendarIds.length > 0 && this.hasEventKitHelper()) {
+        void this.refreshExternalCalendars(false);
+      }
       void this.restoreHomeViews()
         .catch(() => {
           if (!this.unloaded) new Notice("OMD Home could not restore its tab. Use the ribbon button to try again.");
@@ -3062,19 +3064,12 @@ export default class OmdHomePlugin extends Plugin {
   private async readFreshExternalEvent(
     vault: CalendarEventRecord,
     expected: CalendarEventRecord,
-    includeUnselectedCalendars = false,
+    { includeUnselectedCalendars = false, requireDirectLookup = false } = {},
   ): Promise<CalendarEventRecord | undefined> {
     const selectedCalendarIds = this.settings.selectedCalendarIds ?? [];
     const itemId = expected.appleItemId ?? vault.appleItemId;
-    let exactLookup: CalendarEventRecord | undefined;
-    if (itemId) {
-      const exact = await this.eventKitBridge.lookup(
-        itemId,
-        expected.occurrenceDate ?? vault.occurrenceDate,
-        expected.externalStartHint ?? vault.externalStartHint ?? (expected.start || vault.start),
-      ) ?? undefined;
-      if (exact) exactLookup = exact;
-    }
+    const occurrenceDate = expected.occurrenceDate ?? vault.occurrenceDate;
+    const calendarId = expected.appleCalendarId ?? vault.appleCalendarId;
     const { start, end } = calendarFetchWindow([vault, expected]);
     const currentCalendars = includeUnselectedCalendars
       ? await this.eventKitBridge.calendars()
@@ -3103,10 +3098,28 @@ export default class OmdHomePlugin extends Plugin {
     if (stable.length > 1) {
       throw new Error("Calendar returned multiple events with the same stable identifier. Sync is paused so OMD cannot bind the note to the wrong event.");
     }
-    const exact = exactLookup ?? exactCandidates[0];
+    // An exact row in the same selected calendar is already a fresh read. Use
+    // the unscoped lookup when the row is missing or the saved identity moved.
+    let exact = exactCandidates[0];
+    const verifiedByListing = !requireDirectLookup
+      && !includeUnselectedCalendars
+      && calendarId
+      && selectedCalendarIds.includes(calendarId)
+      && (!vault.appleCalendarId || vault.appleCalendarId === calendarId)
+      && exact?.appleCalendarId === calendarId
+      && exact.appleItemId === itemId
+      && exact.occurrenceDate === occurrenceDate;
+    if (itemId && !verifiedByListing) {
+      exact = await this.eventKitBridge.lookup(
+        itemId,
+        occurrenceDate,
+        expected.externalStartHint ?? vault.externalStartHint ?? (expected.start || vault.start),
+      ) ?? exact;
+    }
     if (exact && stable[0] && (
       exact.appleItemId !== stable[0].appleItemId
       || exact.occurrenceDate !== stable[0].occurrenceDate
+      || exact.appleCalendarId !== stable[0].appleCalendarId
     )) {
       throw new Error("Calendar identities point to different events. Sync is paused so OMD cannot bind the note to the wrong event.");
     }
@@ -3526,10 +3539,14 @@ export default class OmdHomePlugin extends Plugin {
             synchronized.push(raced);
           }
         } else if (!reconcile && needsPersistence) {
+          // Editor guards must match the note on disk until Sync commits the new baseline.
+          const failedFirstLink = currentVault.syncState === "error" && !currentVault.syncHash;
           synchronized.push({
-            ...healed,
-            syncState: "pending",
-            pendingDirection: currentVault.pendingDirection ?? "external",
+            ...currentVault,
+            readOnly: currentOutside.readOnly,
+            syncState: failedFirstLink ? "error" : "pending",
+            unavailableReason: failedFirstLink ? "setup-or-read-failure" : undefined,
+            pendingDirection: failedFirstLink ? undefined : (currentVault.pendingDirection ?? "external"),
           });
         } else synchronized.push(healed);
       }
@@ -3601,6 +3618,11 @@ export default class OmdHomePlugin extends Plugin {
       throw new Error("Calendar may already contain this event. Ordinary Save is blocked until you review the pending note and run Sync.");
     }
     let saved = { ...event };
+    const notifyUnconfirmedSave = () => {
+      if (!this.unloaded) {
+        new Notice("OMD Home could not confirm this save. Check Apple Calendar, then sync before saving again.", 12_000);
+      }
+    };
     const noteSnapshot = event.notePath
       ? await this.calendarNoteSnapshotForAction(event)
       : undefined;
@@ -3638,6 +3660,11 @@ export default class OmdHomePlugin extends Plugin {
         saved.appleCalendarId = targetId;
         const linked = await this.pushLinkedEventToCalendar(saved, noteSnapshot?.markdown);
         if (createKey && linked.notePath) this.calendarCreatedNotePaths?.set(createKey, linked.notePath);
+        if (linked.syncState === "unavailable" && this.ambiguousCalendarCreateIds?.has(event.id)) {
+          notifyUnconfirmedSave();
+        } else if (createKey && event.appleItemId && linked.syncState === "error" && !linked.syncHash && !this.unloaded) {
+          new Notice("The note was saved, but OMD Home could not verify its Apple Calendar link. Run sync before editing.", 12_000);
+        }
         await this.refreshCalendarEvents();
         return;
       } finally {
@@ -3688,6 +3715,7 @@ export default class OmdHomePlugin extends Plugin {
         if (!recovery.notePath) {
           throw new Error(`Calendar may have created the event, but OMD Home could not save a recovery note. Do not retry Save; check Calendar first. ${message(error)}`, { cause: error });
         }
+        notifyUnconfirmedSave();
         await this.refreshCalendarEvents();
         return;
       }
@@ -3758,7 +3786,8 @@ export default class OmdHomePlugin extends Plugin {
     const snapshot = await this.calendarNoteSnapshotForAction(event);
     let freshOutside: CalendarEventRecord | undefined;
     if (deleteExternal && event.appleItemId) {
-      freshOutside = await this.readFreshExternalEvent(snapshot.event, event);
+      // Deletion still resolves its target without a calendar scope.
+      freshOutside = await this.readFreshExternalEvent(snapshot.event, event, { requireDirectLookup: true });
       if (!freshOutside) {
         throw new Error("Calendar could not safely locate the linked event. Nothing was detached or deleted; run Sync and review the event.");
       }
@@ -3955,7 +3984,7 @@ export default class OmdHomePlugin extends Plugin {
     const targetId = expectedTargetCalendarId;
     let recovered: CalendarEventRecord | undefined;
     try {
-      recovered = await this.readFreshExternalEvent(snapshot.event, event, true);
+      recovered = await this.readFreshExternalEvent(snapshot.event, event, { includeUnselectedCalendars: true });
     } catch (error) {
       this.recordIssue("calendar", error);
       throw new Error(`Calendar could not be checked safely. Nothing was recreated: ${message(error)}`, { cause: error });
@@ -4087,7 +4116,7 @@ export default class OmdHomePlugin extends Plugin {
         if (!preExternalMutationIsCurrent()) return await stopBeforeExternalMutation();
         this.recordIssue("calendar", error);
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           syncState: "error",
           unavailableReason: "setup-or-read-failure",
           pendingDirection: undefined,
@@ -4097,7 +4126,7 @@ export default class OmdHomePlugin extends Plugin {
       if (!preExternalMutationCanContinue()) return await stopBeforeExternalMutation();
       if (!freshOutside) {
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           syncState: "unavailable",
           unavailableReason: "unknown",
           pendingDirection: undefined,
@@ -4106,7 +4135,7 @@ export default class OmdHomePlugin extends Plugin {
       }
       if (!freshOutside.appleCalendarId || !this.isSelectedWritableCalendar(freshOutside.appleCalendarId)) {
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           appleCalendarId: freshOutside.appleCalendarId,
           appleItemId: freshOutside.appleItemId,
           appleExternalId: freshOutside.appleExternalId,
@@ -4118,15 +4147,23 @@ export default class OmdHomePlugin extends Plugin {
           conflictExternal: undefined,
         }, stagedSnapshot.markdown, preExternalMutationCanContinue);
       }
+      const change = classifyLinkedChange(stagedSnapshot.event, freshOutside);
+      if (createdNewNote && change === "clean") {
+        // Only the note is written. Use the freshly verified Calendar version
+        // as its baseline, even if the modification timestamp alone changed.
+        return await this.writeCalendarNote(
+          mergeExternalIntoLinked(staged, freshOutside), stagedSnapshot.markdown, preExternalMutationCanContinue,
+        );
+      }
       const externalChanged = expectedExternal
         ? calendarEventVersion(freshOutside) !== calendarEventVersion(expectedExternal)
         : (
           Boolean(stagedSnapshot.event.externalModifiedAt)
           && freshOutside.externalModifiedAt !== stagedSnapshot.event.externalModifiedAt
-        ) || !["clean", "vault"].includes(classifyLinkedChange(stagedSnapshot.event, freshOutside));
+        ) || !["clean", "vault"].includes(change);
       if (externalChanged) {
         return await this.writeCalendarNote({
-          ...event,
+          ...staged,
           syncState: "conflict",
           unavailableReason: undefined,
           pendingDirection: undefined,
