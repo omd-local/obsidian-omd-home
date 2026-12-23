@@ -49,6 +49,9 @@ function serializeEventFrontmatter(event: CalendarEventRecord): string {
   if (event.source === "linked" && event.syncHash) lines.push(`sync-hash: ${quoted(event.syncHash)}`);
   if (event.source === "linked" && event.pendingDirection) lines.push(`pending-direction: ${event.pendingDirection}`);
   if (event.source === "linked" && event.readOnly) lines.push("calendar-read-only: true");
+  if (event.source === "linked" && event.unavailableReason === "write-result-unknown") {
+    lines.push("calendar-unavailable-reason: write-result-unknown");
+  }
   lines.push(`sync-state: ${event.syncState ?? "clean"}`, "---");
   return lines.join("\n");
 }
@@ -84,6 +87,8 @@ export function recordFromFrontmatter(
     lastSyncedAt: asString(frontmatter["last-synced-at"]),
     syncHash: asString(frontmatter["sync-hash"]),
     syncState: parseSyncState(frontmatter["sync-state"]),
+    unavailableReason: source === "linked" && frontmatter["calendar-unavailable-reason"] === "write-result-unknown"
+      ? "write-result-unknown" : undefined,
     pendingDirection: frontmatter["pending-direction"] === "vault"
       ? "vault"
       : frontmatter["pending-direction"] === "external" ? "external" : undefined,

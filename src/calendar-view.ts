@@ -435,19 +435,26 @@ class EventConflictModal extends Modal {
 
   onOpen(): void {
     this.modalEl.addClass("omd-event-conflict-modal");
-    this.titleEl.setText("Calendar conflict");
-    this.contentEl.createEl("p", { text: "This linked event changed in both its note and calendar." });
+    const unconfirmed = this.event.unavailableReason === "write-result-unknown";
+    this.titleEl.setText(unconfirmed ? "Review Calendar write" : "Calendar conflict");
+    this.contentEl.createEl("p", { text: unconfirmed
+      ? "Sync found the Calendar event, and its details differ from your note."
+      : "This linked event changed in both its note and calendar." });
     this.contentEl.createEl("p", {
       cls: "omd-conflict-help",
-      text: "Nothing has been overwritten. Compare both versions, then choose which one should become the linked event.",
+      text: unconfirmed
+        ? "Compare both versions. You can use the Calendar version to update the note without writing to Calendar."
+        : "Nothing has been overwritten. Compare both versions, then choose which one should become the linked event.",
     });
     const versions = this.contentEl.createDiv({ cls: "omd-conflict-versions" });
     this.renderVersion(versions, "Note version", this.event);
     this.renderVersion(versions, "Calendar version", this.event.conflictExternal ?? this.event);
     const actions = new Setting(this.contentEl)
-      .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()))
-      .addButton((button) => button.setButtonText("Use note version").onClick(async () => this.resolve("vault")))
-      .addButton((button) => button.setButtonText("Use calendar version").onClick(async () => this.resolve("external")));
+      .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()));
+    if (!unconfirmed) {
+      actions.addButton((button) => button.setButtonText("Use note version").onClick(async () => this.resolve("vault")));
+    }
+    actions.addButton((button) => button.setButtonText("Use calendar version").onClick(async () => this.resolve("external")));
     actions.settingEl.addClass("omd-modal-actions");
   }
 
@@ -874,7 +881,9 @@ class EventEditorModal extends Modal {
       if (capabilities.showRetrySync) {
         new Setting(this.contentEl)
           .setName("Check calendar again")
-          .setDesc("Sync all linked events and recheck this event before making a copy.")
+          .setDesc(this.draft.unavailableReason === "write-result-unknown"
+            ? "Sync all linked events and check whether Calendar received this write."
+            : "Sync all linked events and recheck this event before making a copy.")
           .addButton((button) => button.setCta().setButtonText("Retry full sync").onClick(async () => {
             await this.retryCalendarSync();
           }));
@@ -980,12 +989,17 @@ class EventEditorModal extends Modal {
       return;
     }
     this.openTrackedModal(new RecreateCalendarConfirmationModal(this.app, this.draft, defaultCalendar, async () => {
-      await this.actions.recreateCalendarEvent!(
-        { ...this.draft, title },
-        CALENDAR_RECREATE_CONFIRMATION,
-        defaultCalendar.id,
-        defaultCalendar.selectedCalendarIds,
-      );
+      try {
+        await this.actions.recreateCalendarEvent!(
+          { ...this.draft, title },
+          CALENDAR_RECREATE_CONFIRMATION,
+          defaultCalendar.id,
+          defaultCalendar.selectedCalendarIds,
+        );
+      } catch (error) {
+        if (error instanceof CalendarPartialActionError) this.close();
+        throw error;
+      }
       this.close();
     }));
   }
@@ -1093,6 +1107,7 @@ export function calendarEditorCapabilities(event: CalendarEventRecord): Calendar
 export function calendarEditorSaveBlockReason(event: CalendarEventRecord): string | undefined {
   if (event.source === "linked" && (event.syncState === "unavailable" || event.syncState === "error")) {
     const recovery = calendarRecoveryPresentation(event);
+    if (event.unavailableReason === "write-result-unknown") return recovery?.description;
     if (event.syncState === "error") {
       if (isCalendarNoteErrorRecord(event)) {
         return "Fix the event note and Retry Sync, or Delete event note";

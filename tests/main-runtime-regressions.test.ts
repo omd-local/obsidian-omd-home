@@ -42,6 +42,7 @@ import {
   CALENDAR_EVENT_DELETE_CONFIRMATION,
   CALENDAR_NOTE_DELETE_CONFIRMATION,
   CALENDAR_RECREATE_CONFIRMATION,
+  CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE,
   CalendarPartialActionError,
   calendarFetchWindow,
   calendarIdentityKeys,
@@ -49,14 +50,16 @@ import {
   classifyLinkedChange,
   detachLinkedEvent,
   eventSyncHash,
+  hasUnconfirmedCalendarWrite,
   isCalendarNoteErrorRecord,
   linkedEventSaveBlockReason,
   mergeExternalIntoLinked,
   resolveCalendarWriteOverride,
   stableExternalCandidates,
   summarizeCalendarSync,
+  unconfirmedCalendarWriteRecord,
 } from "../src/calendar-sync.ts";
-import { recordFromFrontmatter, serializeEventNote, updateEventNote } from "../src/event-note.ts";
+import { eventNotePath, recordFromFrontmatter, serializeEventNote, updateEventNote } from "../src/event-note.ts";
 import {
   EventKitMutationError,
   eventKitMutationDefinitelyDidNotCommit,
@@ -95,11 +98,14 @@ function loadMethods(file: string, names: string[], dependencies: Record<string,
     CALENDAR_EVENT_DELETE_CONFIRMATION,
     CALENDAR_NOTE_DELETE_CONFIRMATION,
     CALENDAR_RECREATE_CONFIRMATION,
+    CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE,
     CalendarPartialActionError,
     eventKitMutationDefinitelyDidNotCommit,
     eventSyncHash,
+    hasUnconfirmedCalendarWrite,
     isCalendarNoteErrorRecord,
     stableExternalCandidates,
+    unconfirmedCalendarWriteRecord,
     ...dependencies,
   };
   return new Function(...Object.keys(resolvedDependencies), `${compiled}\nreturn new Harness();`)(...Object.values(resolvedDependencies)) as Harness;
@@ -1012,11 +1018,13 @@ test("an imported all-day note keeps its on-disk editor baseline until explicit 
       writes = 0;
       const preview = await plugin.performCalendarRefresh(false);
       assert.equal(preview.errors, state === "error" ? 1 : 0);
-      assert.equal(preview.pending, state === "pending" ? 1 : 0);
+      assert.equal(preview.unavailable, state === "pending" ? 1 : 0);
       assert.equal(writes, 0);
       const beforeSync = plugin.calendarEvents[0];
-      assert.equal(beforeSync.syncState, state);
-      if (state === "error") {
+      assert.equal(beforeSync.syncState, state === "pending" ? "unavailable" : "error");
+      if (state === "pending") {
+        assert.equal(beforeSync.unavailableReason, "write-result-unknown");
+      } else {
         assert.equal(beforeSync.pendingDirection, undefined);
         assert.equal(beforeSync.conflictExternal, undefined);
         assert.equal(beforeSync.unavailableReason, "setup-or-read-failure");
@@ -1507,10 +1515,187 @@ for (const source of ["linked", "external"] as const) {
     assert.match(notices[0], /could not confirm.*check Apple Calendar.*sync before saving again/i);
     assert.equal(notes.size, 1);
     assert.equal(notes.get(path)?.syncState, "unavailable");
+    assert.equal(notes.get(path)?.unavailableReason, "write-result-unknown");
     assert.equal(notes.get(path)?.clientRequestId, draft.id);
     await assert.rejects(plugin.saveCalendarEvent(draft), /Ordinary Save is blocked/);
     assert.equal(writes, 1);
     assert.equal(notices.length, 1);
+  });
+}
+
+for (const recoveryRecord of ["unconfirmed write marker", "pending stage", "legacy recovery note"] as const) {
+  test(`a restarted Calendar recovers from the ${recoveryRecord} without creating a second event`, async () => {
+    class TestFile {
+      readonly path: string;
+      stat = { mtime: 100 };
+      constructor(path: string) { this.path = path; }
+    }
+    const draft: CalendarEventRecord = {
+      id: "evt_lost_calendar_response", title: "Lost Calendar response", source: "linked", calendar: "QA A",
+      appleCalendarId: "cal_qa", allDay: false,
+      start: "2027-01-06T14:00:00.000Z", end: "2027-01-06T15:00:00.000Z",
+    };
+    const file = new TestFile(eventNotePath(draft));
+    const calendar = { id: "cal_qa", title: "QA A", writable: true };
+    let markdown = "";
+    let createdNotes = 0;
+    let savedOutside: CalendarEventRecord | undefined;
+    let visibleOutside: CalendarEventRecord | undefined;
+    let hideAfterNextRead = false;
+    let upserts = 0;
+    let blockMarker = recoveryRecord === "pending stage";
+    const app = {
+      metadataCache: { getFileCache: () => null },
+      vault: {
+        getMarkdownFiles: () => createdNotes ? [file] : [],
+        getFileByPath: (path: string) => createdNotes && path === file.path ? file : null,
+        read: async () => markdown,
+        create: async (path: string, content: string) => {
+          assert.equal(path, file.path);
+          createdNotes += 1;
+          markdown = content;
+          return file;
+        },
+        process: async (_file: TestFile, update: (content: string) => string) => {
+          if (blockMarker) throw new CalendarSnapshotChangedError();
+          markdown = update(markdown);
+          file.stat.mtime += 1;
+        },
+      },
+    };
+    const startRuntime = () => {
+      const plugin = loadMethods("src/main.ts", [
+        "saveCalendarEvent", "pushLinkedEventToCalendar", "preserveAmbiguousCalendarMutation", "writeCalendarNote",
+        "readCalendarNoteSnapshot", "readCalendarNoteSnapshotByPath", "calendarNoteSnapshotForAction",
+        "performCalendarRefresh", "readFreshExternalEvent", "revalidateCalendarWrite", "recreateCalendarEvent",
+        "resolveCalendarConflict",
+      ], {
+        Platform: { isMacOS: true },
+        Notice: class {}, TFile: TestFile,
+        CalendarSnapshotChangedError, calendarEventVersion, calendarFetchWindow, calendarIdentityKeys,
+        classifyLinkedChange, linkedEventSaveBlockReason, mergeExternalIntoLinked, summarizeCalendarSync,
+        normalizeEventKitEvent, eventNotePath, recordFromFrontmatter, serializeEventNote, updateEventNote,
+        // Obsidian supplies the YAML parser on desktop. The note writer emits flat scalar fields here.
+        getFrontMatterInfo: (content: string) => ({ exists: true, frontmatter: content.split("\n---", 1)[0]!.slice(4) }),
+        parseYaml: (frontmatter: string) => Object.fromEntries(frontmatter.split("\n").map((line) => {
+          const separator = line.indexOf(": ");
+          const value = line.slice(separator + 2);
+          return [line.slice(0, separator), /^"|^(?:true|false)$/.test(value) ? JSON.parse(value) : value];
+        })),
+      });
+      Object.assign(plugin, {
+        app,
+        settings: { defaultExternalCalendarId: calendar.id, selectedCalendarIds: [calendar.id] },
+        externalCalendars: [calendar],
+        ambiguousCalendarCreateIds: new Set(), calendarCreatedNotePaths: new Map(), calendarWriteOverrides: new Map(),
+        ensureFolder() {}, uniquePath: (path: string) => path,
+        hasEventKitHelper: () => true, isSelectedWritableCalendar: (id: string) => id === calendar.id,
+        recordIssue() {}, clearIssue() {}, refreshOpenViews() {},
+        refreshCalendarEvents: () => plugin.performCalendarRefresh(false),
+        eventKitBridge: {
+          calendars: async () => [calendar],
+          events: async () => {
+            const outside = visibleOutside;
+            if (hideAfterNextRead) {
+              visibleOutside = undefined;
+              hideAfterNextRead = false;
+            }
+            return outside ? [outside] : [];
+          },
+          lookup: async (id: string) => visibleOutside?.appleItemId === id ? visibleOutside : undefined,
+          upsert: async (event: CalendarEventRecord) => {
+            upserts += 1;
+            assert.equal(upserts, 1, "the original request is the only allowed Calendar write");
+            savedOutside = {
+              ...event, id: "apple:lost_reply", source: "external", notePath: undefined,
+              appleItemId: "lost_reply", appleExternalId: "stable_lost_reply",
+              externalModifiedAt: "2027-01-06T00:00:00.000Z",
+            };
+            throw new EventKitMutationError("Calendar committed but the response was lost", "unknown");
+          },
+        },
+      });
+      return plugin;
+    };
+
+    await startRuntime().saveCalendarEvent(draft);
+    assert.equal(createdNotes, 1);
+    assert.equal(savedOutside?.clientRequestId, draft.id);
+    assert.match(markdown, blockMarker ? /pending-direction: vault/ : /calendar-unavailable-reason: "?write-result-unknown/);
+    if (recoveryRecord === "legacy recovery note") {
+      markdown = markdown.replace(/^calendar-unavailable-reason: .*\n/m, "");
+    }
+    blockMarker = false;
+    markdown += "\nKeep this note body after recovery.\n";
+    file.stat.mtime += 1;
+    const restarted = startRuntime();
+    const pendingMarkdown = markdown;
+    await restarted.performCalendarRefresh(false);
+    assert.equal(restarted.calendarEvents[0]?.unavailableReason, "write-result-unknown");
+    const missing = await restarted.performCalendarRefresh(true);
+    assert.equal(missing.unavailable, 1);
+    assert.equal(markdown, pendingMarkdown, "a list miss must preserve the on-disk recovery record");
+    restarted.settings.selectedCalendarIds = [];
+    await restarted.performCalendarRefresh(true);
+    restarted.settings.selectedCalendarIds = [calendar.id];
+    await restarted.performCalendarRefresh(false);
+    assert.equal(restarted.calendarEvents[0]?.unavailableReason, "write-result-unknown");
+    assert.equal(markdown, pendingMarkdown, "toggling Calendar selection must preserve recovery");
+
+    const unresolved = restarted.calendarEvents[0];
+    const stale = { ...unresolved, unavailableReason: undefined, syncState: "clean" };
+    await assert.rejects(restarted.saveCalendarEvent(stale), /Retry(?: full)? Sync/i);
+    const staleRecreate = { ...unresolved, unavailableReason: "unknown" };
+    restarted.calendarEvents = [staleRecreate];
+    await assert.rejects(
+      restarted.recreateCalendarEvent(staleRecreate, CALENDAR_RECREATE_CONFIRMATION, calendar.id, [calendar.id]),
+      /Retry(?: full)? Sync/i,
+    );
+    assert.equal(markdown, pendingMarkdown, "neither stale action may stage another write");
+
+    assert.ok(savedOutside);
+    visibleOutside = { ...savedOutside, clientRequestId: "other_request" };
+    assert.equal((await restarted.performCalendarRefresh(true)).unavailable, 1);
+    assert.equal(markdown, pendingMarkdown, "equivalent visible details do not establish event identity");
+    visibleOutside = savedOutside;
+    hideAfterNextRead = true;
+    assert.equal((await restarted.performCalendarRefresh(true)).unavailable, 1);
+    assert.equal(restarted.calendarEvents[0]?.unavailableReason, "write-result-unknown");
+    assert.equal(markdown, pendingMarkdown, "a miss on revalidation must leave recovery pending");
+
+    const differentOutside = { ...savedOutside, title: "A different Calendar title" };
+    visibleOutside = differentOutside;
+    assert.equal((await restarted.performCalendarRefresh(false)).unavailable, 1);
+    assert.equal((await restarted.performCalendarRefresh(true)).conflicts, 1);
+    const comparison = restarted.calendarEvents[0];
+    assert.equal(comparison.unavailableReason, "write-result-unknown");
+    assert.equal(comparison.conflictExternal?.title, differentOutside.title);
+    await assert.rejects(restarted.resolveCalendarConflict(comparison, "vault"), CalendarPartialActionError);
+    assert.equal(markdown, pendingMarkdown, "the comparison and rejected Vault choice must preserve recovery");
+    assert.equal(upserts, 1, "Sync and the rejected Vault choice cannot overwrite Calendar");
+
+    let expectedOutside = savedOutside;
+    if (recoveryRecord === "unconfirmed write marker") {
+      visibleOutside = { ...differentOutside, title: "Calendar changed after review" };
+      await assert.rejects(restarted.resolveCalendarConflict(comparison, "external"), /conflict changed|review.*changed/i);
+      assert.equal(markdown, pendingMarkdown, "a stale Calendar choice cannot change the recovery note");
+      assert.equal((await restarted.performCalendarRefresh(true)).conflicts, 1);
+      await restarted.resolveCalendarConflict(restarted.calendarEvents[0], "external");
+      expectedOutside = visibleOutside;
+    }
+    visibleOutside = expectedOutside;
+    assert.deepEqual(await restarted.performCalendarRefresh(true), { conflicts: 0, unavailable: 0, errors: 0, pending: 0 });
+    const { event: clean } = await startRuntime().readCalendarNoteSnapshotByPath(file.path);
+    assert.equal(clean?.syncState, "clean");
+    assert.equal(clean?.title, expectedOutside.title);
+    assert.equal(clean?.appleItemId, "lost_reply");
+    assert.equal(clean?.clientRequestId, draft.id);
+    assert.equal(clean?.syncHash, eventSyncHash(expectedOutside));
+    assert.equal(clean?.unavailableReason, undefined);
+    assert.equal(clean?.pendingDirection, undefined);
+    assert.match(markdown, /Keep this note body after recovery/);
+    assert.equal(upserts, 1);
+    assert.equal(createdNotes, 1);
   });
 }
 
