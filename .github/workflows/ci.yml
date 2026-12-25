@@ -177,6 +177,9 @@ jobs:
     name: Package requested Calendar helper
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.calendar_helper_source != ''
+    permissions:
+      contents: read
+      actions: read
     # Keep universal builds off the capacity-constrained macOS arm64 queue.
     runs-on: macos-15-intel
     timeout-minutes: 20
@@ -243,6 +246,9 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ steps.helper-upload.outputs.artifact-id }}
+          # Use REST by immutable ID, avoiding the internal immediate-visibility race.
+          github-token: ${{ github.token }}
+          digest-mismatch: error
           path: dist/downloaded-helper
 
       - name: Verify downloaded helper and preserved executable permissions

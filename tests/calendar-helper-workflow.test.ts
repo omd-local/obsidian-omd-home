@@ -67,6 +67,18 @@ test("helper artifact is opt-in, follows required verify and is verified after d
   assert.doesNotMatch(helperJob, /continue-on-error|pull_request_target|omd-eventkit (?:calendars|events|lookup|upsert|delete)/u);
 });
 
+test("helper download uses the authenticated REST path for the uploaded immutable ID without weakening verification", () => {
+  assert.match(helperJob, /permissions:\n +contents: read\n +actions: read/u);
+  const download = helperJob.split("- name: Download uploaded helper by artifact identity")[1]?.split("\n      - name:")[0];
+  assert.ok(download);
+  assert.match(download, /uses: actions\/download-artifact@v8/u);
+  assert.match(download, /artifact-ids: \$\{\{ steps\.helper-upload\.outputs\.artifact-id \}\}/u);
+  assert.match(download, /github-token: \$\{\{ github\.token \}\}/u);
+  assert.match(download, /digest-mismatch: error/u);
+  assert.doesNotMatch(download, /continue-on-error|digest-mismatch: (?:warn|ignore)|name:/u);
+  assert.doesNotMatch(helperJob, /(?:actions|contents): write/u);
+});
+
 test("helper packaging runs pure Swift regressions before building and verifies the independent N05 evidence tooling", () => {
   const tests = helperJob.indexOf("swift test --package-path helper-source/eventkit-helper");
   assert.ok(tests >= 0, "the helper source must pass its Swift test target");
