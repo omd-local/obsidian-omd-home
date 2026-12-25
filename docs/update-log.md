@@ -2,6 +2,15 @@
 
 <a id="unreleased"></a>
 
+## 0.2.6
+
+- Keep the status indicators clear of their text in Capture and processing,
+  AI answers, and Calendar.
+
+This UI hotfix is based on the 0.2.5 release. Get it from the
+[0.2.6 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.6)
+or the Community directory when offered.
+
 <a id="025-candidate"></a>
 
 ## 0.2.5

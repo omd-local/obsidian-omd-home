@@ -3,30 +3,32 @@
 <a id="first-install-and-optional-candidate-testing-home-024--omd-cli-030b6"></a>
 <a id="first-install-and-optional-candidate-testing-home-025-candidate--omd-cli-030b6"></a>
 
-# First install and optional candidate testing: Home 0.2.5 / OMD CLI 0.3.0b6
+<a id="first-install-and-optional-candidate-testing-home-025--omd-cli-030b6"></a>
+
+# First install and optional candidate testing: Home 0.2.6 / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
 
 <a id="validate-the-025-candidate"></a>
 
-## Validate the 0.2.5 release
+<a id="validate-the-025-release"></a>
 
-Install Home **0.2.5** from the [public 0.2.5 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.5)
+## Validate the 0.2.6 release
+
+Install Home **0.2.6** from the [public 0.2.6 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.6)
 or the Community directory when that version is offered. For an explicitly
 identified unreleased test package, use **Optional: test a CI candidate** below
 and verify its build identity first. Use a separate test vault for first-install
 checks, and preserve existing `data.json` when updating.
 
-This release adds daily npm audit/verification, CodeQL scans and scheduled
-Dependabot update PRs. Both README languages now explain local tool discovery,
-inherited environment and user permissions, and clipboard writes when you choose
-Copy. Plugin runtime behavior is unchanged from 0.2.4. Check the matching commit's
-workflow results and README disclosures; these instructions do not record completed tests
-or certify every dependency or native integration.
+This hotfix gives the status indicators in Capture and processing, AI answers,
+and Calendar their own space beside the text. It is based on the 0.2.5 Release.
+The 0.2.6 release tag identifies the hotfix source; current `main` CI packages
+may contain later development work.
 
 **Already installed from the directory?** Open **Settings → Community plugins → Check for updates**,
 then select **Update** beside OMD Home when offered. Confirm the installed version
-is **0.2.5**. If that version is not offered, use the manual Release instructions
+is **0.2.6**. If that version is not offered, use the manual Release instructions
 below, preserving `data.json`. The plugin does not update OMD, models or helpers.
 
 <a id="testing-the-024-candidate"></a>
@@ -34,8 +36,7 @@ below, preserving `data.json`. The plugin does not update OMD, models or helpers
 
 ## First-install regression checks
 
-These checks cover existing runtime behavior retained from 0.2.4. They are
-validation steps, not a record of completed tests or new runtime fixes in 0.2.5.
+These steps cover the status indicator fix and existing first-install behavior.
 
 After enabling the tested build, check:
 
@@ -43,11 +44,14 @@ After enabling the tested build, check:
    setting such as **Whisper** or **Calendar** and open its matching section.
    On older supported Obsidian versions, open the plugin's settings normally.
 2. Change a setting that refreshes the page, and confirm its controls update and
-   saved values remain after reopening settings. Check Capture, AI, Calendar
+   saved values remain after reopening settings. Check Capture, AI, Calendar,
    and Home controls in both light and dark themes and a narrow window.
-3. Open a captured note's generated Source callout. Its capture time should
+3. Connect the engine in a clean test vault and keep the optional Calendar helper
+   uninstalled. Confirm that **OMD ready**, **Verify answer model**, and
+   **Calendar helper unavailable** each leave a gap beside the label and description.
+4. Open a captured note's generated Source callout. Its capture time should
    remain readable; the note's Markdown and original timestamp must stay intact.
-4. For optional transcription, independently install the selected Whisper model
+5. For optional transcription, independently install the selected Whisper model
    using the Mac guide before capturing audio. A missing model must give manual
    setup guidance rather than start a model download.
 
@@ -58,7 +62,7 @@ raw screenshots and detailed acceptance records in private storage.
 ## Stable release alternative
 
 Start with a separate vault if you want to try Home safely. Install the public
-Home **0.2.5** using the directory or manual Release route below,
+Home **0.2.6** using the directory or manual Release route below,
 and the same OMD **0.3.0b6 beta** backend for Capture and
 optional DeepSeek. Installing the plugin does not install OMD, tools or models.
 
@@ -72,7 +76,7 @@ Use the [English Mac guide](https://github.com/omd-local/obsidian-omd-home/blob/
 or [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#install-plugin)
 for the complete walkthrough. If you need a manual installation, download `main.js`,
 `manifest.json` and `styles.css` from the public
-[Home 0.2.5 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.5),
+[Home 0.2.6 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.6),
 then follow the guide's **3B** steps. Do not use **Source code (zip)** as an installable plugin.
 
 If a Homebrew installation reports **Xcode alone is not sufficient on Tahoe**,
@@ -163,13 +167,13 @@ status separately from **Task** activity; an idle task does not mean OMD is read
 - Calendar QA: use the [matching precompiled helper guide](calendar-helper-download.md)
   and compare the helper and plugin `source_commit` values. Download, verify and
   extract it manually; no Swift or Xcode is needed. This is a non-notarized test
-  helper, not an addition to the public 0.2.5 Release. Plugin installation and
+  helper, not an addition to the public 0.2.6 Release. Plugin installation and
   updates do not install or update it. Basic Capture and Markdown events do not need it.
 - Transcription and OCR: use the relevant optional sections of the Mac guide.
   The core wheel does not install these tools, helpers or models.
 
 iPhone capture, SSH/URI pairing and experimental answer-verification prototypes
-are outside Home 0.2.5. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
+are outside Home 0.2.6. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
 repeatable checks and the [release checklist](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/release-checklist.md) for release gates.
 Keep detailed manual results and raw screenshots in private storage.
 
