@@ -1167,12 +1167,22 @@
   --omd-status-accent: var(--omd-muted);
   position: relative;
 }
-.omd-settings-omd-status::before,
-.omd-settings-calendar-status::before,
-.omd-settings-model-status::before {
+.omd-settings .setting-item:is(
+  .omd-settings-omd-status,
+  .omd-settings-calendar-status,
+  .omd-settings-model-status
+) {
+  padding-inline-start: 12px;
+}
+/* Obsidian uses ::before for grouped setting dividers. Keep the accent
+   separate so host divider positioning and first-row rules cannot move it. */
+.omd-settings-omd-status::after,
+.omd-settings-calendar-status::after,
+.omd-settings-model-status::after {
   content: "";
   position: absolute;
-  inset: 10px auto 10px 0;
+  inset-block: 10px;
+  inset-inline-start: 0;
   width: 3px;
   border-radius: 0 2px 2px 0;
   background: var(--omd-status-accent);
@@ -1305,7 +1315,6 @@
 }
 .omd-settings-model-status {
   margin-top: -4px;
-  padding-left: 12px;
   border: 1px solid var(--omd-line);
   background: var(--omd-panel-alt);
 }
