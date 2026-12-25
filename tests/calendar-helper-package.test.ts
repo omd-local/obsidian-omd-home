@@ -123,6 +123,16 @@ test("download archive preserves executable mode, both checksum layers, and dist
     assert.equal(digest(join(bundle, file)), expected, file);
   }
   assert.deepEqual(JSON.parse(readFileSync(join(bundle, "build-info.json"), "utf8")), info);
+  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+  const verificationStep = workflow.split("- name: Verify downloaded helper and preserved executable permissions")[1]
+    ?.split("- name: Identify matching plugin and helper downloads")[0];
+  const verificationScript = verificationStep?.match(/node --input-type=module <<'JS'\n([\s\S]*?)\n\s+JS\s*$/mu)?.[1];
+  assert.ok(verificationScript, "Execute the actual CI post-download identity checks against the packaged files");
+  writeFileSync(join(bundle, "helper-version.json"), JSON.stringify({ ok: true, version: 3 }));
+  execFileSync(process.execPath, ["--input-type=module"], {
+    cwd: bundle, input: verificationScript, encoding: "utf8",
+    env: { ...process.env, GITHUB_SHA: environment.GITHUB_SHA, HELPER_SOURCE: setup.sourceCommit },
+  });
   const qaGuide = readFileSync(join(bundle, "calendar-qa/README.md"), "utf8");
   const verification = qaGuide.split("\n## 2.")[0];
   assert.doesNotMatch(verification, /\b[a-f0-9]{40}\b/iu, "The offline checklist must work for every candidate");
