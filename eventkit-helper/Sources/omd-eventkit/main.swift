@@ -165,7 +165,11 @@ struct OmdEventKit {
             if let calendarId = input.appleCalendarId, existing.calendar.calendarIdentifier != calendarId {
                 throw HelperError.eventNotFound
             }
-            try requireUnchangedExternalVersion(input.externalModifiedAt, for: existing)
+            try requireWritableUnchangedEvent(
+                input.externalModifiedAt,
+                allowsContentModifications: existing.calendar?.allowsContentModifications,
+                actualModifiedAt: existing.lastModifiedDate
+            )
             event = existing
         } else {
             guard let calendarId = input.appleCalendarId,
@@ -212,15 +216,24 @@ struct OmdEventKit {
             throw HelperError.eventNotFound
         }
         guard event.refresh() else { throw HelperError.eventNotFound }
-        try requireUnchangedExternalVersion(try optionalValue(after: "--modified-at", in: arguments), for: event)
+        try requireWritableUnchangedEvent(
+            try optionalValue(after: "--modified-at", in: arguments),
+            allowsContentModifications: event.calendar?.allowsContentModifications,
+            actualModifiedAt: event.lastModifiedDate
+        )
         try store.remove(event, span: spanValue(try optionalValue(after: "--span", in: arguments) ?? "this"), commit: true)
         try emit(OkResponse())
     }
 }
 
-func requireUnchangedExternalVersion(_ expectedValue: String?, for event: EKEvent) throws {
+func requireWritableUnchangedEvent(
+    _ expectedValue: String?,
+    allowsContentModifications: Bool?,
+    actualModifiedAt: Date?
+) throws {
+    guard allowsContentModifications == true else { throw HelperError.calendarNotFound }
     guard let expectedValue else { throw HelperError.eventChanged }
-    guard let actual = event.lastModifiedDate else { throw HelperError.eventChanged }
+    guard let actual = actualModifiedAt else { throw HelperError.eventChanged }
     let expected = try isoDateTime(expectedValue)
     guard isoString(actual) == isoString(expected) else { throw HelperError.eventChanged }
 }

@@ -98,10 +98,13 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.equal(info.qa_kit_source_commit, environment.GITHUB_SHA);
   assert.deepEqual(Object.keys(info.qa_kit_file_sha256).sort(), [
     "calendar-qa/README.md", "calendar-qa/Start Calendar QA.command",
+    "calendar-qa/calendar-retest-zh.md",
     "calendar-qa/Prepare N09A.command", "calendar-qa/Prepare N09B.command",
     "calendar-qa/fixtures/boundaries.ics", "calendar-qa/fixtures/read-only.ics",
     "calendar-qa/fixtures/recurrence.ics", "calendar-qa/fixtures/scope-b.ics",
+    "calendar-qa/fixtures/future-external.ics",
     "calendar-qa/tools/calendar-native-drop-response.sh", "calendar-qa/tools/n05-future.sh",
+    "calendar-qa/tools/n05-external-snapshot.sh",
     "calendar-qa/tools/n09-prepare.sh",
   ].sort());
   const sourceFile = "eventkit-helper/Info.plist";
@@ -150,8 +153,21 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.match(guide, /ad hoc signed, not Apple notarized/u);
   assert.match(guide, /Command Line Tools\nare not needed/u);
   assert.match(guide, /Check helper/u);
+  assert.match(guide, /18 inner checksums/u);
+  assert.equal(readFileSync(join(bundle, "calendar-qa/calendar-retest-zh.md"), "utf8"), readFileSync("docs/calendar-retest-zh.md", "utf8"));
   assert.doesNotMatch(guide, /xattr -|spctl --|sudo/u);
   assert.equal(readFileSync(join(bundle, "LICENSE"), "utf8"), "Synthetic packaging test license\n");
+});
+
+test("a newly paired plugin and helper use the same source instead of instructions to retain an older plugin", (t) => {
+  const setup = fixture(t);
+  packageHelper({ ...setup, environment: { ...environment, GITHUB_SHA: setup.sourceCommit } });
+  const unpacked = join(setup.root, "paired");
+  mkdirSync(unpacked);
+  execFileSync("tar", ["-xzf", join(setup.outputDir, archiveName), "-C", unpacked]);
+  const guide = readFileSync(join(unpacked, "omd-calendar-helper/INSTALL.md"), "utf8");
+  assert.match(guide, /plugin candidate and helper use the same source_commit/u);
+  assert.doesNotMatch(guide, /a different identity|a different candidate|do not replace the accepted plugin/iu);
 });
 
 test("Calendar setup guides compare package metadata without pinning an earlier candidate", () => {

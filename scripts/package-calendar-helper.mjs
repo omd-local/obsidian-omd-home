@@ -55,16 +55,17 @@ function qaKitFiles() {
       const file = relative(root, path).replaceAll("\\", "/");
       if (info.isSymbolicLink()) throw new Error(`QA kit must not contain symlinks: ${file}`);
       if (info.isDirectory() && ["tools", "fixtures"].includes(file)) visit(path);
-      else if (info.isFile() && /^(?:(?:Start Calendar QA|Prepare N09[AB])\.command|tools\/(?:n05-future|n09-prepare|calendar-native-drop-response)\.sh|fixtures\/(?:boundaries|recurrence|read-only|scope-b)\.ics)$/u.test(file)) {
+      else if (info.isFile() && /^(?:(?:Start Calendar QA|Prepare N09[AB])\.command|tools\/(?:n05-future|n05-external-snapshot|n09-prepare|calendar-native-drop-response)\.sh|fixtures\/(?:boundaries|recurrence|future-external|read-only|scope-b)\.ics)$/u.test(file)) {
         files.push({ file: `calendar-qa/${file}`, source: path });
       } else throw new Error(`Unexpected file in the public synthetic QA kit: ${file}`);
     }
   }
   visit(root);
-  for (const required of ["Start Calendar QA.command", "Prepare N09A.command", "Prepare N09B.command", "tools/n05-future.sh", "tools/n09-prepare.sh", "tools/calendar-native-drop-response.sh", "fixtures/boundaries.ics", "fixtures/recurrence.ics", "fixtures/read-only.ics", "fixtures/scope-b.ics"]) {
+  for (const required of ["Start Calendar QA.command", "Prepare N09A.command", "Prepare N09B.command", "tools/n05-future.sh", "tools/n05-external-snapshot.sh", "tools/n09-prepare.sh", "tools/calendar-native-drop-response.sh", "fixtures/boundaries.ics", "fixtures/recurrence.ics", "fixtures/future-external.ics", "fixtures/read-only.ics", "fixtures/scope-b.ics"]) {
     if (!files.some(entry => entry.file === `calendar-qa/${required}`)) throw new Error(`Missing QA kit file: ${required}`);
   }
   files.push({ file: "calendar-qa/README.md", source: join(PACKAGING_ROOT, "docs/calendar-qa-kit.md") });
+  files.push({ file: "calendar-qa/calendar-retest-zh.md", source: join(PACKAGING_ROOT, "docs/calendar-retest-zh.md") });
   return files.sort((a, b) => a.file.localeCompare(b.file));
 }
 
@@ -77,6 +78,9 @@ function sourceProtocol(sourceDir) {
 }
 
 function installationGuide(info) {
+  const pairing = info.source_commit === info.workflow_source_commit
+    ? "The plugin candidate and helper use the same source_commit. Download both test packages from this run and verify that their full source_commit values match."
+    : "Keep the already accepted plugin package with this source_commit. The plugin artifact in this helper run comes from another workflow revision and has a different identity; download only the helper artifact.";
   return `# Calendar helper test package / 日历 helper 测试包
 
 This optional helper matches OMD Home ${info.plugin_version}, source commit
@@ -104,8 +108,7 @@ are not needed on the test computer.
    \`\`\`
 
    Expected: one outer and ${Object.keys(info.qa_kit_file_sha256).length + 4} inner checksums are OK. Compare build-info.json's source_commit with
-   the already accepted plugin package before running the helper. Keep that plugin
-   package: a plugin artifact in this helper's newer run has a different identity.
+   the matching plugin package before running the helper. ${pairing}
    Then, in the extracted omd-calendar-helper folder, run \`./omd-eventkit version\`.
    The version result is
    \`{"ok":true,"version":${info.protocol_version}}\`.
@@ -134,7 +137,8 @@ are not needed on the test computer.
 ## Ready-to-use Calendar QA / 免复制测试工具
 
 After verifying both checksum layers and matching the plugin source, open
-\`calendar-qa/README.md\`. The same download now contains four ready-made synthetic
+\`calendar-qa/calendar-retest-zh.md\` for the current minimum retest, or
+\`calendar-qa/README.md\` for the full plan. The same download contains five ready-made synthetic
 ICS files, \`calendar-qa/Prepare N09A.command\` and \`calendar-qa/Prepare N09B.command\`.
 Double-click the matching N09 entry to create a fresh private session and get
 case-specific instructions, current wrapper and real-helper restore paths.
@@ -146,12 +150,12 @@ initial permission denial/grant in Obsidian before choosing a Calendar test.
 Only the advanced tests/server need an existing Python 3.7+ runtime; the launcher
 never installs it. Stop if unavailable; do not install developer tools for QA.
 
-同包提供四份合成日历资料、两个独立的 N09A/N09B 双击准备入口、N05 和离线说明。
+同包提供五份合成日历资料、两个独立的 N09A/N09B 双击准备入口、N05 三阶段快照和离线说明。
 每次准备生成新目录和当前路径说明，可明确选择复制 wrapper 路径；不会自动创建事件。
 完成校验、首次拒绝和授权后，按 README 双击菜单；N05 需要明确确认才写入测试日历，
 N09 只准备故障 wrapper，随后在 Obsidian 手动 Save 一次并立即恢复真实 helper。
 测试记录仅留在本机私有目录，不会上传。工具来自 workflow/qa_kit_source_commit，
-helper 来自 source_commit；两者身份分别记录，不替换已验收插件。
+helper 来自 source_commit；两者身份分别记录，插件与 helper 必须对应同一源码提交。
 
 ## Signing / 签名状态
 

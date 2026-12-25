@@ -3009,7 +3009,16 @@ export default class OmdHomePlugin extends Plugin {
   }
 
   private async readCalendarNoteSnapshotByPath(path: string): Promise<CalendarNoteSnapshot> {
-    const abstract = this.app.vault.getFileByPath(path);
+    let abstract = this.app.vault.getFileByPath(path);
+    // A note just created here may not be indexed yet. Still require the
+    // indexed file's current bytes; never fall back to a staged snapshot.
+    for (let retry = 0;
+      !(abstract instanceof TFile) && this.calendarWriteOverrides?.has(path) && !this.unloaded && retry < 3;
+      retry++
+    ) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 25));
+      abstract = this.app.vault.getFileByPath(path);
+    }
     if (!(abstract instanceof TFile)) {
       return { event: null, markdown: "", error: "The event note no longer exists" };
     }
@@ -3609,8 +3618,13 @@ export default class OmdHomePlugin extends Plugin {
       await this.refreshCalendarEvents();
       throw new Error("This conflict changed after the comparison opened. Nothing was written. Review the refreshed versions and choose again.");
     }
-    if (choice === "vault" && !this.isSelectedWritableCalendar(freshOutside.appleCalendarId ?? "")) {
-      throw new Error("The linked Calendar is no longer selected and writable");
+    if (choice === "vault") {
+      if (freshOutside.readOnly) {
+        throw new Error("This Calendar is read-only. Use the Calendar version to update the note, or Detach to keep your note changes without writing to Calendar.");
+      }
+      if (!this.isSelectedWritableCalendar(freshOutside.appleCalendarId ?? "")) {
+        throw new Error("The linked Calendar is no longer selected and writable");
+      }
     }
     if (choice === "external") {
       try {
@@ -3694,12 +3708,27 @@ export default class OmdHomePlugin extends Plugin {
         saved.appleCalendarId = targetId;
         const linked = await this.pushLinkedEventToCalendar(saved, noteSnapshot?.markdown);
         if (createKey && linked.notePath) this.calendarCreatedNotePaths?.set(createKey, linked.notePath);
-        if (linked.syncState === "unavailable" && this.ambiguousCalendarCreateIds?.has(event.id)) {
+        const unconfirmedCreate = linked.syncState === "unavailable" && this.ambiguousCalendarCreateIds?.has(event.id);
+        const unverifiedInitialLink = createKey && event.appleItemId && linked.syncState === "error" && !linked.syncHash;
+        if (unconfirmedCreate) {
           notifyUnconfirmedSave();
-        } else if (createKey && event.appleItemId && linked.syncState === "error" && !linked.syncHash && !this.unloaded) {
-          new Notice("The note was saved, but OMD Home could not verify its Apple Calendar link. Run sync before editing.", 12_000);
+        } else if (unverifiedInitialLink) {
+          if (!this.unloaded) {
+            new Notice("The note was saved, but OMD Home could not verify its Apple Calendar link. Run sync before editing.", 12_000);
+          }
         }
         await this.refreshCalendarEvents();
+        if (linked.syncState !== "clean" && !unconfirmedCreate && !unverifiedInitialLink) {
+          if (linked.unavailableReason === "write-result-unknown") {
+            throw new CalendarPartialActionError(CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+          }
+          if (linked.conflictExternal?.readOnly) {
+            throw new CalendarPartialActionError("The Calendar is now read-only. Your edits are in the note. Use the Calendar version or Detach to keep your note changes.");
+          }
+          throw new CalendarPartialActionError(linked.syncState === "conflict"
+            ? "The Calendar event changed after this editor opened. Nothing was overwritten. Review the refreshed versions in Calendar and choose which version to keep."
+            : "Calendar could not be checked safely. Nothing was overwritten. Open the event in Calendar and choose Retry sync after checking Calendar access.");
+        }
         return;
       } finally {
         if (createKey) this.calendarNoteCreateInFlight?.delete(createKey);
@@ -3718,6 +3747,7 @@ export default class OmdHomePlugin extends Plugin {
           if (!fresh) {
             throw new Error("The Calendar event could not be located safely. Nothing was overwritten; run Sync and try again.");
           }
+          if (fresh.readOnly) throw new Error("This Calendar is now read-only. Run Sync before editing.");
           if (!fresh.appleCalendarId || !this.isSelectedWritableCalendar(fresh.appleCalendarId)) {
             throw new Error("The Calendar event moved to a calendar that is not selected and writable. Nothing was overwritten; update Calendar settings or run Sync.");
           }
@@ -3779,6 +3809,7 @@ export default class OmdHomePlugin extends Plugin {
       if (!event.appleItemId) throw new Error("This Calendar event no longer has a deletable Calendar identity. Run Sync.");
       const fresh = await this.eventKitBridge.lookup(event.appleItemId, event.occurrenceDate, event.start);
       if (!fresh) throw new Error("The Calendar event no longer exists. Run Sync to refresh Calendar.");
+      if (fresh.readOnly) throw new Error("This Calendar is now read-only. Nothing was deleted.");
       if (!fresh.appleCalendarId || !this.isSelectedWritableCalendar(fresh.appleCalendarId)) {
         throw new Error("The Calendar event moved to a calendar that is not selected and writable. Nothing was deleted; update Calendar settings or run Sync.");
       }
@@ -3817,6 +3848,9 @@ export default class OmdHomePlugin extends Plugin {
       return;
     }
     const snapshot = await this.calendarNoteSnapshotForAction(event);
+    if (hasUnconfirmedCalendarWrite(snapshot.event)) {
+      throw new CalendarPartialActionError(CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+    }
     let freshOutside: CalendarEventRecord | undefined;
     if (deleteExternal && event.appleItemId) {
       // Deletion still resolves its target without a calendar scope.
@@ -3824,6 +3858,7 @@ export default class OmdHomePlugin extends Plugin {
       if (!freshOutside) {
         throw new Error("Calendar could not safely locate the linked event. Nothing was detached or deleted; run Sync and review the event.");
       }
+      if (freshOutside.readOnly) throw new Error("This Calendar is now read-only. Nothing was detached or deleted.");
       if (!freshOutside.appleCalendarId || !this.isSelectedWritableCalendar(freshOutside.appleCalendarId)) {
         throw new Error("The Calendar event moved to a calendar that is not selected and writable. Nothing was deleted; update Calendar settings or detach without deleting Calendar data.");
       }
@@ -4203,7 +4238,7 @@ export default class OmdHomePlugin extends Plugin {
           Boolean(stagedSnapshot.event.externalModifiedAt)
           && freshOutside.externalModifiedAt !== stagedSnapshot.event.externalModifiedAt
         ) || !["clean", "vault"].includes(change);
-      if (externalChanged) {
+      if (freshOutside.readOnly || externalChanged) {
         return await this.writeCalendarNote({
           ...staged,
           syncState: "conflict",

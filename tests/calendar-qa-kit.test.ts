@@ -34,7 +34,13 @@ const args = process.argv.slice(2);
 fs.appendFileSync(log, JSON.stringify(args) + '\\n');
 const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
 if (args[0] === 'version') console.log(JSON.stringify(state.mode==='reverse-version'?{version:3,ok:true}:{ok:true,version:3}));
-else if (args[0] === 'calendars') console.log(JSON.stringify({ok:true,calendars:state.calendars}));
+else if (args[0] === 'calendars') {
+  if(state.mode==='denied') { console.error('Calendar access unavailable'); process.exit(1); }
+  if(state.mode==='invalid-calendars') console.log('invalid JSON');
+  else if(state.mode==='scalar-calendars') console.log('false');
+  else if(state.mode==='invalid-calendar-entry') console.log(JSON.stringify({ok:true,calendars:[null]}));
+  else console.log(JSON.stringify({ok:true,calendars:state.calendars}));
+}
 else if (args[0] === 'events') console.log(JSON.stringify({ok:true,events:state.events}));
 else if (args[0] === 'upsert') {
   const event = JSON.parse(fs.readFileSync(0,'utf8'));
@@ -328,4 +334,66 @@ test("N09 preparation rejects an unsafe active-session location before reading C
     assert.deepEqual(s.calls(), [["version"]], condition);
     assert.equal(s.writes().length, 0);
   }
+});
+
+test("N09 failed preflight leaves no fault directory and can be retried after restoring access", (t) => {
+  for (const mode of ["denied", "invalid-calendars", "scalar-calendars", "invalid-calendar-entry", "missing-calendar", "read-only-calendar", "invalid-id"]) {
+    const s = setup(t, mode);
+    if (mode === "missing-calendar") {
+      s.state.calendars = [];
+      writeFileSync(s.statePath, JSON.stringify(s.state));
+    }
+    if (mode === "read-only-calendar") s.state.calendars[0].allowsModifications = false;
+    if (mode === "invalid-id") s.state.calendars[0].id = " ";
+    writeFileSync(s.statePath, JSON.stringify(s.state));
+    const failed = s.run("tools/n09-prepare.sh");
+    assert.notEqual(failed.status, 0, mode);
+    assert.match(failed.stderr, /Stop:/u, mode);
+    assert.equal(existsSync(join(s.work, "fault")), false, mode);
+    assert.equal(readdirSync(s.work).some(name => name.startsWith(".n09-calendars.")), false, mode);
+    s.state.mode = "normal";
+    s.state.calendars = [{ id: "qa-a", title: "OMD QA A", allowsModifications: true }];
+    writeFileSync(s.statePath, JSON.stringify(s.state));
+    const retry = s.run("tools/n09-prepare.sh");
+    assert.equal(retry.status, 0, retry.stderr);
+    assert.equal(s.writes().length, 0);
+  }
+});
+
+test("N09 existing evidence is preserved before any preflight or rearming", (t) => {
+  const s = setup(t);
+  mkdirSync(join(s.work, "fault"));
+  const evidence = join(s.work, "fault", "keep.txt");
+  writeFileSync(evidence, "retain this evidence");
+  const failed = s.run("tools/n09-prepare.sh");
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /Restore the real helper/u);
+  assert.match(failed.stderr, /fresh QA attempt/u);
+  assert.equal(readFileSync(evidence, "utf8"), "retain this evidence");
+  assert.deepEqual(s.calls(), []);
+  assert.equal(existsSync(join(s.work, "fault/calendar-native-drop-next-upsert")), false);
+});
+
+
+test("N05-B menu stage cancellation does not access Calendar", (t) => {
+  const s = setup(t);
+  const result = s.run("Start Calendar QA.command", [], "5\ncancel\nq\n");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Snapshot stage:/u);
+  assert.match(result.stdout, /Cancelled; choose a valid snapshot stage/u);
+  assert.deepEqual(s.calls(), [["version"]]);
+});
+
+test("N05-B menu confirms the separate synthetic calendar and takes only a read snapshot", (t) => {
+  const s = setup(t);
+  s.state.calendars[0].title = "OMD QA Future External";
+  for (const event of s.state.events) event.title = "OMD QA recurrence external";
+  writeFileSync(s.statePath, JSON.stringify(s.state));
+  const result = s.run("Start Calendar QA.command", [], "5\n1\nOMD QA Future External\nq\n");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Snapshot matches this stage/u);
+  assert.match(result.stdout, /Type OMD QA Future External/u);
+  assert.equal(s.writes().length, 0);
+  assert.deepEqual(s.calls(), [["version"], ["calendars"],
+    ["events", "--start", "2027-01-01T00:00:00Z", "--end", "2027-03-01T00:00:00Z", "--calendars", "qa-a"]]);
 });

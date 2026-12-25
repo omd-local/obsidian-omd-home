@@ -9,9 +9,13 @@ start as **NOT RUN**.
 
 ## 1. 下载、校验和首次授权 / Verify before granting access
 
-1. 保留已经验收的插件候选；从负责人提供的 GitHub Actions 运行下载
-   **omd-calendar-helper-macos-universal**。不要用同一新运行里的另一份插件替换原候选。
-   GitHub 下载需要登录；artifact 有效期 14 天，过期时需按同一源码提交重建。
+1. 从负责人提供的 GitHub Actions 地址下载**修复后的配对候选**：插件包
+   **omd-home-pr-candidate**（手动或 main 运行中可能名为
+   **omd-home-main-candidate**）和 **omd-calendar-helper-macos-universal**。
+   新候选尚未发布时先停止，不用旧包冒充修复版。GitHub 下载需要登录，
+   artifact 有效期 14 天；过期后需要从明确的源码提交重建。
+   两个 artifact 可以来自不同运行，不能仅凭同一次运行或相同版本号判断匹配。
+   保留旧候选与原始结果，把本次修复候选安装到独立空 vault。
 2. 解压外层 ZIP，在 Terminal 输入 `cd ` 后拖入解压目录、按 Return。
    运行以下一段，只有校验成功才会继续解压和检查内部文件：
 
@@ -26,24 +30,29 @@ start as **NOT RUN**.
    )
    ```
 
-3. 在原插件包的解压目录也运行 `shasum -a 256 -c SHA256SUMS`。两份包的每项校验
-   都必须为 **OK**。打开各自的 `build-info.json`，按下表核对负责人指定的候选。
+3. 插件包也在其解压目录运行 `shasum -a 256 -c SHA256SUMS`，五项必须全部
+   **OK**。分别保留两个包的 `build-info.json`；按以下关系核对负责人公布的
+   修复候选身份，不手填或修改文件来使它们“匹配”：
 
    | 字段 | 期望值 |
    | --- | --- |
    | 插件版本 | 两份 `plugin_version` 均与插件包的 `omd-home/manifest.json` 一致 |
-   | 插件 / helper `source_commit` | 两者完整的 40 位提交号相同，且与指定源码提交一致 |
+   | 插件 / helper `source_commit` | 两者完整的 40 位提交号相同，且与指定的修复提交一致 |
    | 插件 `pull_request_head` | 若存在，应与插件 `source_commit` 相同 |
-   | 插件 `tested_commit` | 记录实际测试的提交。PR 的合并测试提交可能与 `source_commit` 不同 |
-   | helper `workflow_source_commit` / `qa_kit_source_commit` | 两者相同，标识打包脚本和测试工具包的提交。独立打包时可与 `source_commit` 不同 |
-   | 两个包的 `workflow_run_url` | 分别核对并保存对应的 GitHub Actions 运行地址 |
+   | 插件 `tested_commit` | 保存实际测试树身份；PR 合并测试树可能不同于 `source_commit` |
+   | helper `workflow_source_commit` / `qa_kit_source_commit` | 本轮配对复测要求两者均与插件的 `source_commit` 一致 |
+   | 两个包的 `workflow_run_url` | 分别保存实际运行地址，确认来自官方仓库的预期运行 |
    | helper `protocol_version` | `3` |
 
-   仅凭版本号无法确定两个包是否匹配。保留两份构建记录和 helper 的二进制哈希。
-   源码不符、缺文件或校验失败时停止，不混用或手动修包。
+   独立打包的 helper 可能使用其他版本的打包脚本和测试工具包。本轮复测只用上表指定的配对包。
+   校验值、二进制 hash、完整提交和运行地址共同保留，不能只记 `0.2.5`。
+   本包应含 `fixtures/future-external.ics` 和菜单 **5**。身份不符、缺文件或
+   校验失败时停止，不混用或手动修包。
 4. 在专用 macOS 测试账户中使用空 Obsidian vault，不连接个人或公司日历账户。
    单独的 vault **不能隔离系统日历和授权**。把解压目录保留在固定位置；
-   打开上一级目录中的 `INSTALL.md`，手动连接其中的 `omd-eventkit`。
+   将插件的 `main.js`、`manifest.json`、`styles.css` 放入空 vault 的
+   `.obsidian/plugins/omd-home/`，启用 **OMD Home**。打开 helper 包顶层的
+   `INSTALL.md`，手动连接其中的 `omd-eventkit`。
    运行 helper 不需要 Xcode、Swift、Command Line Tools 或 npm。
 5. **先完成首次拒绝，再允许访问：** 在 Obsidian 的 **Settings → OMD Home →
    Calendar** 阅读权限说明，点击 **Check helper**（已检查过时为
@@ -52,7 +61,7 @@ start as **NOT RUN**.
    该子项记 **NOT RUN**，换未授权测试账户；不要重置已有权限。
 6. 保存拒绝结果后，才在测试账户的 **System Settings → Privacy & Security →
    Calendars** 允许实际显示的应用/helper 条目。记录真实名称，回 Obsidian
-   **Refresh calendars**。系统 **Full Access** 范围大于 OMD 的日历筛选，
+   点 **Check helper**（已检查后为 **Refresh calendars**）。系统 **Full Access** 范围大于 OMD 的日历筛选，
    选中日历不是系统级只读授权。然后才运行菜单中的 N05/N09 等日历读取操作。
 
 **Verify both checksum layers and source identity before running anything.**
@@ -70,6 +79,7 @@ also attempts Calendar discovery and may request access.
 | --- | --- |
 | `fixtures/boundaries.ics` | 夏令时资料 → **OMD QA A** |
 | `fixtures/recurrence.ics` | 两串各六次的重复事件 → **OMD QA A** |
+| `fixtures/future-external.ics` | N05-B 独立 UID 的六次重复事件 → **OMD QA Future External**；到 N05-B 才创建并导入 |
 | `fixtures/scope-b.ics` | 未选中范围资料 → **OMD QA B** |
 | `fixtures/read-only.ics` | N08 订阅源；**不要导入到可写日历** |
 
@@ -91,11 +101,13 @@ also attempts Calendar discovery and may request access.
 | **2 — N05 — Future-series protocol write** | 检查专用 A 和六次未修改的 future 序列，再执行一次协议写入 |
 | **3 — N09 — Prepare one response-drop** | 选择 N09A 或 N09B，在新目录准备单次故障 wrapper；此时尚未写入事件 |
 | **4 — N08 — Serve read-only fixture** | 只在 `127.0.0.1:8765` 服务合成资料；以 **Ctrl+C** 停止 |
+| **5 — N05-B — Read-only snapshots** | 选择修改前、Calendar 修改后或 OMD Sync 后；只读保存源数据，不修复事件 |
 | **q — Quit** | 退出菜单 |
 
 N09 也可以直接双击 **Prepare N09A.command** 或 **Prepare N09B.command**，
 无需复制准备命令。两个入口复用菜单的包校验、协议检查及 Python 探测。
-N05/N09 需要确认隔离测试账户并输入 **OMD QA A**，然后才读取日历。
+菜单 **2 / 3** 需要确认隔离测试账户并输入 **OMD QA A**；菜单 **5** 使用
+**OMD QA Future External** 的独立确认。按屏幕提示输入，确认后才读取日历。
 本地读取也可能产生系统授权提示；首次拒绝必须先在 Obsidian 完成。
 
 N05/N09 与本地订阅服务需要**已经独立安装且可用的 Python 3.7+**。
@@ -107,11 +119,14 @@ Private results are created outside the downloaded bundle:
 
 `~/Library/Application Support/OMD Home Calendar QA/<helper SHA-256>/`
 
-保留菜单打印的实际绝对路径。N05 的 `evidence/n05/` 存在时会拒绝重复写入。
+保留菜单打印的实际绝对路径。N05-A 的 `evidence/n05/`、N05-B 的
+`evidence/n05-external/<stage>/` 存在时拒绝覆盖；不要删除证据来重试。
 新 N09 入口每次创建独立的 N09A/N09B 私有目录，内含 `fault/` 和
 `NEXT-STEPS.txt`；不覆盖此前结果。**不要删除旧目录来重试未知结果。**
 
 ### N05：协议写入与外部改动导入是两项
+
+**N05-A — OMD helper 协议写入：**
 
 1. 先用菜单 **2**。A 中 `OMD QA recurrence future` 必须恰有六次未改动的
    每周事件；有重复日历名、缺身份/版本或序列不符会在写入前停止。
@@ -119,21 +134,43 @@ Private results are created outside the downloaded bundle:
 2. 通过标准：前两次仍为原题，第三次至第六次变为
    `OMD QA future 3 onward`，六次时间和总数不变；脚本结果与 Calendar、
    OMD 的 Sync 后显示均一致。私有 JSON 不是完整原生验收的替代。
-3. 再建独立可写日历 **OMD QA Future External**，向其中导入
-   `recurrence.ics` 一次。OMD 暂时只选择该日历；在 Calendar 修改这份
-   future 序列的第三次，选择 Apple 的“这次及以后”（文案随系统变化）。
-   Sync 后验证前两次不变、后四次反映新标题、总数仍六次。
-4. 完成后恢复仅选择 A，默认日历恢复 A。两个子项都通过才标 N05 **PASS**。
-   OMD 当前编辑器没有 **This and future** 选项；菜单只测 helper 协议。
+
+**N05-B — Apple Calendar 外部修改后由 OMD 读取：**
+
+1. 新建唯一命名的可写日历 **OMD QA Future External**，只向它导入一次
+   `fixtures/future-external.ics`。这份资料使用独立 UID，初始标题为
+   **OMD QA recurrence external**；不要再次导入 A 的 `recurrence.ics`。
+   OMD **Refresh calendars** 后暂时只选择 External，Sync 并记录六次。
+2. 打开菜单 **5**，选择 **1 — Before editing**（`before-edit`）。必须确认源快照恰有六次未修改事件。
+   六次开始时间为 `2027-01-05、12、19、26、02-02、02-09` 的 `23:00Z`，
+   每次一小时；Auckland 对应次日中午。比较 UTC 瞬间，不改变事件钟点。
+3. 在 Apple Calendar 打开第三次，将标题改为
+   **OMD QA external 3 onward**，选择 Apple 的“这次及以后”
+   （**All Future Events**，具体文案随系统变化）。只做一次标题修改。
+4. **先不要在 OMD Sync。** 回菜单 **5 → 2 — After editing in Calendar**（`after-edit`）；应为前两次原题、
+   后四次新题，共六次，时间和时长不变。在 Calendar 直接导航到前两次确认，
+   不仅依赖标题搜索。快照失败、缺事件或 Calendar 显示异常时停止并保留现场；
+   此时还不能把问题归因于 OMD Sync。
+5. 上一步通过后，回 OMD 点 **Sync**，检查同样的六次及标题分布，再用菜单
+   **5 → 3 — After OMD Sync**（`after-sync`）保存第三份源快照。OMD List、Calendar 和三阶段源证据
+   应一致。原始 JSON 与 `summary.json` 仅留在私有证据目录。
+6. 完成后恢复仅选择 A，**Default calendar → OMD QA A**。N05-A、N05-B 都通过
+   才标 N05 **PASS**。OMD 编辑器目前没有 **This and future** 选项；A 测协议，
+   B 测外部修改后的读取，不能互相替代。
 
 **恢复：** 任一错误先检查已保存 JSON 和 Calendar 实际状态；写入可能已经发生，
-不要重复运行或在旧序列上叠加导入。保留证据后交负责人确认，再使用新的测试日历。
+不要重复运行写入、重复导入或猜测重建缺失事件。独立 UID 是隔离测试资料的改进，
+不证明先前问题由 UID 冲突造成。保留三阶段证据后交负责人确认；如需重做，
+由负责人准备新尝试和新合成身份，不覆盖本次记录。
 
 ### N09A / N09B：分别双击准备、只保存一次、恢复真实 helper 后先重启再同步
 
 两个入口只准备故障，不创建事件、不改 Obsidian 设置，也不安装 Python。
 首次使用前按第 1 节校验两层 checksum 和两份包的 source_commit，连接真实
 helper，确认权限及唯一可写的 **OMD QA A**。不需要为这两项导入 ICS 或改时区。
+准备会先读取并校验目标日历；权限、返回数据或目标日历不符合时，不会预留
+`fault/` 或 armed 标记。修复准备问题后可重新准备；已有 `fault/` 的尝试必须保留，
+不能删除后重新 armed。准备失败不是一次真实丢响应验收。
 
 1. **开始前先恢复真实 helper，并确认上一项已核对、恢复。** 双击本目录的
    **Prepare N09A.command**。确认隔离账户并输入 **OMD QA A**；若找不到现成
@@ -204,8 +241,13 @@ helper，确认权限及唯一可写的 **OMD QA A**。不需要为这两项导�
 OMD **Refresh calendars** 后启用该订阅：应标记 **Read only**，不可成为
 **Default calendar**。打开事件，在 **Create linked vault note** 中点
 **Create note**，确认只有 vault note 新建，源事件不变。
-修改笔记 YAML 的 `title` 再 Sync，应有明确只读恢复指引，无源日历写入。
-**Detach link → Detach** 会直接解除关联、保留 vault-only note，没有确认弹窗。
+修改笔记 YAML 的 `title` 再 Sync，打开比较界面应显示 **Read-only Calendar event**：
+可选 **Use calendar version** 导入 Calendar 字段，或 **Detach** 保留笔记修改；
+不应提供 **Use note version**，也不能把笔记内容写回订阅。正文应保留。
+先验证 **Use calendar version** 后字段与源一致且正文保留；再修改同一笔记的 YAML
+`title`、Sync，重开只读比较后验证 **Detach**。不要为同一源事件建立重复关联笔记。
+比较界面的 **Detach** 或事件页 **Detach link → Detach** 会直接解除关联、
+保留 vault-only note，没有确认弹窗。
 此后两条 UI 表示可能分别对应源事件和本地笔记，不等于系统产生两个事件。
 
 **恢复：** **Ctrl+C** 停止服务，删除仅用于本次测试的订阅。不要修改源数据库。
@@ -213,9 +255,9 @@ OMD **Refresh calendars** 后启用该订阅：应标记 **Read only**，不可�
 ## 4. 九组结果表 / Native acceptance record
 
 此工具包减少准备与命令复制，不能自动证明系统 UI、授权和重启后的行为。
-补充背景可参阅[固定提交的完整原生手册](https://github.com/omd-local/obsidian-omd-home/blob/d9ad95391fe840404fb494ff3b19bcb2be98634e/docs/calendar-native-testing.md)。
-实际操作按本包校正后的步骤：N08 的 **Detach** 没有确认弹窗，N07 应关闭旧比较再刷新。
-以下记录表不要预填 PASS。
+以通过校验的本包手册为本候选操作依据，旧候选结果保留原身份，不自动转为新候选 PASS。
+本轮只补实际受影响的项目；详细最小补测范围见[候选补测说明](calendar-retest-zh.md)。
+下表供完整验收使用，未重测项目保留旧候选记录或标 **NOT RUN**，不要预填 PASS。
 
 ### 其余六组的界面操作 / Remaining UI cases
 
@@ -260,11 +302,24 @@ OMD **Refresh calendars** 后启用该订阅：应标记 **Read only**，不可�
 
 **N06 — 撤回与恢复**
 
-1. 保留准备阶段“首次拒绝”的结果。建立 N01 baseline 后，在 OMD 打开其编辑窗口，
-   到测试账户系统设置撤回该应用/helper 的 Calendar 权限。
-2. 回 OMD 改 Title、Save，再 Sync：应显示明确权限/恢复指引，笔记保留，系统事件
-   不被覆盖，不报告确定成功。重新允许权限、Refresh calendars、必要时重选 A，
-   Sync 或 **Retry full sync**；必要时重启并记录，恢复后不重复。
+1. 保留准备阶段“首次拒绝”和后续授权的独立结果。建立 N01 baseline 后保存私有
+   笔记副本，在 OMD 打开其编辑窗口，再到系统设置撤回实际请求应用/helper 的权限。
+2. 如果系统不要求重启，回同一个编辑窗口改 Title 并 Save，再 Sync。应显示明确的
+   权限/恢复指引，笔记和原系统事件保留，不覆盖源事件，不报告确定成功。
+3. 如果 macOS 要求退出或重启应用，先记录提示再执行；旧编辑窗口会关闭，
+   **“撤权后旧窗口 Save”子项记 NOT RUN**，不能重开窗口冒充同一个过期编辑器。
+   可另做恢复路径：在无权限期间用 Source mode 仅改 baseline 笔记 YAML 的 `title`，
+   保留其余身份、时间和正文，保存私有副本，再 Sync。应出现 **Calendar sync paused**
+   或同义设置/读取失败说明，指向检查权限后 **Retry sync**，不能把事件当作确定缺失
+   或直接引导 Recreate。笔记中尚未同步的标题修改应保留；这不是要求手工添加
+   `sync-state` 或 `pending-direction`。
+4. 重新允许权限，按系统提示重启实际请求应用。回 OMD 点 **Check helper**（已检查后为 **Refresh calendars**），
+   必要时重新选择 A，点 **Sync** 或 **Retry sync**。确认待同步修改按正常同步/冲突
+   路径处理、正文保留、事件/笔记各一。分别记录首次拒绝、撤回后旧窗口、替代 YAML
+   路径和恢复结果；替代路径通过不等于旧窗口子项通过，N06 整组仍可能未完成。
+
+**恢复：** 恢复测试前的权限设置，不重置主账户。权限尚未恢复时保留笔记和身份，
+不要重复 Save、删除日历或重建事件。
 
 **N07 — 过期冲突与再次冲突**
 
@@ -283,10 +338,10 @@ OMD **Refresh calendars** 后启用该订阅：应标记 **Read only**，不可�
 | N02 | LA 春/秋 timed 只改标题；UTC 瞬间与 1 小时时长不变；无效范围不写入 | NOT RUN | |
 | N03 | LA/NZ 全天 round trip；End 为下一日排他边界；23/25 小时日期不漂移 | NOT RUN | |
 | N04 | this 序列仅改第三次，再在 Calendar 移动 30 分钟后于 OMD 修改；始终六次 | NOT RUN | |
-| N05 | 菜单协议写入与新日历的外部 future 改动导入，两项均满足前二/后四及六次数量 | NOT RUN | |
+| N05 | A：一次 future 协议写入；B：独立 UID、三阶段只读快照与外部改动；两项均前二/后四、共六次 | NOT RUN | A：；B before-edit / after-edit / after-sync： |
 | N06 | 首次拒绝、授权、撤回时编辑、再恢复；提示明确，无覆盖、丢笔记或重复 | NOT RUN | |
 | N07 | 双方冲突、旧比较期间再次修改、第二次冲突和 Cancel；无过期覆盖 | NOT RUN | |
-| N08 | 真只读订阅、创建 note、YAML 修改、Detach；源不变且恢复说明明确 | NOT RUN | |
+| N08 | 真只读订阅、只读比较仅提供 Calendar/Detach；正文保留、源不变 | NOT RUN | |
 | N09 | 一次真实提交后丢响应；恢复真实 helper 并 Sync；事件/笔记各一，有成功响应证据 | NOT RUN | |
 
 - 记录 macOS/芯片/Obsidian 版本、时区、候选源码与 helper hash，不记录序列号。
@@ -302,8 +357,7 @@ OMD **Refresh calendars** 后启用该订阅：应标记 **Read only**，不可�
 
 ## 5. 恢复与隐私 / Restore and keep evidence private
 
-先 [恢复 N09 真实 helper](#n09准备-wrapper只保存一次立即恢复-helper)，再停止
-[N08 本机服务](#n08真正的只读订阅)。停用测试插件后恢复原 helper/设置；
+先按上方 **N09A / N09B** 恢复真实 helper，再停止 **N08** 本机服务。停用测试插件后恢复原 helper/设置；
 删除只属于本次测试的日历、订阅和资料。恢复原机器时区及测试账户权限设置，
 不要重置主账户权限、删除真实事件或直接读写 Calendar SQLite 文件。
 

@@ -24,8 +24,8 @@ passing native matrix row.
 For a native mode-switch check, run `sh scripts/calendar-native-checks.sh --unsaved-events`.
 This optional run constructs an EventKit store and exercises the production setters
 on an unsaved synthetic event. It does not request access, query calendars or save
-events. The [Skydive retest guide](calendar-retest-zh.md) covers the persisted N03
-round trips and the N09 user-visible recovery prompt.
+events. The [minimum retest guide](calendar-retest-zh.md) covers the current selective
+integration. Use CAL-N03 below when production date behavior changes.
 
 ## Prepare an isolated native environment
 
@@ -194,54 +194,28 @@ no **This and future** UI. The helper/bridge's `future` span is a protocol featu
 test it separately rather than promising a nonexistent control. Apple's spans
 are defined in [EKSpan](https://developer.apple.com/documentation/eventkit/ekspan).
 
-**External-import check:** In Calendar, edit the third occurrence of `OMD QA
-recurrence future` using Apple's future-events choice (wording varies by macOS).
-Sync OMD and verify that the first two stay unchanged and the third and later
-instances reflect Calendar. Preserve their six occurrence counts and identities.
-This proves import of the changed series, not OMD's future-write protocol.
+Use the [packaged N05A/B steps](calendar-qa-kit.md) or the current
+[minimum retest guide](calendar-retest-zh.md). They deliberately use separate
+synthetic series rather than re-importing one UID for both tests.
 
-**Protocol-write check (developer, test account only):** Before any external edit,
-use the exact built helper and the dedicated **OMD QA A** identifier. Save its
-bounded `events` response privately and extract exactly the third future fixture:
+1. **N05A protocol write:** import `recurrence.ics` once into an empty writable
+   **OMD QA A**, then use test menu **2** for one confirmed future-span write.
+   Expect six occurrences: two original titles and four `OMD QA future 3 onward`.
+   This is a protocol test, not an editor feature. If the write fails or its result
+   is uncertain, preserve the private receipt and inspect Calendar; do not rerun.
+2. **N05B external import:** create empty **OMD QA Future External** and import
+   `future-external.ics` once. It has a different UID. Use menu **5 → 1** for the
+   before-edit snapshot. In Apple Calendar change the third occurrence's title to
+   `OMD QA external 3 onward`, applying to this and future events.
+3. Before any OMD Sync, use **5 → 2**. The source must still have six occurrences,
+   two original and four new titles. Stop on failure without repairing, reimporting
+   or repeating the edit. Only after that snapshot passes, Sync OMD and take
+   **5 → 3**. Check both applications; counts/times remain stable and no duplicates
+   appear. Snapshots are read-only and do not establish overall PASS by themselves.
 
-```sh
-(
-set -eu
-qa_helper='/absolute/path/to/tested/omd-eventkit'
-qa_calendar_id='identifier-of-OMD-QA-A-in-the-test-account'
-qa_records='/absolute/path/to/private/qa-records'
-"$qa_helper" events --start 2027-01-01T00:00:00Z --end 2027-03-01T00:00:00Z \
-  --calendars "$qa_calendar_id" > "$qa_records/events-before.json"
-python3 - "$qa_records/events-before.json" "$qa_records/future.json" <<'PY'
-import json
-import sys
-from datetime import datetime
-from pathlib import Path
-
-events = json.loads(Path(sys.argv[1]).read_text())["events"]
-wanted = datetime.fromisoformat("2027-01-19T23:00:00+00:00")
-matches = [event for event in events
-           if event["title"] == "OMD QA recurrence future"
-           and datetime.fromisoformat(event["start"].replace("Z", "+00:00")) == wanted]
-if len(matches) != 1:
-    raise SystemExit("Expected one unchanged third occurrence; stop and reset this fixture")
-event = matches[0]
-if not (event.get("appleItemId") and event.get("occurrenceDate") and event.get("externalModifiedAt")):
-    raise SystemExit("Missing occurrence identity/version; stop before writing")
-event["title"] = "OMD QA future 3 onward"
-Path(sys.argv[2]).write_text(json.dumps(event))
-PY
-"$qa_helper" upsert --span future --start-hint 2027-01-19T23:00:00Z \
-  < "$qa_records/future.json" > "$qa_records/future-result.json"
-)
-```
-
-Choose/create `qa_records` privately beforehand; stop if any placeholder is still
-present. Re-query the same bounded range, then check Calendar/OMD: first two
-unchanged, third onward renamed, six occurrences total. Re-import a clean fixture
-in a fresh disposable calendar before doing the external-import check; do not
-overlay repeated series imports. Record both subchecks independently. Do not run
-`--span future` for the ordinary OMD UI test.
+Keep ordered snapshots, receipts and full event/calendar identities private.
+The tools refuse to overwrite stages or proceed after a failed earlier stage;
+record N05A and N05B separately.
 
 ## CAL-N06: permission denial, revocation and restoration
 
@@ -307,53 +281,43 @@ overlay repeated series imports. Record both subchecks independently. Do not run
 
 ## CAL-N09: unknown write result
 
-Use the executable transport fault tests described by the bridge-fault change
-alongside this native case. A timeout/invalid-output fixture proves the transport
-decision; it cannot prove an actual EventKit commit. Do not kill a helper against
-personal calendars or blindly repeat a Save whose result is unknown.
+Use the [current packaged QA guide](calendar-qa-kit.md) and
+its separate **Prepare N09A.command** / **Prepare N09B.command** entrypoints.
+A transport-only timeout or invalid-output fixture does not prove an actual
+EventKit commit. Do not kill a helper against personal calendars, rearm a
+previous claim, or reuse a wrapper from an older package.
 
-1. In the test account only, install the supplied response-drop wrapper in a new
-   private directory. Set `qa_helper` to the exact real helper and `qa_calendar_id`
-   to **OMD QA A**, as in CAL-N05; record that helper's hash first. These commands
-   only configure the wrapper and do not access Calendar:
+1. Verify the specified plugin/helper pair and use only the isolated test account
+   with writable **OMD QA A**. Restore the real helper and reconcile the previous
+   result before preparing either case. Preparation validates Calendar access,
+   creates a fresh private session and provides its current paths in
+   `NEXT-STEPS.txt`; it never saves an event.
+2. Select only that session's wrapper in **Helper override** and create one new
+   linked `OMD QA unknown result`. Click **Save once**. The wrapper retains the
+   real request/response privately, drops a successful response, and refuses a
+   second mutation. Preparation or actual write failure is not a committed-write
+   response-loss PASS.
+3. Immediately restore the real helper, add the case's body marker to the linked
+   note and keep a private before-recovery copy. **Restart Obsidian before the
+   first explicit Sync.** The unknown result and disabled editing/Save/Recreate
+   must survive. Passive refresh must not finalize it.
+4. **N09A:** leave Calendar unchanged and choose **Retry full sync**. It must
+   reconcile the existing event, keep the body and return to clean.
+5. **N09B:** before the first explicit Sync, change only the event title in Apple
+   Calendar. Sync, open **Review Calendar write**, and compare both versions.
+   Only **Cancel** / **Use calendar version** are allowed; neither note writeback
+   nor Detach may bypass the unknown-result protection. Calendar adoption updates
+   the note title/H1, preserves its body and never overwrites Calendar's new title.
+6. For each required case, Sync twice more and restart. Expect one event and one
+   linked clean note. Privately verify the successful real response and request,
+   note, event and calendar identities match. Raw JSON and identifiers stay local.
 
-   ```sh
-   (
-   set -eu
-   qa_helper='/absolute/path/to/tested/omd-eventkit'
-   qa_calendar_id='identifier-of-OMD-QA-A-in-the-test-account'
-   qa_fault_dir='/tmp/omd-calendar-private-fault'
-   mkdir -m 700 "$qa_fault_dir"
-   cp scripts/calendar-native-drop-response.sh "$qa_fault_dir/omd-eventkit-qa"
-   chmod u+x "$qa_fault_dir/omd-eventkit-qa"
-   printf '%s\n' "$qa_helper" > "$qa_fault_dir/calendar-native-real-helper.txt"
-   printf '%s\n' "$qa_calendar_id" > "$qa_fault_dir/calendar-native-target-id.txt"
-   touch "$qa_fault_dir/calendar-native-drop-next-upsert"
-   )
-   ```
-
-   Select that copied executable in **Advanced Calendar helper → Helper override**.
-   Version/read commands pass through normally. While explicitly armed, an upsert
-   accepts only a **new** event titled exactly `OMD QA unknown result` in the
-   configured calendar with a request marker. It invokes the real helper once,
-   retains the input/result under the private directory, then returns malformed
-   output only if the real write succeeded. It never retries or grants access.
-   All other armed creates/updates are rejected before invoking the real helper.
-2. Save one new linked `OMD QA unknown result` event through that wrapper.
-   Expect clear unknown-result/recovery guidance. The note/request marker must
-   remain usable; no authoritative success or automatic second create is allowed.
-3. Restore the exact real helper. Before retrying, check Calendar for that test
-   event. **Sync** or **Retry full sync** must reconcile the existing event using
-   its identity/request marker, with exactly one event and one note after two
-   more Sync operations and a restart. Do not choose **Recreate…** while a copy
-   still exists. A deliberate recreate requires its separate confirmation.
-4. Keep the private response as proof of the actual commit, separately from the
-   displayed error and reconciled event count. If the real write failed, this is
-   a failed-write case, not a committed-response-loss PASS. The wrapper consumes
-   its arm marker and refuses another armed attempt until its claim directory is
-   deliberately cleared after reconciliation; do not clear it for an automatic
-   retry. Uncommitted transport fixtures and stale updates (CAL-N07) are separate
-   evidence; do not infer their results from this case.
+Each new session retires previous new-style wrappers; it cannot revoke wrappers
+from older packages. Never delete `fault/`, clear a claim or retry Save/Recreate
+to recover an uncertain result. Stop on failure, preserve evidence, and restore
+the real helper before investigating. The minimum retest guide specifies which
+case is required for a particular new candidate; do not transfer PASS to an
+untested runtime merely because its plugin version matches.
 
 ## Cleanup and release handoff
 
