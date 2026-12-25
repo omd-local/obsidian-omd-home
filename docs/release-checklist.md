@@ -3,11 +3,11 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the 0.2.6 release, pair Home **0.2.6** with OMD CLI
+For the 0.2.7 release, pair Home **0.2.7** with OMD CLI
 **0.3.0b6** for basic Capture and optional DeepSeek. Use the same backend for both
 features through Homebrew or the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel;
 there is no separate DeepSeek installation. Start with [Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home)
-and check the installed version. If 0.2.6 is not offered, use its published Home
+and check the installed version. If 0.2.7 is not offered, use its published Home
 Release assets; BRAT is another optional route. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 
