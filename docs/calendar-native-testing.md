@@ -200,7 +200,9 @@ synthetic series rather than re-importing one UID for both tests.
 
 1. **N05A protocol write:** import `recurrence.ics` once into an empty writable
    **OMD QA A**, then use test menu **2** for one confirmed future-span write.
-   Expect six occurrences: two original titles and four `OMD QA future 3 onward`.
+   For the **future** series expect six occurrences: two original titles and four
+   `OMD QA future 3 onward`. The fixture also contains a separate six-occurrence
+   **this** series; it stays unchanged and is not included in that count.
    This is a protocol test, not an editor feature. If the write fails or its result
    is uncertain, preserve the private receipt and inspect Calendar; do not rerun.
 2. **N05B external import:** create empty **OMD QA Future External** and import

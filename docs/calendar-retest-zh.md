@@ -31,7 +31,7 @@
    **外层 1 项、内层 18 项全部 OK**。两包 `source_commit` 必须等于维护者指定的完整提交；本轮 helper 的 `workflow_source_commit`、`qa_kit_source_commit` 也应为该提交。PR 构建的 `tested_commit` 可以是 GitHub 临时合并提交。任何校验或身份不符就停止。
 4. 保留之前的测试 vault、日历和原始证据。在独立测试账户的新隔离 vault 安装，或只在上一测试 vault 的副本中操作。停用 OMD Home，把三个新插件文件复制到 `.obsidian/plugins/omd-home/`；保留 `data.json` 与笔记，不删除整个插件目录。启用后确认版本。
 5. 将解压后的整个 `omd-calendar-helper` 文件夹放在稳定位置。打开 **Settings → OMD Home → Calendar → Advanced Calendar helper**，把 **Helper override** 指向这次 `omd-eventkit` 的绝对路径，点击 **Check helper**。校验后可在该目录运行 `./omd-eventkit version`；应返回 `ok: true`、`version: 3`，该命令不读日历。
-6. 只授权独立测试账户中的日历。按需在系统设置恢复之前主动撤回的 Calendar 权限，再 **Refresh calendars**；仅选本轮的测试日历，默认日历为可写的 `OMD QA A`。系统 Full Access 大于插件中的日历筛选。
+6. 只授权独立测试账户中的日历。先将旧同名测试日历改成归档名并保留事件，再新建唯一的空可写 `OMD QA A`；不要删除旧证据或保留两个同名日历。按需在系统设置恢复之前主动撤回的 Calendar 权限，再 **Refresh calendars**；仅选本轮的测试日历，默认日历为新的 `OMD QA A`。系统 Full Access 大于插件中的日历筛选。
 7. 在 `calendar-qa` 中双击 **Start Calendar QA.command**，先选 **1** 确认真实 helper 路径。退出前记下恢复路径。N05/N09 需要已有的 Python 3.7+；脚本不安装它。没有可用 Python 时记 BLOCKED，不为了 QA 安装开发工具。
 
 helper 仍为临时签名、未 Apple 公证。macOS 阻止运行时先停止并记录提示；只有你选择信任已校验包后，才使用系统提供的允许运行流程。不要移除 quarantine 或关闭 Gatekeeper。只回报脱敏结果，不上传原始弹窗截图。
@@ -64,9 +64,9 @@ helper 仍为临时签名、未 Apple 公证。macOS 阻止运行时先停止并
 
 ### N05A：一次协议写入
 
-1. 使用空的可写 `OMD QA A`，只导入一次 `calendar-qa/fixtures/recurrence.ics`。确认原系列只有六次发生；有旧系列时用新的空测试日历，不重复导入补齐。
+1. 向本轮可写 `OMD QA A` 只导入一次 `calendar-qa/fixtures/recurrence.ics`。该文件有 `OMD QA recurrence this` 与 `OMD QA recurrence future` 两个系列，每个各六次；本项只统计并修改 **future** 系列。已有旧 future 系列时先停止，换一个干净的本轮测试日历，不重复导入补齐。R1 的独立事件不计入这六次。
 2. 双击菜单选 **2**，按提示输入 `OMD QA A`。此项会真实修改第三次起的未来事件，**仅执行一次**。
-3. 在 Apple Calendar 和 OMD 中核对总数六次：前两次原标题，后四次脚本规定的新标题。Sync 后不丢失、不重复；任何失败先保留私有输出，不重跑写入。
+3. 在 Apple Calendar 和 OMD 中只核对 **future** 系列共六次：前两次为 `OMD QA recurrence future`，后四次为 `OMD QA future 3 onward`。另一个 **this** 系列六次应保持不变；不要把全部十二次误判为重复。Sync 后不丢失、不重复；任何失败先保留私有输出，不重跑写入。
 
 ### N05B：另一个 UID 的外部修改
 
