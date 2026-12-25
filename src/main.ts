@@ -50,6 +50,7 @@ import {
   FIRST_USE_GUIDE_TEXT,
   shouldShowFirstUseGuide,
 } from "./onboarding.ts";
+import { publicGuideUrl } from "./public-guides.ts";
 import {
   captureInspectionError,
   MARKDOWN_FORMATTING_PROTECTED_CONTENT_MESSAGE,
@@ -4749,7 +4750,7 @@ export default class OmdHomePlugin extends Plugin {
   }
 
   openCompanionInstallGuide(): void {
-    window.open("https://github.com/omd-local/obsidian-omd-home/blob/main/docs/companion-install.md", "_blank", "noopener,noreferrer");
+    window.open(publicGuideUrl("companion-install.md"), "_blank", "noopener,noreferrer");
   }
 
   resetEventKitHelperCompatibility(): void {

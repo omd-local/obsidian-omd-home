@@ -1,6 +1,8 @@
+import { publicGuideUrl } from "./public-guides.ts";
+
 export const FIRST_USE_GUIDE_PATH = "OMD Home/Welcome to OMD Home.md";
 
-const MAC_SETUP_GUIDE = "https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md";
+const MAC_SETUP_GUIDE = publicGuideUrl("getting-started-mac.en.md");
 
 // Obsidian displays the filename as an inline title above this note.
 export const FIRST_USE_GUIDE_TEXT = `## Before you begin

@@ -50,6 +50,8 @@ jobs:
         run: npm test
 
       - name: Build
+        env:
+          OMD_BUILD_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npm run build
 
       - name: Use minimum supported Obsidian Node.js runtime
