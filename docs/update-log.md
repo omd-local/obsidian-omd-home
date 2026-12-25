@@ -2,7 +2,9 @@
 
 <a id="unreleased"></a>
 
-## 0.2.7 — release preparation
+<a id="027--release-preparation"></a>
+
+## 0.2.7
 
 - Recheck Apple Calendar write access and the external event version before
   updating, deleting, or writing a note version back to Calendar.
@@ -13,8 +15,8 @@
 - Give Calendar QA subscriptions unique local addresses and distinguish tool-host
   permission denial before a write from an uncertain result after the write boundary.
 
-This version is being prepared; it is not yet a public download. The current
-public version is [0.2.6](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.6).
+Get the [0.2.7 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7),
+or update through the Community directory when that version is offered.
 Apple Calendar remains optional and requires a separately installed matching
 helper; the plugin does not install or update it.
 

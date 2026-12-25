@@ -8,9 +8,20 @@ The universal test package contains both **Apple Silicon and Intel** code.
 ## Choose the matching test package
 
 The current download route is a **CI test artifact**, not a signed public helper
-release. The published plugin **0.2.6** Release and the Obsidian directory install
+release. The published plugin **0.2.7** Release and the Obsidian directory install
 contain only the three plugin files. The plugin does not download, install or
 update the helper.
+
+For the published **0.2.7** plugin, open the
+[0.2.7 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7).
+Its **Final source** link identifies the full release commit; its
+**matching main workflow run** link leads to the matching helper download.
+The helper uses protocol **3** and
+contains `arm64` and `x86_64` code. Expect **1** outer and **19** inner checksum
+entries; the separate plugin CI package has **5** entries. CI downloads require
+GitHub sign-in and expire after 14 days. If a download has expired, request a
+rebuild from the same release source; keep a working installation until the
+replacement has been verified.
 
 **Use the maintainer-specified matching pair.** For a new runtime candidate,
 download both its plugin and helper packages and compare their full
@@ -19,10 +30,14 @@ plugin, keep that plugin and download only the matching helper. A helper run can
 build its plugin from another workflow revision; equal version numbers alone do
 not establish a match.
 
-1. Open the specified plugin package's `build-info.json` and
-   copy **source_commit**. A version such as `0.2.5` is insufficient to identify
+1. For the published 0.2.7 plugin, follow **Final source** on its Release page
+   and copy the full source commit. For a specified CI plugin package, open its
+   `build-info.json` and copy
+   **source_commit**. A version such as `0.2.5` is insufficient to identify
    an unreleased candidate.
-2. Open the maintainer-provided [CI run](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml).
+2. For 0.2.7, follow **matching main workflow run** on the Release page.
+   For another CI candidate, open the maintainer-specified matching run from
+   [the CI workflow](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml).
    Download **omd-calendar-helper-macos-universal** from that run's **Artifacts**
    section while signed in to GitHub. Artifacts expire after 14 days; if absent
    or expired, ask for a rebuild from the same full source commit.
@@ -44,7 +59,8 @@ not establish a match.
    ```
 
 5. Both checksum checks must report **OK** for every listed file. The metadata's
-   **source_commit** must equal the plugin package's **source_commit**. The safe
+   **source_commit** must equal the published plugin's release source or the
+   specified CI plugin package's **source_commit**. The safe
    version command below, run **only after matching the identity**, returns JSON
    with `ok: true` and `version: 3`; it does not read
    calendars or request Calendar permission. If checks or identity fail, stop
@@ -56,12 +72,13 @@ not establish a match.
    ./omd-eventkit version
    ```
 
-Check both packages against the full 40-character `source_commit` specified for
-the candidate. For a PR, the plugin's `pull_request_head` matches that value.
+Check the helper against the full 40-character release source or both CI packages
+against the `source_commit` specified for the candidate. For a PR, the plugin's
+`pull_request_head` matches that value.
 Its `tested_commit` may identify a separate test merge. The helper's
 `workflow_source_commit` and `qa_kit_source_commit` identify the same packaging
-revision, which may differ from the helper source. Keep both packages'
-`build-info.json` files and verify each `workflow_run_url` against the supplied run.
+revision, which may differ from the helper source. For a CI pair, keep both
+packages' `build-info.json` files and verify each `workflow_run_url` against the supplied run.
 
 **macOS security:** this test helper is ad hoc signed and **not Apple notarized**.
 Checksums and GitHub build metadata are not Apple approval or a security review.
@@ -171,9 +188,12 @@ and [中文](getting-started-mac.md#11-选装apple-calendar) guides.
 Intel；测试电脑无需安装 Swift、Xcode 或 Command Line Tools。基本 Capture、Inbox
 审阅和纯 Markdown 日程都不需要它。
 
-下载匹配候选源码提交的 **omd-calendar-helper-macos-universal** artifact，解压 ZIP
-后按上方命令校验外层压缩包，再解压 `.tar.gz` 校验内部文件。核对两份
-`build-info.json` 的 `source_commit` 完全一致；版本号相同不足以证明匹配。
+公开 0.2.7 插件先打开上述 Release 页面，通过 **Final source** 核对完整源码提交，
+通过 **matching main workflow run** 打开匹配构建。CI 下载需要登录 GitHub，14 天后
+到期。下载 **omd-calendar-helper-macos-universal** artifact，
+解压 ZIP 后按上方命令校验外层 1 项，再解压 `.tar.gz` 校验内部 19 项。helper
+的 `source_commit` 必须与完整发布源码一致；测试 CI 插件时，还要核对两份
+`build-info.json` 的 `source_commit` 完全一致，插件包另有 5 项校验。版本号相同不足以证明匹配。
 `version` 应返回 `ok: true`、`version: 3`，不会读取日历。
 
 在隔离测试库先停用 OMD Home，用 Finder 将可执行文件 `omd-eventkit` 复制到插件
@@ -183,6 +203,6 @@ calendars**，仅授权并选中专门的测试日历。然后继续九组原生
 
 测试 helper 仅做临时签名，**未经过 Apple 公证**；如系统阻止运行，保留错误并停止，
 不要关闭系统安全检查。哈希与 CI 成功不能代替另一台电脑上的启动／授权验收。
-当前公开 0.2.6 Release 和 Marketplace 都不会附带或自动安装 helper。正式用户应有
+当前公开 0.2.7 Release 和 Marketplace 都不会附带或自动安装 helper。正式用户应有
 单独的预编译下载和引导，无需自行找源码编译；稳定下载、签名公证和全新 Mac 验收仍需
 在正式推广 Calendar 安装前完成。
