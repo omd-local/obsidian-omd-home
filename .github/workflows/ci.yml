@@ -177,7 +177,8 @@ jobs:
     name: Package requested Calendar helper
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.calendar_helper_source != ''
-    runs-on: macos-15
+    # Keep universal builds off the capacity-constrained macOS arm64 queue.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - name: Validate immutable helper source
@@ -241,6 +242,8 @@ jobs:
           codesign --verify --strict omd-eventkit
           ./omd-eventkit version > helper-version.json
           ./calendar-qa/"Start Calendar QA.command" --verify-only
+          ./calendar-qa/"Prepare N09A.command" --verify-only
+          ./calendar-qa/"Prepare N09B.command" --verify-only
           test -s calendar-qa/fixtures/boundaries.ics
           test -s calendar-qa/fixtures/recurrence.ics
           test -x calendar-qa/tools/n05-future.sh
@@ -256,7 +259,7 @@ jobs:
           assert.equal(info.workflow_source_commit, process.env.GITHUB_SHA);
           assert.equal(info.protocol_version, 3);
           assert.equal(info.qa_kit_source_commit, process.env.GITHUB_SHA);
-          assert.equal(Object.keys(info.qa_kit_file_sha256).length, 9);
+          assert.equal(Object.keys(info.qa_kit_file_sha256).length, 11);
           assert.equal(info.notarized, false);
           JS
 
@@ -271,7 +274,7 @@ jobs:
             echo "Helper source_commit: $HELPER_SOURCE"
             echo "Keep the already accepted plugin package with this source_commit."
             echo "The plugin artifact in this run comes from the workflow branch and is a different candidate."
-            echo "Includes synthetic ICS, N05/N09 launchers, checksums and offline QA instructions."
+            echo "Includes separate Prepare N09A/N09B launchers, synthetic ICS, checksums and offline QA instructions."
             echo "Keep private test results on the test Mac; native Calendar cases remain NOT RUN until executed."
             echo "macOS 14+, Apple Silicon + Intel. Ad hoc signed; not Apple notarized."
           } >> "$GITHUB_STEP_SUMMARY"

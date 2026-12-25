@@ -89,10 +89,12 @@ also attempts Calendar discovery and may request access.
 | --- | --- |
 | **1 — Verify / 查看已校验包** | 显示身份、合成资料与真实 helper 路径；不读取日历 |
 | **2 — N05 — Future-series protocol write** | 检查专用 A 和六次未修改的 future 序列，再执行一次协议写入 |
-| **3 — N09 — Prepare one response-drop** | 检查 A，准备单次故障 wrapper；此时尚未写入事件 |
+| **3 — N09 — Prepare one response-drop** | 选择 N09A 或 N09B，在新目录准备单次故障 wrapper；此时尚未写入事件 |
 | **4 — N08 — Serve read-only fixture** | 只在 `127.0.0.1:8765` 服务合成资料；以 **Ctrl+C** 停止 |
 | **q — Quit** | 退出菜单 |
 
+N09 也可以直接双击 **Prepare N09A.command** 或 **Prepare N09B.command**，
+无需复制准备命令。两个入口复用菜单的包校验、协议检查及 Python 探测。
 N05/N09 需要确认隔离测试账户并输入 **OMD QA A**，然后才读取日历。
 本地读取也可能产生系统授权提示；首次拒绝必须先在 Obsidian 完成。
 
@@ -105,9 +107,9 @@ Private results are created outside the downloaded bundle:
 
 `~/Library/Application Support/OMD Home Calendar QA/<helper SHA-256>/`
 
-保留菜单打印的实际绝对路径。N05 的 `evidence/n05/`、N09 的 `fault/`
-存在时会拒绝重复准备，避免覆盖证据或误做第二次写入。
-**不要删除它们来重试未知结果。**
+保留菜单打印的实际绝对路径。N05 的 `evidence/n05/` 存在时会拒绝重复写入。
+新 N09 入口每次创建独立的 N09A/N09B 私有目录，内含 `fault/` 和
+`NEXT-STEPS.txt`；不覆盖此前结果。**不要删除旧目录来重试未知结果。**
 
 ### N05：协议写入与外部改动导入是两项
 
@@ -127,31 +129,70 @@ Private results are created outside the downloaded bundle:
 **恢复：** 任一错误先检查已保存 JSON 和 Calendar 实际状态；写入可能已经发生，
 不要重复运行或在旧序列上叠加导入。保留证据后交负责人确认，再使用新的测试日历。
 
-### N09：准备 wrapper、只保存一次、立即恢复 helper
+### N09A / N09B：分别双击准备、只保存一次、恢复真实 helper 后先重启再同步
 
-1. 选择菜单 **3**。准备成功会打印 **QA helper override**、真实 helper
-   **restore path** 和私有证据路径。复制打印的 wrapper 绝对路径，在
-   **Settings → OMD Home → Calendar → Advanced Calendar helper →
-   Helper override** 粘贴。读取和协议检查会转交真实 helper。
-2. **⌘P → OMD Home: Create event**，新建标题必须完全为
-   **OMD QA unknown result**，填写有效 Start/End，
-   **Destination → Vault + OMD QA A**，只点一次 **Save**。
-   wrapper 只允许这个日历中带请求标记的新测试事件；真实 helper 成功一次后，
-   它保存响应并故意返回非法 JSON。预期 OMD 明确提示结果未知、保留恢复所需信息，
-   不显示确定成功，也不自动创建第二次。
-3. **马上恢复真实 helper**：将 **Helper override** 改回菜单打印的
-   restore path。若原本使用插件目录的 helper，可恢复空覆盖路径；
-   清空是回退到插件目录，并非关闭 Calendar。先确认恢复路径存在且版本匹配。
-4. 先在 Calendar 查看测试事件，再 **Sync** 或 **Retry full sync** 恢复。
-   不再点 Save、Create 或 **Recreate…**。再 Sync 两次并重启 Obsidian：
-   系统事件和关联笔记应各一个、身份一致。
-5. 私有成功响应应包含 `ok: true`、事件身份、正确日历和请求标记。
-   实际写入失败不等于“已提交但丢响应”通过；保留实际错误。
+两个入口只准备故障，不创建事件、不改 Obsidian 设置，也不安装 Python。
+首次使用前按第 1 节校验两层 checksum 和两份包的 source_commit，连接真实
+helper，确认权限及唯一可写的 **OMD QA A**。不需要为这两项导入 ICS 或改时区。
 
-**恢复：** wrapper 未 armed 后会正常转交命令，不能靠它阻止误点第二次 Save。
-所以必须立即恢复真实 helper，并先核对/同步现有事件。
-不要重新 armed、清除 claim 标记或删除 `fault/` 来重试；结果不明时停止写入、
-保留笔记和证据并联系负责人。
+1. **开始前先恢复真实 helper，并确认上一项已核对、恢复。** 双击本目录的
+   **Prepare N09A.command**。确认隔离账户并输入 **OMD QA A**；若找不到现成
+   Python，输入已有解释器的绝对路径，或停止并记 **BLOCKED**。
+2. 准备成功会打印用例、新会话目录、**QA helper override**、真实 helper
+   恢复路径和证据路径。`NEXT-STEPS.txt` 保存同样的信息和本用例操作顺序。
+   可明确选择把当前 wrapper 路径复制到剪贴板；复制失败时从输出/文件手动复制。
+   脚本不自动改变设置。不要为重新查看路径而再次双击准备入口，应查看本次文件。
+3. 在 **Settings → OMD Home → Calendar → Advanced Calendar helper →
+   Helper override** 粘贴本次 wrapper 的绝对路径，等待设置保存。随后
+   **⌘P → OMD Home: Create event**，Title 必须完全为
+   **OMD QA unknown result**，All day 关闭，Start/End 使用有效当地时间
+   （A 可用 `2027-01-06 14:00–15:00`），
+   **Destination → Vault + OMD QA A**，**只点一次 Save**。
+4. 应显示 **OMD Home could not confirm this save. Check Apple Calendar, then
+   sync before saving again.** 真实 helper 成功一次后，wrapper 保存响应并返回
+   非法 JSON，以测试实际“已提交但丢响应”。立即把 **Helper override** 恢复为
+   本次打印的真实 helper 路径。尚不点击 **Sync / Retry full sync**。
+5. 在 Apple Calendar 确认该用例的实际事件一个，在 vault 的 **Calendar/Events**
+   确认关联笔记一篇。在笔记 `## Notes` 下追加 `OMD-N09-A-BODY-KEEP`，
+   保存 vault 外私有副本；不改 YAML。用 **⌘Q** 完全退出并重开 Obsidian。
+6. 打开 Calendar，仍不点 Sync。应保留 **Calendar write not confirmed**；
+   事件普通字段不可编辑，没有普通 **Save** 或 **Recreate…**，有
+   **Retry full sync**。重启或被动刷新就清除未知状态时记 **FAIL**。
+7. **N09A：** 保持 Apple Calendar 事件原样，首次点击 **Retry full sync**。
+   应恢复 `sync-state: clean`，清除 `calendar-unavailable-reason`，正文标记保留。
+   再 Sync 两次、重启：本用例事件/笔记各一、身份和时间不变。
+8. 保存 A 的结果后，可在 Apple Calendar 将已恢复事件改名
+   **OMD QA N09-A completed**，正常 Sync 后再开始 B，避免混淆。
+   双击 **Prepare N09B.command**，使用打印的新路径重做第 2–6 步：
+   初始标题仍必须为 **OMD QA unknown result**，可用 `2027-01-07 14:00–15:00`，
+   正文标记改为 `OMD-N09-B-BODY-KEEP`。两份目录和证据都保留。
+9. **N09B：** 恢复真实 helper并重启、检查保护状态后，在第一次 Sync 前，
+   仅在 Apple Calendar 把 B 标题改成 **OMD QA N09-B Calendar edited**。
+   保留时间、备注和所属日历。回 OMD 首次 Sync，再点击关联事件，应打开
+   **Review Calendar write**，比较 **Note version / Calendar version**。
+   只允许 **Cancel / Use calendar version**，不能提供 **Use note version**。
+10. 点击 **Use calendar version**。只采纳 Calendar 版本更新关联笔记，
+    YAML 标题和首个 H1 更新，正文标记保留；文件名可以不变。
+    Calendar 标题、时间和日历不被旧笔记覆盖。再 Sync 两次并重启，
+    B 的系统事件/关联笔记仍各一且 clean。
+
+每项的实际提交证据在本次目录
+`fault/calendar-native-private-results/request.*` 和 `response.*`。
+成功响应须含 `ok: true`、事件身份、正确 `appleCalendarId`，且其
+`clientRequestId` 与请求及关联笔记的 `calendar-request-id` 一致。
+真实写入失败不是“成功提交后丢响应”的 PASS。原始 JSON、笔记和截图只留私有存储。
+
+新入口生成的 wrapper 只允许一次明确 armed 的创建；之后拒绝再次写入，
+始终拒绝删除。成功准备另一会话后，上一新式 wrapper 也拒绝写入；读取仍可转交。
+**这不能撤销早期测试包已生成的旧 wrapper。** 在开始本轮前先恢复真实 helper，
+不要再使用早期手动准备的路径。会话保护也不代表上一项已经恢复成功。
+逐项运行，不要同时打开两个准备窗口；会话保护不能取消已经执行中的写入。
+先恢复真实 helper 并核对上一项的实际结果，再准备下一项。
+
+**恢复：** 无论提示什么，先恢复真实 helper，核对 Calendar 和对应笔记，
+保留证据；不再次 Save、不点 **Recreate…**，不重新 armed 或删除 claim/fault。
+未知结果未处理完时停止下一项；必要时停用测试 vault 的插件。
+若 macOS 阻止 `.command`，记录提示并停止，不绕过系统安全检查。
 
 ### N08：真正的只读订阅
 

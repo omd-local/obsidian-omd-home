@@ -14,7 +14,7 @@ const environment = {
   GITHUB_RUN_ID: "12345",
 };
 
-function fixture(t: { after: (callback: () => void) => void }) {
+function fixture(t: { after: (callback: () => void) => void }, versionSource = "struct VersionResponse: Encodable { let ok = true; let version = 3 }\n") {
   const root = mkdtempSync(join(tmpdir(), "omd-calendar-package-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const sourceDir = join(root, "source");
@@ -25,7 +25,7 @@ function fixture(t: { after: (callback: () => void) => void }) {
     "eventkit-helper/Package.swift": "// swift-tools-version: 6.0\n",
     "eventkit-helper/Info.plist": "<plist>synthetic metadata</plist>\n",
     "eventkit-helper/omd-eventkit.entitlements": "<plist>synthetic entitlements</plist>\n",
-    "eventkit-helper/Sources/omd-eventkit/main.swift": "struct VersionResponse: Encodable { let ok = true; let version = 3 }\n",
+    "eventkit-helper/Sources/omd-eventkit/main.swift": versionSource,
   };
   for (const [file, content] of Object.entries(sourceFiles)) {
     mkdirSync(dirname(join(sourceDir, file)), { recursive: true });
@@ -45,6 +45,26 @@ function fixture(t: { after: (callback: () => void) => void }) {
 function digest(path: string) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
+
+test("packaging accepts the multiline protocol declaration used by the current helper", (t) => {
+  const setup = fixture(t, `struct VersionResponse: Encodable {
+    let ok = true
+    let version = 3
+    let scopedExistingUpdates: Bool?
+}
+`);
+  assert.equal(packageHelper({ ...setup, environment }).protocol_version, 3);
+});
+
+test("packaging does not read a protocol version from another response type", (t) => {
+  const setup = fixture(t, `struct VersionResponse: Encodable {
+    let ok = true
+}
+struct OtherResponse: Encodable { let version = 3 }
+`);
+  assert.throws(() => packageHelper({ ...setup, environment }), /requires Calendar helper protocol 3/u);
+  assert.equal(existsSync(setup.outputDir), false);
+});
 
 test("helper source rejects ambiguous references, mismatches, and tracked modifications", (t) => {
   const setup = fixture(t);
@@ -78,6 +98,7 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.equal(info.qa_kit_source_commit, environment.GITHUB_SHA);
   assert.deepEqual(Object.keys(info.qa_kit_file_sha256).sort(), [
     "calendar-qa/README.md", "calendar-qa/Start Calendar QA.command",
+    "calendar-qa/Prepare N09A.command", "calendar-qa/Prepare N09B.command",
     "calendar-qa/fixtures/boundaries.ics", "calendar-qa/fixtures/read-only.ics",
     "calendar-qa/fixtures/recurrence.ics", "calendar-qa/fixtures/scope-b.ics",
     "calendar-qa/tools/calendar-native-drop-response.sh", "calendar-qa/tools/n05-future.sh",
@@ -113,6 +134,13 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.ifError(verified.error);
   assert.equal(verified.status, 0, verified.stderr);
   assert.match(verified.stdout, /version.*3/u);
+  for (const entry of ["Prepare N09A.command", "Prepare N09B.command"]) {
+    const prepared = spawnSync("sh", [join(bundle, "calendar-qa", entry), "--verify-only"], {
+      encoding: "utf8", env: { PATH: "/usr/bin:/bin", HOME: setup.root },
+    });
+    assert.equal(prepared.status, 0, prepared.stderr);
+    assert.match(prepared.stdout, /version.*3/u);
+  }
   assert.equal(existsSync(join(setup.root, "Library")), false, "verification must not create QA state");
   writeFileSync(join(bundle, "calendar-qa/fixtures/scope-b.ics"), "tampered");
   const rejected = spawnSync("sh", [launcher, "--verify-only"], { encoding: "utf8" });
