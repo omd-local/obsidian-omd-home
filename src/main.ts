@@ -73,12 +73,12 @@ import {
 } from "./capture-request.ts";
 import {
   EventKitBridge,
+  EventKitCompanionCompatibilityError,
   EventKitHelperCompatibilityError,
   eventKitMutationDefinitelyDidNotCommit,
-  isEventKitHelperAvailable,
   normalizeEventKitEvent,
-  resolveEventKitHelperPath,
 } from "./eventkit-bridge";
+import { companionDiscoveryEnvironment, discoverCalendarHelper, isCompanionHelperPath } from "./companion-discovery.ts";
 import { eventNotePath, recordFromFrontmatter, serializeEventNote, updateEventNote } from "./event-note";
 import {
   CaptureModal,
@@ -332,7 +332,14 @@ export default class OmdHomePlugin extends Plugin {
       () => this.settings.pythonBridgePath,
       () => embeddedPythonBridge,
     );
-    this.eventKitBridge = new EventKitBridge(() => this.resolvedEventKitHelperPath());
+    this.eventKitBridge = new EventKitBridge(
+      () => {
+        const helper = this.calendarHelperDiscovery();
+        if (helper.status === "incompatible") throw new EventKitCompanionCompatibilityError();
+        return helper.path;
+      },
+      (path) => isCompanionHelperPath(path, companionDiscoveryEnvironment().homeDirectory),
+    );
     this.enrichmentWorkflowController = new EnrichmentWorkflowController(this);
     this.registerView(HOME_VIEW_TYPE, (leaf) => new OmdHomeView(leaf, this));
     this.registerView(CALENDAR_VIEW_TYPE, (leaf) => new OmdCalendarView(leaf, this));
@@ -2899,7 +2906,7 @@ export default class OmdHomePlugin extends Plugin {
     this.setCalendarFeedback("neutral", "Loading calendars from macOS EventKit…");
     try {
       if (!this.hasEventKitHelper()) {
-        throw new Error("EventKit helper is unavailable. Build the helper or choose an absolute helper path in settings.");
+        throw new Error("The Calendar component is unavailable. Open Settings → OMD Home → Calendar, choose Install OMD Companion, then return and choose Check setup. Markdown events remain available.");
       }
       this.calendarHelperProtocolVersion = await this.eventKitBridge.requireCompatibleProtocol();
       this.calendarHelperProtocolStatus = "compatible";
@@ -3296,12 +3303,12 @@ export default class OmdHomePlugin extends Plugin {
     }
     if (Platform.isMacOS && reconcile && selectedCalendarIds.length > 0 && !helperAvailable) {
       externalFetchFailed = true;
-      externalFetchError = new Error("EventKit helper is unavailable. Build the helper or choose an executable absolute helper path in settings.");
+      externalFetchError = new Error("The Calendar component is unavailable. Open Settings → OMD Home → Calendar → Install OMD Companion. After installation, choose Check setup if the component is still shown as missing, then connect Apple Calendar.");
       this.recordIssue("calendar", externalFetchError);
     } else if (Platform.isMacOS && selectedCalendarIds.length) {
       try {
         if (!helperAvailable) {
-          throw new Error("EventKit helper is unavailable. Build the helper or choose an executable absolute helper path in settings.");
+          throw new Error("The Calendar component is unavailable. Open Settings → OMD Home → Calendar → Install OMD Companion. After installation, choose Check setup if the component is still shown as missing, then connect Apple Calendar.");
         }
         const { start, end } = calendarFetchWindow(vaultEvents);
         external = await this.eventKitBridge.events(selectedCalendarIds, start, end);
@@ -4716,18 +4723,33 @@ export default class OmdHomePlugin extends Plugin {
     return adapter.getBasePath();
   }
 
-  resolvedEventKitHelperPath(): string {
+  calendarHelperDiscovery(): ReturnType<typeof discoverCalendarHelper> {
     const adapter = this.app.vault.adapter;
     const vaultBasePath = adapter instanceof FileSystemAdapter ? adapter.getBasePath() : "";
-    return resolveEventKitHelperPath(
-      this.settings.eventKitHelperPath,
+    return discoverCalendarHelper({
+      ...companionDiscoveryEnvironment(),
+      configuredPath: this.settings.eventKitHelperPath,
       vaultBasePath,
-      this.manifest.dir ?? "",
-    );
+      manifestDirectory: this.manifest.dir ?? "",
+    });
+  }
+
+  resolvedEventKitHelperPath(): string {
+    return this.calendarHelperDiscovery().path;
   }
 
   hasEventKitHelper(): boolean {
-    return isEventKitHelperAvailable(this.resolvedEventKitHelperPath());
+    return this.calendarHelperDiscovery().available;
+  }
+
+  checkCalendarCompanion(): void {
+    this.resetEventKitHelperCompatibility();
+    const helper = this.calendarHelperDiscovery();
+    if (helper.status === "incompatible") this.calendarHelperProtocolStatus = "incompatible";
+  }
+
+  openCompanionInstallGuide(): void {
+    window.open("https://github.com/omd-local/obsidian-omd-home/blob/main/docs/companion-install.md", "_blank", "noopener,noreferrer");
   }
 
   resetEventKitHelperCompatibility(): void {

@@ -1,6 +1,7 @@
 import type { CalendarEventRecord, ExternalCalendarDescriptor } from "./model.ts";
 import { eventKitErrorMessage, eventKitProcessErrorMessage } from "./eventkit-errors.ts";
 import { desktopProcessEnvironment } from "./process-environment.ts";
+import { COMPANION_CALENDAR_SAFETY_CONTRACT } from "./companion-discovery.ts";
 
 export const EXPECTED_EVENTKIT_HELPER_PROTOCOL_VERSION = 3;
 
@@ -30,6 +31,24 @@ export class EventKitMutationError extends Error {
     super(message, options);
     this.name = "EventKitMutationError";
     this.commitState = commitState;
+  }
+}
+
+export class EventKitCompanionCompatibilityError extends EventKitHelperCompatibilityError {
+  constructor() {
+    super(EXPECTED_EVENTKIT_HELPER_PROTOCOL_VERSION);
+    this.name = "EventKitCompanionCompatibilityError";
+    this.message = "This Calendar component does not include the required safety capabilities. Run the matching OMD Companion installer, then check Calendar setup again. No Calendar data was read or changed.";
+  }
+}
+
+function requireCompanionSafetyCapabilities(response: Record<string, unknown>): void {
+  if (response.ok !== true
+    || typeof response.companionVersion !== "string"
+    || !/^1\.\d+\.\d+$/u.test(response.companionVersion)
+    || response.calendarSafetyContract !== COMPANION_CALENDAR_SAFETY_CONTRACT
+    || response.scopedExistingUpdates !== true) {
+    throw new EventKitCompanionCompatibilityError();
   }
 }
 
@@ -97,10 +116,12 @@ function desktopFileSystem(): EventKitFileSystem | null {
 export class EventKitBridge {
   private readonly activeChildren = new Set<ReturnType<typeof import("node:child_process")["spawn"]>>();
   private readonly helperPath: () => string;
+  private readonly requiresCompanionContract: (path: string) => boolean;
   private disposed = false;
 
-  constructor(helperPath: () => string) {
+  constructor(helperPath: () => string, requiresCompanionContract: (path: string) => boolean = () => false) {
     this.helperPath = helperPath;
+    this.requiresCompanionContract = requiresCompanionContract;
   }
 
   dispose(): void {
@@ -115,7 +136,8 @@ export class EventKitBridge {
   }
 
   async requireCompatibleProtocol(): Promise<number> {
-    return requireCompatibleEventKitHelperProtocol(await this.protocolVersion());
+    await this.compatibleHelper();
+    return EXPECTED_EVENTKIT_HELPER_PROTOCOL_VERSION;
   }
 
   private async compatibleHelper(probeCapabilities = false): Promise<{
@@ -123,9 +145,11 @@ export class EventKitBridge {
     scopedExistingUpdates: boolean;
   }> {
     const path = this.helperPath();
-    const args = probeCapabilities ? ["version", "--capabilities"] : ["version"];
+    const companion = this.requiresCompanionContract(path);
+    const args = probeCapabilities || companion ? ["version", "--capabilities"] : ["version"];
     const response = await this.call(args, undefined, path);
     requireCompatibleEventKitHelperProtocol(parseEventKitHelperProtocolVersion(response.version));
+    if (companion) requireCompanionSafetyCapabilities(response);
     return { path, scopedExistingUpdates: response.scopedExistingUpdates === true };
   }
 

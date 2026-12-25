@@ -6,7 +6,52 @@ on:
       - "*"
 
 jobs:
+  companion:
+    name: Build matching OMD Companion
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.companion-upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Validate release identity
+        run: |
+          test "${GITHUB_REF#refs/tags/}" = "$(node -p 'require("./manifest.json").version')"
+
+      - name: Test native Calendar guards without Calendar access
+        run: swift test --package-path eventkit-helper
+
+      - name: Build matching universal Companion
+        run: node scripts/build-companion.mjs . "$(git rev-parse HEAD)" dist/companion
+
+      - name: Verify release Companion without installation
+        working-directory: dist/companion
+        run: |
+          shasum -a 256 -c SHA256SUMS
+          unzip -q OMD-Companion-macOS.zip -d unpacked
+          ./"unpacked/OMD Companion/Install OMD Companion.command" --verify-only
+          rm -rf unpacked
+
+      - name: Preserve matched Companion for release
+        id: companion-upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: omd-companion-release
+          path: dist/companion/
+          if-no-files-found: error
+          retention-days: 14
+
   release:
+    needs: companion
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -46,6 +91,23 @@ jobs:
       - name: Build plugin
         run: npm run build
 
+      - name: Download matching precompiled Companion
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.companion.outputs.artifact-id }}
+          path: dist/companion
+
+      - name: Verify matching Companion source
+        working-directory: dist/companion
+        run: |
+          sha256sum -c SHA256SUMS
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const info = JSON.parse(readFileSync('build-info.json', 'utf8'));
+          assert.equal(info.source_commit, process.env.GITHUB_SHA);
+          JS
+
       - name: Attest build provenance
         uses: actions/attest@v4
         with:
@@ -53,6 +115,9 @@ jobs:
             main.js
             manifest.json
             styles.css
+            dist/companion/OMD-Companion-macOS.zip
+            dist/companion/SHA256SUMS
+            dist/companion/build-info.json
 
       - name: Create draft release for artifact verification
         env:
@@ -64,4 +129,6 @@ jobs:
             --verify-tag \
             --draft \
             --generate-notes \
-            main.js manifest.json styles.css
+            main.js manifest.json styles.css \
+            dist/companion/OMD-Companion-macOS.zip \
+            dist/companion/SHA256SUMS dist/companion/build-info.json

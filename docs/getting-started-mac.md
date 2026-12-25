@@ -4,6 +4,11 @@
 
 先按[第 2 节](#install-plugin)在 Community plugins 搜索。若应用内没有 OMD Home，请[手动安装已发布的 0.2.7 Release](#manual-install)。[公开介绍页](https://community.obsidian.md/plugins/omd-home)可查看项目信息。两种方式都无需 GitHub 账号、Git 或 Node.js；BRAT 是另一种可选安装方式。
 
+**支持 Companion 的候选版本：**[一次下载的 Companion 设置](companion-install.zh-CN.md)
+可代替单独下载 helper 和填写路径。只用日历选择 **Calendar only**，不安装 Capture 依赖；
+需要采集则选 **Capture + Calendar**，复用 OMD 或通过已有 Homebrew 安装。
+这套自动路线尚未包含在已发布的 0.2.7 中。
+
 按 **准备 Vault → 安装插件 → 安装 OMD 后端 → 保存第一篇网页** 的顺序完成**第 1 → 2 → 4–6 节**。只有选择手动安装时才需第 3 节。语音转录、AI 和 Apple Calendar 都是之后的选装项。
 
 本指南将 **OMD Home 0.2.7** 与独立安装的 **OMD CLI 0.3.0b6 beta** 配合使用，同时用于基础 Capture 和选装 DeepSeek。插件提供 Obsidian 界面，独立后端负责转换；安装插件不会同时安装后端或模型。OMD 的独立浏览器 UI 暂未发布，也不是使用 Home 的前提。只有明确测试尚未发布的构建时，才使用[可选 CI 测试指南](first-install-beta.md#optional-test-a-ci-candidate)。
@@ -141,6 +146,11 @@ Vault 就是保存笔记的普通文件夹。打开它后，Obsidian 会创建�
 安装步骤见[后端 macOS CLI 指南](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md)。
 选择下方 Homebrew 路线，或使用 [Python wheel 备用路线](#python-wheel)。
 Homebrew 及其 Python／转换依赖可能需要 Command Line Tools；Python 核心 wheel 不安装这些依赖，也不需要原生 app。
+
+**使用支持 Companion 的候选版本？** 按 [OMD Companion](companion-install.zh-CN.md)
+选择 **Capture + Calendar**，再回第 4B 节检查 OMD；已有兼容引擎时跳过安装。
+如果没有 Homebrew，该可选 Capture 路线会停止并引导官方安装；离线 Calendar-only
+不需要 Homebrew。下方 CLI 步骤仍适用于已发布的 0.2.7 和现有环境。
 
 ### 4A. 在 Obsidian 外安装 CLI
 
@@ -376,6 +386,21 @@ OMD 支持含**恰好一个 HTTP(S) URL** 的抖音或小红书 / Rednote 分享
 
 macOS 要求辅助程序获得 **Full Access** 才能读取日历事件。OMD Home 列出日历名称和来源供你选择，常规展示和同步使用选中的日历。筛选在 OMD Home 内生效，macOS 授权覆盖整个日历事件库。核对已有链接、已移动的事件或执行经你确认的 **Recreate** 恢复时，安全检查可能在其他日历中查找事件，以免错改或重复创建。写入还要求目标日历可写，并执行相应的保存或同步操作。参见 [Apple 的日历访问说明](https://developer.apple.com/documentation/eventkit/accessing-the-event-store)。
 
+### 支持 Companion 的候选：安装一次，再连接
+
+1. 按 [OMD Companion 指南](companion-install.zh-CN.md)选择 **Calendar only**，
+   安装预编译日历组件，不安装 Capture 工具、Homebrew 或 Python；已有兼容安装时跳过。
+2. 回 **Settings → OMD Home → Calendar**。若仍显示组件缺失，选择 **Check setup** 重新检测；
+   若已显示 **Connect Apple Calendar**，直接继续。组件检测不读取日历、不申请系统权限。
+3. 就绪后选择 **Connect Apple Calendar**，系统询问时授权，再选择日历；需要写入时选择可写的
+   **Default calendar**。多个笔记库共用用户级组件；此路线的 **Helper override** 留空。
+
+候选下载、安全提示、Capture 前置条件和移除方法见 Companion 指南；无需手动复制或编译 helper。
+已发布的 0.2.7 尚无 Companion 自动识别，使用下方保留的路线。
+
+<details>
+<summary>已发布的 0.2.7 或高级 QA：手动 helper 设置</summary>
+
 ### 11A. 获取匹配的 helper
 
 先按 **[预编译 Calendar helper 下载与校验指南](calendar-helper-download.md)** 找到 0.2.7 的完整发布源码和匹配测试下载，再校验和解压。测试指定 CI 候选时，确认 helper 和插件包各自的 `build-info.json` 中完整的 `source_commit` 一致。此路线无需安装 Swift、Xcode 或 Command Line Tools。这个测试包尚未经过 Apple 公证。
@@ -430,6 +455,8 @@ open dist
 **拒绝或撤回权限后：** 打开 **System Settings → Privacy & Security → Calendars**，允许 macOS 显示的对应 helper 或宿主条目。helper 名称是 **OMD Home Calendar Bridge**，系统也可能显示可执行文件或宿主名称。返回 **Settings → OMD Home → Calendar**，点 **Check helper**（已检查后为 **Refresh calendars**），再检查选中的日历和可写的 **Default calendar**。仍不可用时，可以继续使用 Markdown 日历，先检查界面显示的 helper 错误再重试；同步失败不代表保存成功。
 
 如果希望 helper 保存在别处，复制实际可执行文件的路径，在 **Calendar → Advanced Calendar helper → Helper override** 中粘贴；不要选源码或 `dist` 文件夹。可执行文件被移动后要更新 override。
+
+</details>
 
 ## 12. 升级、备份与演示前检查
 

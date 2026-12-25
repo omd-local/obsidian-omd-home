@@ -54,6 +54,10 @@ Capture 会先写入 Markdown 笔记；可选的链接和标签建议仅在你�
 
 ### 2. 为采集安装本地 OMD 后端
 
+**支持 Companion 的候选版本：**使用 [OMD Companion](docs/companion-install.zh-CN.md)
+完成一次外部安装。需要采集时选择 **Capture + Calendar**，只用日历则选择 **Calendar only**；
+已有兼容安装就复用。这套新设置尚未包含在已发布的 0.2.7 中；下方保留该版本和现有 CLI 环境的路线。
+
 OMD 在你的电脑上执行转换。OMD Home 不会安装、更新或捆绑 OMD、Python、Ollama 或 EventKit 辅助程序。
 
 macOS 用户请参阅 [CLI 安装指南](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md)。Home 0.2.7 配合 **OMD 0.3.0b6** 使用。如果已经安装 Homebrew，且其前置条件就绪，在 Terminal 中运行：
@@ -333,15 +337,33 @@ OMD Home 不会下载模型、自动选择模型或自动切换服务商。模�
 
 ### Apple 日历设置
 
-Apple 日历集成需要 macOS 14+ 和单独安装的 EventKit 辅助程序。测试 Calendar QA 候选时，请按[预编译 helper 指南](docs/calendar-helper-download.md)手动下载和解压，核对 helper 与插件的 `source_commit` 是否一致。此流程无需 Swift 或 Xcode。测试 helper 尚未经过 Apple 公证。公开的 **0.2.7 Release 仍只有三个插件文件**，社区目录安装不会安装或更新 helper。[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)包含设置和开发者源码编译备用方式。基础 Capture 和仅保存在 Vault 的 Markdown 日程不需要 helper。
+Apple 日历同步需要 **macOS 14+** 和本地日历组件。支持 Companion 的候选版本请按
+[OMD Companion 指南](docs/companion-install.zh-CN.md)，以 **Calendar only** 完成一次安装，
+再回到 **Settings > OMD Home > Calendar**。若仍显示组件缺失，选择 **Check setup** 重新检测；
+就绪后选择 **Connect Apple Calendar**。
+已有兼容安装可跳过下载；多个笔记库共用此用户级组件。无需另找 helper、编译 Swift 或填写路径，
+只用日历也不安装 Capture 依赖。
 
-macOS 要求辅助程序获得日历事件的 **Full Access** 才能读取事件。OMD Home 先读取日历名称和来源供你选择，常规展示和同步使用选中的日历。这个筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。
+macOS 要求 **Full Access** 才能读取日历事件。OMD Home 列出名称和来源供你选择，常规展示和
+同步使用选中的日历；这个筛选由 OMD Home 执行，不是 macOS 对单个日历的授权。连接后选择日历，
+需要写入时再选择可写的 **Default calendar**。组件检测本身不申请权限、不执行 Sync。
 
-在 **Settings > OMD Home > Calendar** 中首次选择 **Check helper**（已检查后为 **Refresh calendars**）。**Check helper** 会先检查辅助程序协议，再读取日历名称和来源，并可能触发 macOS 日历授权提示。系统询问时授予访问权限，选择要使用的日历，并选择可写的 **Default calendar**。在 OMD Home 创建测试日程，将 **Destination** 设为 **Vault + [your calendar]**，检查两份日程。仅有系统日历日程不会自动生成仓库笔记。
+拒绝或撤回权限后，在 **System Settings > Privacy & Security > Calendars** 允许对应 helper
+或宿主，再返回连接或刷新。没有组件或权限，仍可使用仅保存在笔记库中的 Markdown 日程。
 
-拒绝或撤回权限后，在 **System Settings > Privacy & Security > Calendars** 中允许辅助程序，再返回选择 **Check helper**（已检查后为 **Refresh calendars**）。更新已有辅助程序或排查权限问题时，按照[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)操作。
+<details>
+<summary>已发布的 0.2.7 与高级 Calendar QA</summary>
 
-辅助程序保存在其他位置时，在 **Advanced Calendar helper > Helper override** 粘贴实际可执行文件路径，不要选择源码目录。
+公开的 **0.2.7 Release 仍只有三个插件文件**，尚不支持 Companion 自动识别。使用该版本或进行
+Calendar QA 时，请按[预编译 helper 指南](docs/calendar-helper-download.md)，核对 helper 与插件包的
+完整 `source_commit`。预编译 helper 无需 Swift 或 Xcode，但测试包尚未经过 Apple 公证。插件不安装
+或更新组件。[完整日历步骤](docs/getting-started-mac.md#11-选装apple-calendar)保留手动和开发者路线。
+
+0.2.7 的 **Check helper**（已检查后为 **Refresh calendars**）先核对协议，再读取名称和来源，
+可能触发系统授权。刻意使用自定义 helper 时可设置 **Advanced Calendar helper > Helper override**。
+此入口用于高级测试和恢复；有正在处理的 QA override 时，应先按相应恢复说明操作，不要直接清空。
+
+</details>
 
 Windows 和 Linux 保留 Markdown 日历功能，但不显示 Apple 日历控件。
 
@@ -389,6 +411,7 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 - **启动与设置。** 启动时可能检查 OMD、通过本机回环地址查询 Ollama、检查所选服务商的本地凭据状态，以及刷新已配置的日历。点击 GitHub 安装指南会在浏览器打开 `github.com`。检查云端模型或加载模型列表时，可能在提问前访问所选服务商的 `api.openai.com`、`api.anthropic.com` 或 `api.deepseek.com`，这些检查不发送笔记片段。Ollama Cloud 通过本机 Ollama 服务访问 `ollama.com`。
 - **本地工具。** 插件根据操作系统、主目录、`PATH` 和 Conda/virtualenv 位置查找工具，直接启动程序，不经过 shell。程序拥有你的用户权限，请只选用可信的可执行文件和脚本。0.2.6 会传递父进程的环境变量。0.2.7 只传递列出的设置，只有凭据操作、模型检查和获批的回答才会收到对应服务商的环境变量密钥。依赖其他变量的自定义脚本可能需要调整。
 - **笔记库与文件。** Home、Inbox、日历、Omnibox 和建议功能会列出 Markdown 路径并使用元数据。检索和问答可在本地读取正文。0.2.7 的备用检索会跳过隐藏目录，每篇 Markdown 最多读取 100 万个字符。采集会读取提交的文件或网址，将笔记和关联文件写入库中。插件还会检查库外工具，并可能读取 OMD 启动器的文件头。
+- **Companion 设置（未发布）。** 可选的外部安装器写入笔记库以外的 `~/Library/Application Support/OMD Home/Companion/`。插件读取本地清单和可执行文件以自动识别和核对兼容性，不会安装或更新组件。下载使用 GitHub；Calendar-only 下载后离线安装，用户选择的 Capture 安装可能访问 Homebrew 和软件包仓库。见 [Companion 设置](docs/companion-install.zh-CN.md)。
 - **剪贴板。** 点击复制会用所选命令、摘要或答案覆盖剪贴板，答案可能包含笔记路径。OMD Home 不读取剪贴板。
 - **采集时的网络访问。** OMD 可能访问提交的网站、重定向目标和关联媒体主机。采集 Reddit 帖子时还可能请求 Reddit 的公开嵌入页和讨论内容。打开 **Review transcript** 即会读取笔记配套 `.omd.json` 记录的来源，可能在应用修改前就使用匹配站点已配置的 Cookie 重新下载音频。
 - 部分本地处理会在系统临时目录创建 Markdown 或音频副本，正常清理会删除；进程中断可能留下临时文件。此步骤不会上传这些文件。

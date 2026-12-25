@@ -6,17 +6,21 @@ import ts from "typescript";
 class Element {
   children: Element[] = [];
   buttons: Button[] = [];
+  tag = "";
+  open = false;
+  listeners = new Map<string, () => void>();
   text = "";
   href = "";
   constructor(options: { text?: string; href?: string } = {}) { Object.assign(this, options); }
-  createEl(_tag: string, options = {}): Element {
-    const element = new Element(options);
+  createEl(tag: string, options = {}): Element {
+    const element = Object.assign(new Element(options), { tag });
     this.children.push(element);
     return element;
   }
   createDiv(): Element { return this.createEl("div"); }
   empty(): void { this.children = []; this.buttons = []; }
   setText(text: string): void { this.text = text; }
+  addEventListener(name: string, callback: () => void): void { this.listeners.set(name, callback); }
   all(): Element[] { return [this, ...this.children.flatMap((element) => element.all())]; }
   button(label: string): Button {
     const button = this.all().flatMap((element) => element.buttons).find((item) => item.text === label);
@@ -80,12 +84,22 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 60; i += 1) await Promise.resolve();
 }
 
+async function openHomebrewOptions(h: ReturnType<typeof harness>, wait = true): Promise<void> {
+  const alternatives = h.content.all().find((element) => element.tag === "details"
+    && element.children.some((child) => child.tag === "summary" && child.text === "Other install options"));
+  assert.ok(alternatives, "Homebrew diagnostics require explicitly choosing the alternative install route");
+  alternatives.open = true;
+  alternatives.listeners.get("toggle")?.();
+  if (wait) await settle();
+}
+
 test("missing Homebrew offers its official installer before enabling the OMD command", async () => {
   let available = false;
   const h = harness("darwin", async () => available ? "/usr/local/bin/brew" : null);
   h.modal.onOpen();
   assert.ok(h.modal.modalEl.classes.has("omd-setup-modal"), "the native modal root owns its scoped sizing styles");
   await settle();
+  await openHomebrewOptions(h);
   assert.ok(h.content.all().some((element) => element.href === "https://brew.sh/"));
   assert.equal(h.content.button("Copy install command").disabled, true);
   available = true;
@@ -101,6 +115,7 @@ test("the initial tool check keeps the install command disabled until its result
     h.modal.inspectDeveloperTools = () => new Promise((resolve) => { finish = resolve; });
     h.modal.onOpen();
     await settle();
+    await openHomebrewOptions(h);
     const button = h.content.button("Copy install command");
     assert.equal(button.disabled, true, "Do not allow install copying while the first tool check is pending");
     finish({ state, message: "Tool check completed.", diagnostics: "" });
@@ -115,6 +130,7 @@ test("a tool recheck disables an allowed install command until its new result", 
     h.modal.inspectDeveloperTools = async () => ({ state: previousState, message: "Tool check completed.", diagnostics: "" });
     h.modal.onOpen();
     await settle();
+    await openHomebrewOptions(h);
     const button = h.content.button("Copy install command");
     assert.equal(button.disabled, false);
 
@@ -132,6 +148,7 @@ test("copying never installs OMD and only a successful capability check enables 
   const h = harness("darwin", async () => "/opt/homebrew/bin/brew");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   await h.content.button("Copy install command").action();
   assert.deepEqual(h.copied, ["brew install omd-local/omd/omd"]);
   h.checks.push(false, true);
@@ -147,6 +164,7 @@ test("closing during Homebrew detection prevents stale modal updates", async () 
   const h = harness("darwin", () => new Promise((resolve) => { finish = resolve; }));
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   h.modal.onClose();
   finish(null);
   await settle();
@@ -165,6 +183,7 @@ test("the verification command is copyable without changing the installation sta
   const h = harness("darwin", async () => "/opt/homebrew/bin/brew");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   await h.content.button("Copy version command").action();
   assert.deepEqual(h.copied, ["omd --version"]);
   assert.ok(h.content.button("Copy version command"), "the button keeps its purpose after copying");

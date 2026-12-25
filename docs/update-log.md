@@ -2,6 +2,23 @@
 
 <a id="unreleased"></a>
 
+## Unreleased — Companion setup
+
+- Offer one universal macOS Companion download with a double-click installer.
+  Calendar-only installation uses the bundled precompiled component offline,
+  without Python, Homebrew, Swift, Capture dependencies or model downloads.
+- Reuse compatible existing components. Optional Capture setup reuses OMD or
+  uses an existing Homebrew installation only when the user chooses it.
+- Discover the shared user-level Calendar component automatically across vaults;
+  keep explicit advanced overrides and the existing Calendar recovery protections.
+- Separate component checks from connecting Apple Calendar and its macOS access
+  request. Publish user packages separately from the synthetic Calendar QA tools.
+
+This is candidate functionality, not part of the published 0.2.7. Follow the
+[Companion guide](companion-install.md) ([简体中文](companion-install.zh-CN.md)).
+The candidate is not Apple notarized; fresh Capture installations retain their
+Homebrew prerequisites. The plugin does not install or update dependencies.
+
 <a id="027--release-preparation"></a>
 
 ## 0.2.7
