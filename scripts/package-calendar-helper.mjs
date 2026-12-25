@@ -55,13 +55,13 @@ function qaKitFiles() {
       const file = relative(root, path).replaceAll("\\", "/");
       if (info.isSymbolicLink()) throw new Error(`QA kit must not contain symlinks: ${file}`);
       if (info.isDirectory() && ["tools", "fixtures"].includes(file)) visit(path);
-      else if (info.isFile() && /^(?:(?:Start Calendar QA|Prepare N09[AB])\.command|tools\/(?:n05-future|n05-external-snapshot|n09-prepare|calendar-native-drop-response)\.sh|fixtures\/(?:boundaries|recurrence|future-external|read-only|scope-b)\.ics)$/u.test(file)) {
+      else if (info.isFile() && /^(?:(?:Start Calendar QA|Prepare N09[AB])\.command|tools\/(?:n05-future|n05-external-snapshot|n09-prepare|calendar-native-drop-response)\.sh|tools\/n08-serve\.py|fixtures\/(?:boundaries|recurrence|future-external|read-only|scope-b)\.ics)$/u.test(file)) {
         files.push({ file: `calendar-qa/${file}`, source: path });
       } else throw new Error(`Unexpected file in the public synthetic QA kit: ${file}`);
     }
   }
   visit(root);
-  for (const required of ["Start Calendar QA.command", "Prepare N09A.command", "Prepare N09B.command", "tools/n05-future.sh", "tools/n05-external-snapshot.sh", "tools/n09-prepare.sh", "tools/calendar-native-drop-response.sh", "fixtures/boundaries.ics", "fixtures/recurrence.ics", "fixtures/future-external.ics", "fixtures/read-only.ics", "fixtures/scope-b.ics"]) {
+  for (const required of ["Start Calendar QA.command", "Prepare N09A.command", "Prepare N09B.command", "tools/n05-future.sh", "tools/n05-external-snapshot.sh", "tools/n08-serve.py", "tools/n09-prepare.sh", "tools/calendar-native-drop-response.sh", "fixtures/boundaries.ics", "fixtures/recurrence.ics", "fixtures/future-external.ics", "fixtures/read-only.ics", "fixtures/scope-b.ics"]) {
     if (!files.some(entry => entry.file === `calendar-qa/${required}`)) throw new Error(`Missing QA kit file: ${required}`);
   }
   files.push({ file: "calendar-qa/README.md", source: join(PACKAGING_ROOT, "docs/calendar-qa-kit.md") });

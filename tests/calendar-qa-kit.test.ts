@@ -41,14 +41,25 @@ else if (args[0] === 'calendars') {
   else if(state.mode==='invalid-calendar-entry') console.log(JSON.stringify({ok:true,calendars:[null]}));
   else console.log(JSON.stringify({ok:true,calendars:state.calendars}));
 }
-else if (args[0] === 'events') console.log(JSON.stringify({ok:true,events:state.events}));
+else if (args[0] === 'events') {
+  if(state.mode==='events-denied' || (state.mode==='readback-denied' && fs.existsSync(path.join(root,'writes.jsonl')))) {
+    console.error('Calendar access unavailable'); process.exit(1);
+  }
+  console.log(JSON.stringify({ok:true,events:state.events}));
+}
 else if (args[0] === 'upsert') {
   const event = JSON.parse(fs.readFileSync(0,'utf8'));
   fs.appendFileSync(path.join(root,'writes.jsonl'),JSON.stringify({args,event})+'\\n');
+  if(args.includes('future') && !fs.existsSync(path.join(process.env.OMD_QA_WORK,'evidence/n05/write-attempted'))) {
+    console.error('Future upsert reached helper before its write-attempted marker'); process.exit(8);
+  }
+  if(state.mode==='upsert-denied') { console.error('Calendar access unavailable'); process.exit(1); }
   if(args.includes('future')) {
     state.events.forEach((e,i)=>{if(i>=2 || state.mode==='wrong-span') e.title=event.title;});
   }
   fs.writeFileSync(statePath,JSON.stringify(state));
+  if(state.mode==='commit-nonzero') { console.error('Response transport failed'); process.exit(7); }
+  if(state.mode==='response-loss') { console.log('invalid JSON'); process.exit(0); }
   console.log(JSON.stringify({ok:true,event:{...event,id:'synthetic-created',appleItemId:'synthetic-item'}}));
 } else process.exit(2);
 `);
@@ -128,6 +139,7 @@ test("N05 preserves third occurrence identity and performs exactly one future wr
   assert.equal(result.status, 0, result.stderr);
   const writes = s.writes();
   assert.equal(writes.length, 1);
+  assert.equal(readFileSync(join(s.work, "evidence/n05/outcome.txt"), "utf8"), "verified-helper-result\n");
   assert.deepEqual(writes[0].args, ["upsert", "--span", "future", "--start-hint", "2027-01-19T23:00:00Z"]);
   assert.deepEqual(writes[0].event, { ...s.state.events[2], title: "OMD QA future 3 onward" });
   assert.notEqual(s.run("tools/n05-future.sh").status, 0);
@@ -145,9 +157,144 @@ test("N05 rejects duplicate calendars, read-only calendars and malformed series 
     if (condition === "seven") s.state.events.push({ ...s.state.events[5] });
     if (condition === "edited") s.state.events[0].title = "already edited";
     writeFileSync(s.statePath, JSON.stringify(s.state));
-    assert.notEqual(s.run("tools/n05-future.sh").status, 0, condition);
+    assert.equal(s.run("tools/n05-future.sh").status, 78, condition);
     assert.equal(s.writes().length, 0, condition);
   }
+});
+
+test("N05 distinguishes denied and malformed read preflight from an attempted write", (t) => {
+  for (const mode of ["denied", "events-denied", "invalid-calendars"]) {
+    const s = setup(t, mode);
+    const result = s.run("tools/n05-future.sh");
+    assert.equal(result.status, 78, mode);
+    assert.match(result.stderr, /before write; no upsert was sent/u, mode);
+    assert.doesNotMatch(result.stderr, /may already have committed/u, mode);
+    assert.equal(s.writes().length, 0, mode);
+    const records = join(s.work, "evidence/n05");
+    assert.equal(readFileSync(join(records, "outcome.txt"), "utf8"), "blocked-before-write\n", mode);
+    assert.equal(existsSync(join(records, "write-attempted")), false, mode);
+    if (mode !== "invalid-calendars") {
+      const step = mode === "denied" ? "calendars" : "events-before";
+      assert.match(readFileSync(join(records, `${step}.stderr`), "utf8"), /Calendar access unavailable/u);
+      assert.equal(readFileSync(join(records, `${step}.exit-status`), "utf8"), "1\n");
+      assert.match(result.stderr, /Terminal.*Obsidian/u);
+    }
+  }
+});
+
+test("N05 remains uncertain after any upsert invocation or failed readback and never retries", (t) => {
+  for (const mode of ["upsert-denied", "commit-nonzero", "response-loss", "readback-denied", "wrong-span"]) {
+    const s = setup(t, mode);
+    const result = s.run("tools/n05-future.sh");
+    assert.equal(result.status, 1, mode);
+    assert.match(result.stderr, /may already have committed/u, mode);
+    assert.doesNotMatch(result.stderr, /before write; no upsert was sent/u, mode);
+    assert.equal(s.writes().length, 1, mode);
+    const records = join(s.work, "evidence/n05");
+    assert.equal(existsSync(join(records, "write-attempted")), true, mode);
+    assert.equal(readFileSync(join(records, "outcome.txt"), "utf8"), "write-result-unconfirmed\n", mode);
+    const retained = Object.fromEntries(readdirSync(records).map(name => [name, readFileSync(join(records, name), "utf8")]));
+    const rerun = s.run("tools/n05-future.sh");
+    assert.equal(rerun.status, 1, mode);
+    assert.match(rerun.stderr, /existing N05 evidence/u, mode);
+    assert.equal(s.writes().length, 1, mode);
+    assert.deepEqual(Object.fromEntries(readdirSync(records).map(name => [name, readFileSync(join(records, name), "utf8")])), retained, mode);
+  }
+});
+
+test("N05 does not reinterpret previous prewrite evidence as a safe new attempt", (t) => {
+  const s = setup(t, "denied");
+  assert.equal(s.run("tools/n05-future.sh").status, 78);
+  const records = join(s.work, "evidence/n05");
+  const retained = Object.fromEntries(readdirSync(records).map(name => [name, readFileSync(join(records, name), "utf8")]));
+  s.state.mode = "normal";
+  writeFileSync(s.statePath, JSON.stringify(s.state));
+  const rerun = s.run("tools/n05-future.sh");
+  assert.equal(rerun.status, 1);
+  assert.match(rerun.stderr, /existing N05 evidence/u);
+  assert.equal(s.writes().length, 0);
+  assert.deepEqual(Object.fromEntries(readdirSync(records).map(name => [name, readFileSync(join(records, name), "utf8")])), retained);
+});
+
+test("N05 launcher reports prewrite blocking separately from attempted write uncertainty", (t) => {
+  for (const mode of ["denied", "upsert-denied"]) {
+    const s = setup(t, mode);
+    const result = s.run("Start Calendar QA.command", [], "2\nOMD QA A\nq\n");
+    assert.equal(result.status, 0, result.stderr);
+    if (mode === "denied") {
+      assert.match(result.stderr, /N05 BLOCKED before write: this attempt sent no upsert/u);
+      assert.doesNotMatch(result.stderr, /may (?:already )?have committed/u);
+      assert.equal(s.writes().length, 0);
+    } else {
+      assert.match(result.stderr, /a write may have committed or prior evidence already exists/u);
+      assert.doesNotMatch(result.stderr, /N05 BLOCKED before write/u);
+      assert.equal(s.writes().length, 1);
+    }
+  }
+});
+
+test("Terminal menu 6 checks only current-host read access and retains private denied or malformed responses", (t) => {
+  for (const mode of ["normal", "denied", "invalid-calendars"]) {
+    const s = setup(t, mode);
+    const result = s.run("Start Calendar QA.command", [], "6\nOMD QA A\nq\n");
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(s.calls(), [["version"], ["calendars"]], mode);
+    assert.equal(s.writes().length, 0, mode);
+    assert.match(result.stdout, /Obsidian access does not establish Terminal access/u);
+    const work = result.stdout.match(/Private results \(keep off GitHub\): (.+)/u)?.[1];
+    assert.ok(work, mode);
+    assert.equal(existsSync(join(work, "evidence/n05")), false, mode);
+    const attempts = readdirSync(join(work, "evidence")).filter(name => name.startsWith("access-check."));
+    assert.equal(attempts.length, 1, mode);
+    const records = join(work, "evidence", attempts[0]);
+    assert.ok(existsSync(join(records, "calendars.json")), mode);
+    assert.ok(existsSync(join(records, "calendars.stderr")), mode);
+    if (mode === "normal") {
+      assert.match(result.stdout, /Terminal Calendar read check passed/u);
+      assert.match(result.stdout, /does not resolve prior unknown writes or prove Obsidian permissions/u);
+    } else {
+      assert.match(result.stderr, /Calendar access check BLOCKED/u, mode);
+      assert.doesNotMatch(result.stdout, /Terminal Calendar read check passed/u, mode);
+      if (mode === "denied") assert.match(readFileSync(join(records, "calendars.stderr"), "utf8"), /Calendar access unavailable/u);
+    }
+  }
+});
+
+test("cancelled Terminal menu 6 never reads Calendar or creates a write attempt", (t) => {
+  const s = setup(t);
+  const result = s.run("Start Calendar QA.command", [], "6\nnot a QA account\nq\n");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(s.calls(), [["version"]]);
+  assert.equal(s.writes().length, 0);
+});
+
+test("repacking the same helper cannot bypass retained N05 evidence", (t) => {
+  const s = setup(t);
+  const check = () => {
+    const result = s.run("Start Calendar QA.command", [], "6\nOMD QA A\nq\n");
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Terminal Calendar read check passed/u);
+    const work = result.stdout.match(/Private results \(keep off GitHub\): (.+)/u)?.[1];
+    assert.ok(work);
+    return work;
+  };
+  const first = check();
+  writeFileSync(join(first, "evidence/retained-record.txt"), "private prior result\n");
+  mkdirSync(join(first, "evidence/n05"));
+  writeFileSync(join(first, "evidence/n05/outcome.txt"), "write-result-unconfirmed\n");
+  const second = check();
+  assert.equal(second, first);
+  assert.equal(readdirSync(join(first, "evidence")).filter(name => name.startsWith("access-check.")).length, 2);
+  writeFileSync(join(s.kit, "fixtures/scope-b.ics"), readFileSync(join(s.kit, "fixtures/scope-b.ics"), "utf8") + "\r\n");
+  s.checksum();
+  const changedKit = check();
+  assert.equal(changedKit, first, "the same helper retains its evidence even after repackaging");
+  assert.equal(readFileSync(join(first, "evidence/retained-record.txt"), "utf8"), "private prior result\n");
+  assert.equal(readdirSync(join(first, "evidence")).filter(name => name.startsWith("access-check.")).length, 3);
+  const blocked = s.run("Start Calendar QA.command", [], "2\nOMD QA A\nq\n");
+  assert.match(blocked.stderr, /prior evidence already exists/u);
+  assert.equal(readFileSync(join(first, "evidence/n05/outcome.txt"), "utf8"), "write-result-unconfirmed\n");
+  assert.equal(s.writes().length, 0);
 });
 
 test("N05 wrong span result fails without retrying the possibly committed write", (t) => {

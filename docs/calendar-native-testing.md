@@ -260,14 +260,12 @@ record N05A and N05B separately.
 
 ## CAL-N08: a genuinely read-only calendar
 
-1. In the isolated account, serve only the synthetic fixture folder locally:
-
-   ```sh
-   python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/omd-calendar-qa-fixtures
-   ```
-
-   In Calendar use **File → New Calendar Subscription** and enter
-   `http://127.0.0.1:8765/read-only.ics`; keep it local to this test account. If
+1. In the isolated account, double-click the verified kit's **Start Calendar QA.command**,
+   select **4**, and keep the local server window open. Copy its fresh
+   **Subscription URL** and **Subscription name** into Calendar's
+   **File → New Calendar Subscription**; keep it local to this test account.
+   Each session serves only one synthetic ICS at a unique loopback URL and UID.
+   Preserve old subscriptions; do not reuse the previous fixed address. If
    Calendar cannot subscribe to loopback on this OS, use an independently
    provided read-only **test** calendar and record the setup. An imported `.ics`
    in a writable calendar does **not** test read-only behavior.
@@ -279,7 +277,7 @@ record N05A and N05B separately.
    writes, duplicates or false permission success should occur.
 4. Edit the note locally. Sync and check for explicit read-only/recovery guidance,
    with no attempted replacement of the source event. **Detach** may keep a
-   vault-only note after its confirmation; it must not modify the subscription.
+   vault-only note directly, without another confirmation; it must not modify the subscription.
 
 ## CAL-N09: unknown write result
 

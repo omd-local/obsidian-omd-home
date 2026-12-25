@@ -186,6 +186,7 @@ while :; do
   printf '3  N09 — Prepare one response-drop / 准备单次响应丢失\n'
   printf '4  N08 — Serve read-only fixture / 只读订阅本机服务\n'
   printf '5  N05-B — Read-only snapshots / 外部重复事件只读快照\n'
+  printf '6  Check this Terminal Calendar access / 工具宿主只读授权预检\n'
   printf 'q  Quit / 退出\nChoose / 选择: '
   IFS= read -r qa_choice || break
   case "$qa_choice" in
@@ -193,8 +194,15 @@ while :; do
     2)
       printf '\nN05 makes ONE real write: rename occurrence 3 onward in the unchanged six-event test series.\n'
       if require_test_account && require_python && private_work; then
-        if ! /bin/sh "$qa_kit/tools/n05-future.sh"; then
-          printf '\nN05 stopped. A write may already have committed. Inspect private results and Calendar; do NOT rerun.\n' >&2
+        if /bin/sh "$qa_kit/tools/n05-future.sh"; then
+          :
+        else
+          qa_n05_status=$?
+          if [ "$qa_n05_status" -eq 78 ]; then
+            printf '\nN05 BLOCKED before write: this attempt sent no upsert. Check this Terminal Calendar access (menu 6); keep all evidence and do NOT rerun this attempt.\n' >&2
+          else
+            printf '\nN05 stopped: a write may have committed or prior evidence already exists. Preserve results and reconcile before any further write; do NOT rerun.\n' >&2
+          fi
         fi
       fi ;;
     3)
@@ -205,9 +213,9 @@ while :; do
         printf '\nN09 preparation stopped. Preserve any private results; restore the real helper before continuing.\n' >&2
       fi ;;
     4)
-      printf '\nServes only synthetic fixtures at http://127.0.0.1:8765/read-only.ics.\nCalendar → File → New Calendar Subscription. Ctrl+C stops this server.\n'
+      printf '\nCreates a fresh local-only subscription URL and name. Copy the address printed below; keep old subscriptions intact.\nCalendar → File → New Calendar Subscription. Ctrl+C stops this server.\n'
       if require_python; then
-        "$OMD_QA_PYTHON" -m http.server 8765 --bind 127.0.0.1 --directory "$qa_kit/fixtures"
+        "$OMD_QA_PYTHON" "$qa_kit/tools/n08-serve.py"
       fi ;;
     5)
       printf '\nN05-B reads only; it never changes or recreates Calendar events.\n'
@@ -224,7 +232,28 @@ while :; do
           printf '\nN05-B stopped. Preserve the private snapshot; inspect Calendar before continuing. No repair was attempted.\n' >&2
         fi
       fi ;;
+    6)
+      printf '\nChecks Calendar access from THIS tool host. Obsidian access does not establish Terminal access. This may request Calendar permission; never use it to verify revocation.\n'
+      if require_test_account && require_python && private_work; then
+        qa_access_records=$(mktemp -d "$OMD_QA_WORK/evidence/access-check.XXXXXX")
+        if "$OMD_CALENDAR_HELPER" calendars > "$qa_access_records/calendars.json" 2> "$qa_access_records/calendars.stderr"; then
+          if "$OMD_QA_PYTHON" - "$qa_access_records/calendars.json" <<'PY'
+import json, sys
+from pathlib import Path
+response = json.loads(Path(sys.argv[1]).read_text())
+if not isinstance(response, dict) or response.get("ok") is not True or not isinstance(response.get("calendars"), list):
+    raise SystemExit("Stop: Calendar access response is not a valid successful listing")
+PY
+          then
+            printf 'Terminal Calendar read check passed. No event write was sent. This does not resolve prior unknown writes or prove Obsidian permissions.\n'
+          else
+            printf 'Calendar access check BLOCKED: invalid response. No event write was sent. Keep private records.\n' >&2
+          fi
+        else
+          printf 'Calendar access check BLOCKED. No event write was sent. Check the actual Terminal/tool host in System Settings → Privacy & Security → Calendars, then fully quit and reopen that host if needed. Preserve private stderr; do not reset system permissions automatically.\n' >&2
+        fi
+      fi ;;
     q|Q) break ;;
-    *) echo 'Choose 1, 2, 3, 4, 5 or q.' ;;
+    *) echo 'Choose 1, 2, 3, 4, 5, 6 or q.' ;;
   esac
 done

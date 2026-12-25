@@ -2926,7 +2926,10 @@ export default class OmdHomePlugin extends Plugin {
         this.calendarHelperProtocolVersion = error.actualVersion ?? null;
       }
       this.recordIssue("calendar", error);
-      this.setCalendarFeedback("error", `Calendar refresh failed. ${this.lastError}`);
+      const retainedCalendarsHint = this.externalCalendars.length
+        ? " Previously loaded calendars are still shown; this does not confirm current macOS Calendar access."
+        : "";
+      this.setCalendarFeedback("error", `Calendar refresh failed. ${this.lastError}${retainedCalendarsHint}`);
       if (notify) new Notice(this.lastError);
     } finally {
       this.calendarLoading = false;

@@ -55,6 +55,82 @@ async function runStartup(options: { isMacOS: boolean; selectedCalendarIds: stri
   return refreshCalls;
 }
 
+function loadCalendarRefresh(): (this: Record<string, unknown>, notify?: boolean) => Promise<void> {
+  const source = readSource("main.ts");
+  const method = nodesMatching(source, ts.isMethodDeclaration).find((node) =>
+    node.name.getText(source) === "refreshExternalCalendars",
+  );
+  assert.ok(method, "Exercise the production Calendar refresh method");
+  const compiled = ts.transpileModule(`class CalendarRefreshHarness { ${method.getText(source)} }`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+  }).outputText;
+  return new Function("Platform", "EventKitHelperCompatibilityError", "reconcileCalendarSelection", "Notice",
+    `${compiled}; return CalendarRefreshHarness.prototype.refreshExternalCalendars;`,
+  )({ isMacOS: true }, class {}, () => { throw new Error("Rejected reads must not reconcile selections"); }, class {});
+}
+
+function deniedCalendarRefresh(previousCalendars: Array<{ id: string; title: string }>) {
+  const feedback: Array<{ tone: string; message: string }> = [];
+  const settings = { selectedCalendarIds: ["calendar_A"], defaultExternalCalendarId: "calendar_A" };
+  let savedSettings = 0;
+  let refreshedViews = 0;
+  const plugin = {
+    externalCalendars: previousCalendars,
+    settings,
+    calendarLoading: false,
+    calendarHelperProtocolStatus: "compatible",
+    calendarHelperProtocolVersion: 3,
+    lastError: "",
+    hasEventKitHelper: () => true,
+    eventKitBridge: {
+      async requireCompatibleProtocol() { return 3; },
+      async calendars() { throw new Error("Calendar access was not granted in System Settings"); },
+    },
+    setCalendarFeedback(tone: string, message: string) { feedback.push({ tone, message }); },
+    recordIssue(scope: string, error: unknown) {
+      assert.equal(scope, "calendar");
+      this.lastError = error instanceof Error ? error.message : String(error);
+    },
+    async saveSettings() { savedSettings += 1; },
+    clearIssue() { throw new Error("Rejected reads must not clear the Calendar issue"); },
+    async refreshCalendarEvents() { throw new Error("Rejected reads must not start event refresh"); },
+    refreshHomeViews() { refreshedViews += 1; },
+  };
+  return { plugin, feedback, settings, counts: () => ({ savedSettings, refreshedViews }) };
+}
+
+test("failed Calendar refresh distinguishes retained calendars from current permission", async () => {
+  const previousCalendars = [{ id: "calendar_A", title: "QA calendar" }];
+  const fixture = deniedCalendarRefresh(previousCalendars);
+  await loadCalendarRefresh().call(fixture.plugin, false);
+
+  assert.equal(fixture.plugin.externalCalendars, previousCalendars);
+  assert.equal(fixture.plugin.settings, fixture.settings);
+  assert.deepEqual(fixture.plugin.settings.selectedCalendarIds, ["calendar_A"]);
+  assert.equal(fixture.plugin.settings.defaultExternalCalendarId, "calendar_A");
+  assert.equal(fixture.plugin.calendarLoading, false);
+  assert.deepEqual(fixture.counts(), { savedSettings: 0, refreshedViews: 1 });
+  const lastFeedback = fixture.feedback.at(-1);
+  assert.equal(lastFeedback?.tone, "error");
+  assert.match(lastFeedback?.message ?? "", /Calendar refresh failed/u);
+  assert.match(lastFeedback?.message ?? "", /Calendar access was not granted/u);
+  assert.match(lastFeedback?.message ?? "", /Previously loaded calendars are still shown; this does not confirm current macOS Calendar access\./u);
+});
+
+test("failed first Calendar refresh does not claim that previous calendars are shown", async () => {
+  const fixture = deniedCalendarRefresh([]);
+  await loadCalendarRefresh().call(fixture.plugin, false);
+
+  assert.deepEqual(fixture.plugin.externalCalendars, []);
+  assert.equal(fixture.plugin.settings, fixture.settings);
+  assert.deepEqual(fixture.counts(), { savedSettings: 0, refreshedViews: 1 });
+  assert.equal(fixture.plugin.calendarLoading, false);
+  assert.deepEqual(fixture.feedback.at(-1), {
+    tone: "error",
+    message: "Calendar refresh failed. Calendar access was not granted in System Settings",
+  });
+});
+
 test("first startup does not request Calendar access before a calendar has been selected", async () => {
   assert.deepEqual(await runStartup({ isMacOS: true, selectedCalendarIds: [], helperAvailable: true }), []);
 });

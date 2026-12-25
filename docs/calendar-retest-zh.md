@@ -28,11 +28,12 @@
    )
    ```
 
-   **外层 1 项、内层 18 项全部 OK**。两包 `source_commit` 必须等于维护者指定的完整提交；本轮 helper 的 `workflow_source_commit`、`qa_kit_source_commit` 也应为该提交。PR 构建的 `tested_commit` 可以是 GitHub 临时合并提交。任何校验或身份不符就停止。
+   **外层 1 项、内层 19 项全部 OK**（新增本轮独立只读订阅服务）。两包 `source_commit` 必须等于维护者指定的完整提交；本轮 helper 的 `workflow_source_commit`、`qa_kit_source_commit` 也应为该提交。PR 构建的 `tested_commit` 可以是 GitHub 临时合并提交。任何校验或身份不符就停止。
 4. 保留之前的测试 vault、日历和原始证据。在独立测试账户的新隔离 vault 安装，或只在上一测试 vault 的副本中操作。停用 OMD Home，把三个新插件文件复制到 `.obsidian/plugins/omd-home/`；保留 `data.json` 与笔记，不删除整个插件目录。启用后确认版本。
 5. 将解压后的整个 `omd-calendar-helper` 文件夹放在稳定位置。打开 **Settings → OMD Home → Calendar → Advanced Calendar helper**，把 **Helper override** 指向这次 `omd-eventkit` 的绝对路径，点击 **Check helper**。校验后可在该目录运行 `./omd-eventkit version`；应返回 `ok: true`、`version: 3`，该命令不读日历。
 6. 只授权独立测试账户中的日历。先将旧同名测试日历改成归档名并保留事件，再新建唯一的空可写 `OMD QA A`；不要删除旧证据或保留两个同名日历。按需在系统设置恢复之前主动撤回的 Calendar 权限，再 **Refresh calendars**；仅选本轮的测试日历，默认日历为新的 `OMD QA A`。系统 Full Access 大于插件中的日历筛选。
 7. 在 `calendar-qa` 中双击 **Start Calendar QA.command**，先选 **1** 确认真实 helper 路径。退出前记下恢复路径。N05/N09 需要已有的 Python 3.7+；脚本不安装它。没有可用 Python 时记 BLOCKED，不为了 QA 安装开发工具。
+8. 在首次工具写入之前，从 Finder 双击该入口并选 **6**，输入 `OMD QA A`，做当前 Terminal/工具宿主的日历只读授权预检。Obsidian 内检查成功不代表 Terminal 或 Skydive 内置终端获授权；不要改在另一宿主运行来替代本项。预检不写事件，但可能请求系统权限；失败时先停在这里，不执行菜单 2。先完成用户授权、完全退出并重开相应宿主，再做只读预检。该预检不会解决旧未决写入。
 
 helper 仍为临时签名、未 Apple 公证。macOS 阻止运行时先停止并记录提示；只有你选择信任已校验包后，才使用系统提供的允许运行流程。不要移除 quarantine 或关闭 Gatekeeper。只回报脱敏结果，不上传原始弹窗截图。
 
@@ -50,7 +51,7 @@ helper 仍为临时签名、未 Apple 公证。macOS 阻止运行时先停止并
 
 ## 3. R2 / N08：只读订阅与关联笔记恢复
 
-1. 双击测试菜单选择 **4**，保留服务窗口。它只在本机提供合成 `read-only.ics`。Apple Calendar → **File → New Calendar Subscription**，地址 `http://127.0.0.1:8765/read-only.ics`，使用本机订阅，避免加入个人共享账户。
+1. 双击测试菜单选择 **4**，保留服务窗口。复制本次输出的 **Subscription URL** 和 **Subscription name**；端口由系统动态分配，每次 URL 路径、名称和合成 UID 均独立。Apple Calendar → **File → New Calendar Subscription**，粘贴实际新地址并使用对应名称，选择本机订阅。不要照抄旧的 `127.0.0.1:8765/read-only.ics`，不删除或借用旧订阅；新地址仍提示存在时停止核对。服务只在 loopback 提供本次合成 ICS，无目录列表。
 2. 在 OMD **Refresh calendars**，选中该专用订阅。打开其中事件，确认只读状态；编辑、删除或选择它作默认可写日历均应被阻止。
 3. 打开只读事件，选择 **Create linked vault note**／**Create note**，创建一篇关联笔记；如已有专用关联笔记可复用。先添加正文标记 `OMD-R2-BODY-KEEP`。只在该一次性测试笔记中改变 `title` 属性，Sync，检查冲突比较。
 4. 只读冲突应清楚说明不能写回 Calendar；有 **Cancel**、**Use calendar version** 和 **Detach**，不出现 **Use note version**。先 Cancel，确认两端未改变，再打开比较采纳 Calendar，笔记回 clean，正文标记保留。
@@ -67,6 +68,8 @@ helper 仍为临时签名、未 Apple 公证。macOS 阻止运行时先停止并
 1. 向本轮可写 `OMD QA A` 只导入一次 `calendar-qa/fixtures/recurrence.ics`。该文件有 `OMD QA recurrence this` 与 `OMD QA recurrence future` 两个系列，每个各六次；本项只统计并修改 **future** 系列。已有旧 future 系列时先停止，换一个干净的本轮测试日历，不重复导入补齐。R1 的独立事件不计入这六次。
 2. 双击菜单选 **2**，按提示输入 `OMD QA A`。此项会真实修改第三次起的未来事件，**仅执行一次**。
 3. 在 Apple Calendar 和 OMD 中只核对 **future** 系列共六次：前两次为 `OMD QA recurrence future`，后四次为 `OMD QA future 3 onward`。另一个 **this** 系列六次应保持不变；不要把全部十二次误判为重复。Sync 后不丢失、不重复；任何失败先保留私有输出，不重跑写入。
+
+新工具会区分写入前阻塞与写入后未知结果：只有本次新证据目录产生 **blocked-before-write**（退出 78）且未跨过写入边界，才说明本次没有发送 upsert；从 **write-attempted** 开始的任何失败都按可能已写入处理。旧包的一句笼统警告、空响应或十二次看起来没变，均不能单独证明旧测试没有写入。已存在的 N05 目录不会覆盖或重跑；保留原始 stdout/stderr/阶段记录，由维护者在本机确认旧边界后再给出下一轮安排。
 
 ### N05B：另一个 UID 的外部修改
 
@@ -98,7 +101,7 @@ helper 仍为临时签名、未 Apple 公证。macOS 阻止运行时先停止并
 
 | 编号 | 必测范围 | 结果 PASS / FAIL / BLOCKED | 脱敏观察 |
 | --- | --- | --- | --- |
-| ENV | 新配套身份、5 + 1 + 18 校验、真实 helper 检查 | NOT RUN | |
+| ENV | 新配套身份、5 + 1 + 19 校验、真实 helper 及工具宿主只读预检 | NOT RUN | |
 | R1 | 正常关联创建/更新、外部冲突提示、正文保留 | NOT RUN | |
 | R2 | 只读订阅禁止写入、Cancel/采纳/Detach | NOT RUN | |
 | R3-A | 六次重复事件未来范围的一次协议写入 | NOT RUN | |
@@ -107,5 +110,7 @@ helper 仍为临时签名、未 Apple 公证。macOS 阻止运行时先停止并
 | RESTORE | 恢复真实 helper/测试选择/权限，停止本机服务 | NOT RUN | |
 
 恢复之前记录的 helper 路径、日历选择、默认日历和权限。清空 Helper override 会回退插件目录 helper，**不代表关闭同步**。如果按上次测试状态撤回 Calendar 权限，另行记录；macOS 手动允许运行例外不自动随撤权删除。删除测试数据前确认无未知结果，原始证据继续保留私有。
+
+恢复权限时先停止读取、退出相关宿主，再在系统设置按原记录撤权。**不要在撤权后点击 Refresh calendars 或菜单 6 来证明撤权**：它们会再次请求访问。OMD 的 Full Access 说明文字、helper ready 或先前加载的列表都不是实时系统授权证明。灰色开关、设置与实际访问矛盾时记 BLOCKED，保留脱敏观察；不自动 reset TCC、重签或改系统数据库。
 
 回传：完整 source_commit、两个 run、校验计数、macOS/芯片/Obsidian 版本和上表。无需公开用户名、完整路径、原始请求/日历 ID、JSON、截图或笔记。全部适用自动检查和本表必测项通过后，才能合并。

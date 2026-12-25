@@ -100,15 +100,21 @@ also attempts Calendar discovery and may request access.
 | **1 — Verify / 查看已校验包** | 显示身份、合成资料与真实 helper 路径；不读取日历 |
 | **2 — N05 — Future-series protocol write** | 检查专用 A 和六次未修改的 future 序列，再执行一次协议写入 |
 | **3 — N09 — Prepare one response-drop** | 选择 N09A 或 N09B，在新目录准备单次故障 wrapper；此时尚未写入事件 |
-| **4 — N08 — Serve read-only fixture** | 只在 `127.0.0.1:8765` 服务合成资料；以 **Ctrl+C** 停止 |
+| **4 — N08 — Serve read-only fixture** | 输出本次唯一的 loopback 地址、名称与合成 UID；只服务该 ICS，以 **Ctrl+C** 停止 |
 | **5 — N05-B — Read-only snapshots** | 选择修改前、Calendar 修改后或 OMD Sync 后；只读保存源数据，不修复事件 |
+| **6 — Check this Terminal Calendar access** | 从当前工具宿主只读列出日历，记录私有结果，不写事件；可能请求系统权限 |
 | **q — Quit** | 退出菜单 |
 
 N09 也可以直接双击 **Prepare N09A.command** 或 **Prepare N09B.command**，
 无需复制准备命令。两个入口复用菜单的包校验、协议检查及 Python 探测。
-菜单 **2 / 3** 需要确认隔离测试账户并输入 **OMD QA A**；菜单 **5** 使用
+菜单 **2 / 3 / 6** 需要确认隔离测试账户并输入 **OMD QA A**；菜单 **5** 使用
 **OMD QA Future External** 的独立确认。按屏幕提示输入，确认后才读取日历。
 本地读取也可能产生系统授权提示；首次拒绝必须先在 Obsidian 完成。
+在写入测试前先用 **6** 单独核对工具宿主授权。Obsidian 内成功不代表 Terminal 获权；
+Skydive 应通过 Finder 双击入口，不在自己的内置终端替代运行。失败时停在只读预检，
+请用户为实际系统显示的宿主授权，必要时完全退出并重开它，再检查。不自动重置 TCC。
+撤权恢复后不要再点 **Refresh calendars** 或菜单 **6** 验证，它们可能重新请求权限；
+旧列表、静态 Full Access 说明或 helper ready 都不能证明当前系统授权状态。
 
 N05/N09 与本地订阅服务需要**已经独立安装且可用的 Python 3.7+**。
 工具会尝试现有 Homebrew Python，也可输入已知解释器的绝对路径。
@@ -123,6 +129,8 @@ Private results are created outside the downloaded bundle:
 `evidence/n05-external/<stage>/` 存在时拒绝覆盖；不要删除证据来重试。
 新 N09 入口每次创建独立的 N09A/N09B 私有目录，内含 `fault/` 和
 `NEXT-STEPS.txt`；不覆盖此前结果。**不要删除旧目录来重试未知结果。**
+重新打开工具不会重置同一 helper 的 N05 目录。更新候选也不能代替对旧未决写入的核对；
+旧目录已存在时停止，由维护者在本机确认原尝试的阶段，不能通过改名、删目录或重打包绕过保护。
 
 ### N05：协议写入与外部改动导入是两项
 
@@ -134,6 +142,10 @@ Private results are created outside the downloaded bundle:
 2. 通过标准：前两次仍为原题，第三次至第六次变为
    `OMD QA future 3 onward`，六次时间和总数不变；脚本结果与 Calendar、
    OMD 的 Sync 后显示均一致。私有 JSON 不是完整原生验收的替代。
+3. 新的 `outcome.txt` 会明确写入前阻塞或写入后的未知结果。只有新尝试的
+   **blocked-before-write** / 退出 78 才表示没有发出 upsert；写入边界前先保存
+   `write-attempted`，之后任何失败都不允许重试。stdout、stderr 和退出码留本机。
+   旧包的模糊警告不能据此追认安全；旧证据先由维护者本机核对，不删目录重新运行。
 
 **N05-B — Apple Calendar 外部修改后由 OMD 读取：**
 
@@ -234,7 +246,8 @@ helper，确认权限及唯一可写的 **OMD QA A**。不需要为这两项导�
 ### N08：真正的只读订阅
 
 菜单 **4** 启动后保持窗口打开，在 Calendar **File → New Calendar Subscription**
-输入 `http://127.0.0.1:8765/read-only.ics`，命名为 **OMD QA Read Only**，
+复制本次输出的 **Subscription URL** 和 **Subscription name**，每次会话地址与名称不同，
+不复用旧固定地址，不删除或借用旧订阅；合成事件 UID 也独立。
 只保留在测试账户。若该系统不支持 loopback 订阅则记 **BLOCKED**；
 把 ICS 导入可写日历不能替代此项。
 

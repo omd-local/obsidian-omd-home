@@ -105,6 +105,7 @@ test("download archive preserves executable mode, both checksum layers, and dist
     "calendar-qa/fixtures/future-external.ics",
     "calendar-qa/tools/calendar-native-drop-response.sh", "calendar-qa/tools/n05-future.sh",
     "calendar-qa/tools/n05-external-snapshot.sh",
+    "calendar-qa/tools/n08-serve.py",
     "calendar-qa/tools/n09-prepare.sh",
   ].sort());
   const sourceFile = "eventkit-helper/Info.plist";
@@ -153,7 +154,7 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.match(guide, /ad hoc signed, not Apple notarized/u);
   assert.match(guide, /Command Line Tools\nare not needed/u);
   assert.match(guide, /Check helper/u);
-  assert.match(guide, /18 inner checksums/u);
+  assert.match(guide, /19 inner checksums/u);
   assert.equal(readFileSync(join(bundle, "calendar-qa/calendar-retest-zh.md"), "utf8"), readFileSync("docs/calendar-retest-zh.md", "utf8"));
   assert.doesNotMatch(guide, /xattr -|spctl --|sudo/u);
   assert.equal(readFileSync(join(bundle, "LICENSE"), "utf8"), "Synthetic packaging test license\n");
