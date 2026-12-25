@@ -8,17 +8,17 @@ The universal test package contains both **Apple Silicon and Intel** code.
 ## Choose the matching test package
 
 The current download route is a **CI test artifact**, not a signed public helper
-release. The published plugin **0.2.5** Release and the Obsidian directory install
+release. The published plugin **0.2.6** Release and the Obsidian directory install
 contain only the three plugin files. The plugin does not download, install or
 update the helper.
 
 **Keep the already accepted plugin package.** A manually dispatched helper run
 also builds a newer plugin artifact from its workflow branch. That plugin is a
-different candidate, even if its version is still 0.2.5; download **only the helper
+different candidate, even if its version is the same; download **only the helper
 artifact** for this acceptance.
 
 1. Keep the plugin package already being tested. Open its `build-info.json` and
-   copy **source_commit**. A version such as `0.2.5` is insufficient to identify
+   copy **source_commit**. The version number is insufficient to identify
    an unreleased candidate.
 2. Open the maintainer-provided [CI run](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml).
    Download **omd-calendar-helper-macos-universal** from that run's **Artifacts**
@@ -167,7 +167,7 @@ Intel；测试电脑无需安装 Swift、Xcode 或 Command Line Tools。基本 C
 
 下载匹配候选源码提交的 **omd-calendar-helper-macos-universal** artifact，解压 ZIP
 后按上方命令校验外层压缩包，再解压 `.tar.gz` 校验内部文件。核对两份
-`build-info.json` 的 `source_commit` 完全一致；版本号 `0.2.5` 相同不足以证明匹配。
+`build-info.json` 的 `source_commit` 完全一致；版本号相同不足以证明匹配。
 `version` 应返回 `ok: true`、`version: 3`，不会读取日历。
 
 在隔离测试库先停用 OMD Home，用 Finder 将可执行文件 `omd-eventkit` 复制到插件
@@ -177,6 +177,6 @@ calendars**，仅授权并选中专门的测试日历。然后继续九组原生
 
 测试 helper 仅做临时签名，**未经过 Apple 公证**；如系统阻止运行，保留错误并停止，
 不要关闭系统安全检查。哈希与 CI 成功不能代替另一台电脑上的启动／授权验收。
-当前公开 0.2.5 Release 和 Marketplace 都不会附带或自动安装 helper。正式用户应有
+当前公开 0.2.6 Release 和 Marketplace 都不会附带或自动安装 helper。正式用户应有
 单独的预编译下载和引导，无需自行找源码编译；稳定下载、签名公证和全新 Mac 验收仍需
 在正式推广 Calendar 安装前完成。
