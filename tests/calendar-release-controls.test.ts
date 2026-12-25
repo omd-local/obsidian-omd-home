@@ -8,6 +8,18 @@ import * as calendarUi from "../src/calendar-ui.ts";
 class ContentStub {
   controls = [{ disabled: false }, { disabled: true }];
   attributes = new Map<string, string>();
+  children: ContentStub[] = [];
+  text = "";
+  buttons: { text: string; click?: () => unknown }[] = [];
+  createEl(_tag: string, options: { text?: string } = {}) {
+    const child = new ContentStub();
+    child.text = options.text ?? "";
+    this.children.push(child);
+    return child;
+  }
+  createDiv(options: { text?: string } = {}) { return this.createEl("div", options); }
+  addClass() {}
+  setText(text: string) { this.text = text; }
   querySelectorAll() { return this.controls; }
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   removeAttribute(name: string) { this.attributes.delete(name); }
@@ -17,11 +29,36 @@ class ContentStub {
 const notices: string[] = [];
 class ModalStub {
   contentEl = new ContentStub();
+  modalEl = new ContentStub();
+  titleEl = new ContentStub();
   closed = false;
   opened = false;
   open() { this.opened = true; }
   close() { this.closed = true; this.onClose(); }
   onClose() {}
+}
+
+interface ButtonStub {
+  setButtonText(text: string): ButtonStub;
+  onClick(callback: () => unknown): ButtonStub;
+  setCta(): ButtonStub;
+}
+
+class SettingStub {
+  settingEl = new ContentStub();
+  private container: ContentStub;
+  constructor(container: ContentStub) { this.container = container; }
+  addButton(callback: (button: ButtonStub) => unknown) {
+    const control: { text: string; click?: () => unknown } = { text: "" };
+    const button = {
+      setButtonText(text: string) { control.text = text; return button; },
+      onClick(callback: () => unknown) { control.click = callback; return button; },
+      setCta() { return button; },
+    };
+    callback(button);
+    this.container.buttons.push(control);
+    return this;
+  }
 }
 
 const source = readFileSync(new URL("../src/calendar-view.ts", import.meta.url), "utf8");
@@ -31,7 +68,7 @@ const compiled = transformSync(`${source}\nexport { EventEditorModal, EventConfl
 const module = { exports: {} };
 Function("require", "module", "exports", compiled)((id: string) => {
   if (id === "obsidian") return {
-    ItemView: class { app = {}; }, Modal: ModalStub, Setting: class {},
+    ItemView: class { app = {}; }, Modal: ModalStub, Setting: SettingStub,
     Notice: class { constructor(message: string) { notices.push(message); } },
   };
   if (id === "./calendar-sync") return calendarSync;
@@ -46,7 +83,7 @@ interface EditorStub extends ModalStub {
   recreateCalendarCopy(): Promise<void>;
   retryCalendarSync(): Promise<void>;
 }
-interface ConflictStub extends ModalStub { resolve(choice: "vault" | "external"): Promise<void>; }
+interface ConflictStub extends ModalStub { onOpen(): void; resolve(choice: "vault" | "external"): Promise<void>; }
 interface RecreateConfirmationStub extends ModalStub {
   confirm(): Promise<void>;
   targetCalendar: { id: string; title: string; selectedCalendarIds: readonly string[] };
@@ -63,6 +100,7 @@ interface CalendarViewStub {
 const classes = module.exports as {
   EventEditorModal: new (...args: unknown[]) => EditorStub;
   EventConflictModal: new (...args: unknown[]) => ConflictStub;
+  SyncRequiredModal: new (...args: unknown[]) => ModalStub & { onOpen(): void };
   RecreateCalendarConfirmationModal: new (...args: unknown[]) => RecreateConfirmationStub;
   DeleteEventNoteConfirmationModal: new (...args: unknown[]) => DeleteConfirmationStub;
   DeleteCalendarEventConfirmationModal: new (...args: unknown[]) => DeleteConfirmationStub;
@@ -293,4 +331,86 @@ test("Calendar Sync shows progress, coalesces repeated clicks and restores its b
   assert.deepEqual(notices, [
     "Calendar sync needs review: 1 conflict. Open the highlighted events to compare versions and choose one.",
   ]);
+});
+
+
+test("read-only Calendar conflicts offer import or Detach and block a stale write-back callback", async () => {
+  notices.length = 0;
+  const choices: string[] = [];
+  let detaches = 0;
+  const modal = new classes.EventConflictModal({}, {
+    ...event, source: "linked", readOnly: true,
+    conflictExternal: { ...event, source: "external", readOnly: true },
+  }, async (choice: string) => { choices.push(choice); }, async () => { detaches++; });
+  modal.onOpen();
+  assert.equal(modal.titleEl.text, "Read-only Calendar event");
+  assert.deepEqual(modal.contentEl.buttons.map((button) => button.text), ["Cancel", "Detach", "Use calendar version"]);
+  assert.ok(modal.contentEl.children.some((child) => /read-only/.test(child.text)));
+  await modal.resolve("vault");
+  assert.equal(choices.length, 0);
+  assert.equal(modal.closed, false);
+  assert.match(notices.at(-1) ?? "", /read-only.*Detach/i);
+  await modal.contentEl.buttons.find((button) => button.text === "Detach")?.click?.();
+  assert.equal(detaches, 1);
+  assert.equal(modal.closed, true);
+
+  const importing = new classes.EventConflictModal({}, {
+    ...event, source: "linked", conflictExternal: { ...event, source: "external", readOnly: true },
+  }, async (choice: string) => { choices.push(choice); });
+  await importing.resolve("external");
+  assert.deepEqual(choices, ["external"]);
+});
+
+test("metadata-only Calendar verification does not claim that the event has newer content", async () => {
+  let syncs = 0;
+  const modal = new classes.SyncRequiredModal({}, {
+    ...event, source: "linked", syncState: "pending", pendingDirection: "external",
+  }, async () => { syncs++; });
+  modal.onOpen();
+  assert.equal(modal.titleEl.text, "Verify Calendar link");
+  assert.deepEqual(modal.contentEl.buttons.map((button) => button.text), ["Cancel", "Retry sync"]);
+  assert.ok(modal.contentEl.children.some((child) => /fields agree.*identifiers/i.test(child.text)));
+  await modal.contentEl.buttons.find((button) => button.text === "Retry sync")?.click?.();
+  assert.equal(syncs, 1);
+  assert.equal(modal.closed, true);
+
+  const changed = new classes.SyncRequiredModal({}, {
+    ...event, source: "linked", syncState: "pending", pendingDirection: "external",
+    conflictExternal: { ...event, title: "Actual Calendar edit" },
+  }, async () => {});
+  changed.onOpen();
+  assert.equal(changed.titleEl.text, "Calendar has newer changes");
+  assert.deepEqual(changed.contentEl.buttons.map((button) => button.text), ["Cancel", "Import Calendar change"]);
+});
+
+test("unknown Calendar write conflicts stay Calendar-only for writable and read-only sources", async () => {
+  for (const readOnly of [false, true]) {
+    notices.length = 0;
+    const choices: string[] = [];
+    let detaches = 0;
+    const modal = new classes.EventConflictModal({}, {
+      ...event, source: "linked", syncState: "conflict", unavailableReason: "write-result-unknown",
+      conflictExternal: { ...event, source: "external", readOnly },
+    }, async (choice: string) => { choices.push(choice); }, async () => { detaches++; });
+    modal.onOpen();
+    assert.equal(modal.titleEl.text, "Review Calendar write");
+    assert.deepEqual(modal.contentEl.buttons.map((button) => button.text), ["Cancel", "Use calendar version"]);
+    await modal.resolve("vault");
+    assert.deepEqual(choices, [], "a stale callback must not forward an unsafe write choice");
+    assert.equal(detaches, 0);
+    assert.equal(modal.closed, false);
+    assert.deepEqual(notices, [calendarSync.CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE]);
+    await modal.resolve("external");
+    assert.deepEqual(choices, ["external"]);
+    assert.equal(modal.closed, true);
+  }
+});
+
+test("ordinary writable conflicts retain both explicit resolution choices", () => {
+  const modal = new classes.EventConflictModal({}, {
+    ...event, source: "linked", syncState: "conflict", conflictExternal: { ...event, source: "external" },
+  }, async () => {});
+  modal.onOpen();
+  assert.equal(modal.titleEl.text, "Calendar conflict");
+  assert.deepEqual(modal.contentEl.buttons.map((button) => button.text), ["Cancel", "Use note version", "Use calendar version"]);
 });

@@ -17,6 +17,7 @@ import {
   CALENDAR_EVENT_DELETE_CONFIRMATION,
   CALENDAR_NOTE_DELETE_CONFIRMATION,
   CALENDAR_RECREATE_CONFIRMATION,
+  CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE,
   CalendarPartialActionError,
   calendarSyncResultMessage,
   isCalendarNoteErrorRecord,
@@ -234,6 +235,9 @@ export class OmdCalendarView extends ItemView {
       this.openTrackedModal(new EventConflictModal(this.app, record, async (choice) => {
         await this.plugin.resolveCalendarConflict(record, choice);
         this.render();
+      }, async () => {
+        await this.plugin.detachCalendarEvent(record, CALENDAR_DETACH_CONFIRMATION);
+        this.render();
       }));
       return;
     }
@@ -422,29 +426,37 @@ export class OmdCalendarView extends ItemView {
 class EventConflictModal extends Modal {
   private readonly event: CalendarEventRecord;
   private readonly onResolve: (choice: "vault" | "external") => Promise<void>;
+  private readonly onDetach?: () => Promise<void>;
 
   constructor(
     app: App,
     event: CalendarEventRecord,
     onResolve: (choice: "vault" | "external") => Promise<void>,
+    onDetach?: () => Promise<void>,
   ) {
     super(app);
     this.event = event;
     this.onResolve = onResolve;
+    this.onDetach = onDetach;
   }
 
   onOpen(): void {
     this.modalEl.addClass("omd-event-conflict-modal");
     const unconfirmed = this.event.unavailableReason === "write-result-unknown";
-    this.titleEl.setText(unconfirmed ? "Review Calendar write" : "Calendar conflict");
+    const readOnly = Boolean((this.event.conflictExternal ?? this.event).readOnly);
+    this.titleEl.setText(unconfirmed ? "Review Calendar write" : readOnly ? "Read-only Calendar event" : "Calendar conflict");
     this.contentEl.createEl("p", { text: unconfirmed
       ? "Sync found the Calendar event, and its details differ from your note."
-      : "This linked event changed in both its note and calendar." });
+      : readOnly
+        ? "This Calendar is read-only. Note changes cannot be written back to it."
+        : "This linked event changed in both its note and calendar." });
     this.contentEl.createEl("p", {
       cls: "omd-conflict-help",
       text: unconfirmed
         ? "Compare both versions. You can use the Calendar version to update the note without writing to Calendar."
-        : "Nothing has been overwritten. Compare both versions, then choose which one should become the linked event.",
+        : readOnly
+          ? "Nothing has been overwritten. Use the Calendar version to update the event fields in this note, or Detach to keep your note changes without syncing. Your note body is kept."
+          : "Nothing has been overwritten. Compare both versions, then choose which one should become the linked event.",
     });
     const versions = this.contentEl.createDiv({ cls: "omd-conflict-versions" });
     this.renderVersion(versions, "Note version", this.event);
@@ -452,7 +464,14 @@ class EventConflictModal extends Modal {
     const actions = new Setting(this.contentEl)
       .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()));
     if (!unconfirmed) {
-      actions.addButton((button) => button.setButtonText("Use note version").onClick(async () => this.resolve("vault")));
+      const detach = this.onDetach;
+      if (readOnly) {
+        if (detach) actions.addButton((button) => button.setButtonText("Detach").onClick(async () => {
+          await runCalendarModalAction(this, detach, "Could not detach Calendar event");
+        }));
+      } else {
+        actions.addButton((button) => button.setButtonText("Use note version").onClick(async () => this.resolve("vault")));
+      }
     }
     actions.addButton((button) => button.setButtonText("Use calendar version").onClick(async () => this.resolve("external")));
     actions.settingEl.addClass("omd-modal-actions");
@@ -461,6 +480,16 @@ class EventConflictModal extends Modal {
   onClose(): void { this.contentEl.empty(); }
 
   private async resolve(choice: "vault" | "external"): Promise<void> {
+    if (choice === "vault") {
+      if (this.event.unavailableReason === "write-result-unknown") {
+        new Notice(CALENDAR_WRITE_RESULT_UNKNOWN_MESSAGE);
+        return;
+      }
+      if ((this.event.conflictExternal ?? this.event).readOnly) {
+        new Notice("This calendar is read-only. Use the calendar version, or detach to keep your note changes.");
+        return;
+      }
+    }
     await runCalendarModalAction(this, () => this.onResolve(choice), "Could not resolve Calendar conflict");
   }
 
@@ -485,15 +514,18 @@ class SyncRequiredModal extends Modal {
   onOpen(): void {
     this.modalEl.addClass("omd-sync-required-modal");
     const failed = this.event.syncState === "error";
-    this.titleEl.setText(failed ? "Calendar sync paused" : "Calendar has newer changes");
+    const contentChanged = Boolean(this.event.conflictExternal);
+    this.titleEl.setText(failed ? "Calendar sync paused" : contentChanged ? "Calendar has newer changes" : "Verify Calendar link");
     this.contentEl.createEl("p", {
       text: failed
         ? "OMD Home could not safely read Calendar. Check Calendar setup in OMD Home settings, then retry Sync. The event has not been treated as missing."
-        : "Import the newer Calendar version before editing this linked note, so the external change is not overwritten.",
+        : contentChanged
+          ? "Import the newer Calendar version before editing this linked note, so the external change is not overwritten."
+          : "The note and Calendar event fields agree. Retry sync to verify the Calendar identifiers before editing this linked note.",
     });
     const actions = new Setting(this.contentEl)
       .addButton((button) => button.setButtonText("Cancel").onClick(() => this.close()))
-      .addButton((button) => button.setCta().setButtonText(failed ? "Retry sync" : "Import Calendar change").onClick(async () => {
+      .addButton((button) => button.setCta().setButtonText(!failed && contentChanged ? "Import Calendar change" : "Retry sync").onClick(async () => {
         await runCalendarModalAction(this, this.onSync, "Could not sync Calendar");
       }));
     actions.settingEl.addClass("omd-modal-actions");

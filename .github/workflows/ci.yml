@@ -177,6 +177,9 @@ jobs:
     name: Package requested Calendar helper
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.calendar_helper_source != ''
+    permissions:
+      contents: read
+      actions: read
     # Keep universal builds off the capacity-constrained macOS arm64 queue.
     runs-on: macos-15-intel
     timeout-minutes: 20
@@ -208,6 +211,23 @@ jobs:
         with:
           node-version: 24
 
+      - name: Test helper date boundaries and mutation guards without Calendar access
+        env:
+          HELPER_SOURCE: ${{ inputs.calendar_helper_source }}
+        run: |
+          if [ -d helper-source/eventkit-helper/Tests ]; then
+            swift test --package-path helper-source/eventkit-helper
+          elif [ "$HELPER_SOURCE" != "$GITHUB_SHA" ] && node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            process.exit(/\.testTarget\s*\(/u.test(readFileSync("helper-source/eventkit-helper/Package.swift", "utf8")) ? 1 : 0);
+          '; then
+            echo "::notice::Historical helper has no Swift test target; Swift unit tests NOT RUN for this source."
+            echo "Historical helper: Swift unit tests NOT RUN (no test target in that source)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The helper source declares tests or is the current candidate, but its test sources are missing."
+            exit 1
+          fi
+
       - name: Compile, validate and package the universal helper
         env:
           HELPER_SOURCE: ${{ inputs.calendar_helper_source }}
@@ -226,6 +246,9 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ steps.helper-upload.outputs.artifact-id }}
+          # Use REST by immutable ID, avoiding the internal immediate-visibility race.
+          github-token: ${{ github.token }}
+          digest-mismatch: error
           path: dist/downloaded-helper
 
       - name: Verify downloaded helper and preserved executable permissions
@@ -246,7 +269,10 @@ jobs:
           ./calendar-qa/"Prepare N09B.command" --verify-only
           test -s calendar-qa/fixtures/boundaries.ics
           test -s calendar-qa/fixtures/recurrence.ics
+          test -s calendar-qa/fixtures/future-external.ics
           test -x calendar-qa/tools/n05-future.sh
+          test -x calendar-qa/tools/n05-external-snapshot.sh
+          test -s calendar-qa/tools/n08-serve.py
           test -x calendar-qa/tools/n09-prepare.sh
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs';
@@ -259,22 +285,26 @@ jobs:
           assert.equal(info.workflow_source_commit, process.env.GITHUB_SHA);
           assert.equal(info.protocol_version, 3);
           assert.equal(info.qa_kit_source_commit, process.env.GITHUB_SHA);
-          assert.equal(Object.keys(info.qa_kit_file_sha256).length, 11);
+          assert.equal(Object.keys(info.qa_kit_file_sha256).length, 15);
+          assert.ok(info.qa_kit_file_sha256['calendar-qa/tools/n08-serve.py']);
           assert.equal(info.notarized, false);
           JS
 
-      - name: Identify the helper download without replacing the accepted plugin
+      - name: Identify matching plugin and helper downloads
         env:
           HELPER_SOURCE: ${{ inputs.calendar_helper_source }}
           HELPER_ARTIFACT_URL: ${{ steps.helper-upload.outputs.artifact-url }}
         run: |
           {
             echo "## Calendar helper test package"
-            echo "Download only the [Calendar helper artifact]($HELPER_ARTIFACT_URL)."
+            echo "[Download the Calendar helper artifact]($HELPER_ARTIFACT_URL)."
             echo "Helper source_commit: $HELPER_SOURCE"
-            echo "Keep the already accepted plugin package with this source_commit."
-            echo "The plugin artifact in this run comes from the workflow branch and is a different candidate."
-            echo "Includes separate Prepare N09A/N09B launchers, synthetic ICS, checksums and offline QA instructions."
+            if [ "$HELPER_SOURCE" = "$GITHUB_SHA" ]; then
+              echo "Use the plugin candidate and helper from this run; both source_commit values must equal $HELPER_SOURCE."
+            else
+              echo "Keep the already accepted plugin package with this source_commit; the plugin artifact in this run has another source."
+            fi
+            echo "Includes separate Prepare N09A/N09B launchers, N05 three-stage snapshots, synthetic ICS, checksums and offline QA instructions."
             echo "Keep private test results on the test Mac; native Calendar cases remain NOT RUN until executed."
             echo "macOS 14+, Apple Silicon + Intel. Ad hoc signed; not Apple notarized."
           } >> "$GITHUB_STEP_SUMMARY"

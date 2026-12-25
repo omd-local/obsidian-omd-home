@@ -2,6 +2,22 @@
 
 <a id="unreleased"></a>
 
+## 0.2.7 — release preparation
+
+- Recheck Apple Calendar write access and the external event version before
+  updating, deleting, or writing a note version back to Calendar.
+- Keep unknown-write recovery Calendar-only, including protection against stale
+  Detach actions, while ordinary read-only conflicts can still be detached.
+- Report unsuccessful linked saves and metadata-only checks accurately without
+  repeating a Calendar write while waiting for a new note to be indexed.
+- Give Calendar QA subscriptions unique local addresses and distinguish tool-host
+  permission denial before a write from an uncertain result after the write boundary.
+
+This version is being prepared; it is not yet a public download. The current
+public version is [0.2.6](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.6).
+Apple Calendar remains optional and requires a separately installed matching
+helper; the plugin does not install or update it.
+
 ## 0.2.6
 
 - Keep the status indicators clear of their text in Capture and processing,

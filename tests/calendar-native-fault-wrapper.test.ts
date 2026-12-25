@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -89,26 +89,36 @@ test("a failed synthetic real-helper write is forwarded without claiming a lost 
   });
 });
 
-test("the documented future-write block stops before a stale payload can reach a helper", posixOnly, async () => {
+test("the documented N05 tool stops before a stale payload can reach a helper", posixOnly, async () => {
   await fixture(async (directory) => {
     const helper = join(directory, "synthetic-helper.sh");
-    await writeFile(helper, '#!/bin/sh\nif [ "$1" = events ]; then\n  printf \'%s\\n\' \'{"events":[]}\'\nelse\n  printf \'%s\\n\' \'unexpected write\' >> "$(dirname "$0")/calls.txt"\nfi\n', { mode: 0o700 });
-    await writeFile(join(directory, "future.json"), JSON.stringify(syntheticCreate));
+    await writeFile(helper, `#!/bin/sh
+case "$1" in
+  calendars) printf '%s\n' '{"ok":true,"calendars":[{"id":"synthetic-calendar","title":"OMD QA A","allowsModifications":true}]}' ;;
+  events) printf '%s\n' '{"ok":true,"events":[]}' ;;
+  *) printf '%s\n' 'unexpected write' >> "$(dirname "$0")/calls.txt" ;;
+esac
+`, { mode: 0o700 });
+    const stale = JSON.stringify(syntheticCreate);
+    await writeFile(join(directory, "future.json"), stale);
     const guide = await readFile(new URL("../docs/calendar-native-testing.md", import.meta.url), "utf8");
-    const block = guide.match(/```sh\n(\(\nset -eu\nqa_helper=[\s\S]*?)\n```/)?.[1];
-    assert.ok(block, "Expected the fail-fast future-write shell block");
-    const shellQuote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
-    const script = block
-      .replace("qa_helper='/absolute/path/to/tested/omd-eventkit'", `qa_helper=${shellQuote(helper)}`)
-      .replace("qa_calendar_id='identifier-of-OMD-QA-A-in-the-test-account'", "qa_calendar_id='synthetic-calendar'")
-      .replace("qa_records='/absolute/path/to/private/qa-records'", `qa_records=${shellQuote(directory)}`);
+    assert.match(guide, /N05A protocol write/u);
+    assert.match(guide, /test menu \*\*2\*\*/u);
+    const script = join(directory, "n05-future.sh");
+    await copyFile(new URL("../scripts/calendar-qa-kit/tools/n05-future.sh", import.meta.url), script);
+    const python = spawnSync("python3", ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
+    assert.equal(python.status, 0, python.stderr);
     for (const optimized of ["", "1"]) {
-      const result = spawnSync("sh", ["-c", script], {
-        encoding: "utf8", env: { ...process.env, PYTHONOPTIMIZE: optimized },
+      const work = join(directory, optimized ? "optimized" : "normal");
+      await mkdir(join(work, "evidence"), { recursive: true });
+      const result = spawnSync("sh", [script], {
+        encoding: "utf8", env: { ...process.env, PYTHONOPTIMIZE: optimized,
+          OMD_CALENDAR_HELPER: helper, OMD_QA_WORK: work, OMD_QA_PYTHON: python.stdout.trim() },
       });
       assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /Expected one unchanged third occurrence/);
+      assert.match(result.stderr, /exactly six unchanged weekly occurrences/u);
       assert.equal((await readdir(directory)).includes("calls.txt"), false);
+      assert.equal(await readFile(join(directory, "future.json"), "utf8"), stale);
     }
   });
 });

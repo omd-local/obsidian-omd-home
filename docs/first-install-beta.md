@@ -5,7 +5,7 @@
 
 <a id="first-install-and-optional-candidate-testing-home-025--omd-cli-030b6"></a>
 
-# First install and optional candidate testing: Home 0.2.6 / OMD CLI 0.3.0b6
+# First install and optional candidate testing: Home 0.2.7 candidate / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
 
@@ -88,6 +88,11 @@ commands for Terminal and never installs tools or accepts licenses for you.
 
 Use this route only for an explicitly identified unreleased main commit or open PR.
 It is separate from the public Release above. Use a separate test vault.
+
+The current source prepares a **0.2.7 test package**. It is not a public Release;
+the public 0.2.6 Release remains the stable installation route. Native Calendar
+results remain scoped to their recorded source and helper identities, rather than
+the version number alone. Do not repeat already accepted, unaffected cases.
 
 1. Sign in to GitHub and open the [main CI runs](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml?query=branch%3Amain).
    Choose a successful **push** or **workflow_dispatch** run for the commit you intend to test, then
