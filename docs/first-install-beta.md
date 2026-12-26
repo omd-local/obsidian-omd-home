@@ -90,6 +90,18 @@ commands for Terminal and never installs tools or accepts licenses for you.
 
 ## Optional: test a CI candidate
 
+The Home 0.2.8 candidate can show two cited notes from the same page as
+**2 notes · 1 source**. Use the **0.2.8 test package** only in an isolated
+vault. Keep the public 0.2.7 Release and the b6 executable available for
+rollback. The repeat-capture check requires the matching Engine 0.3.0b7
+candidate. With b6, Home keeps its earlier per-note fallback.
+
+Save two different excerpts from one test page in separate notes. Add a
+distinctive word to each and ask about both. Check the evidence before
+judging the answer. When both are cited, open each link and confirm it opens
+the exact note shown. Move one note and retry its old link. Home should ask
+you to refresh instead of opening another file with the same name.
+
 Use this route only for an explicitly identified unreleased main commit or open PR.
 It is separate from the public Release above. Use a separate test vault.
 
