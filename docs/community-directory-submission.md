@@ -4,6 +4,9 @@
 
 [OMD Home is published in the Obsidian Community directory](https://community.obsidian.md/plugins/omd-home).
 This guide tracks the public **0.2.7** GitHub Release for that existing entry.
+**0.2.8 is in release preparation** with optional Companion setup. A Release draft
+does not change the version offered by the directory. After publication, update
+the release identity below and verify the directory's actual download and review.
 Verify directory detection and review, and test the actual directory download
 before recording the update as complete. Do not submit the plugin again.
 Listing publication and an exact candidate's preview do not establish that a

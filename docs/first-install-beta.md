@@ -7,7 +7,7 @@
 
 <a id="first-install-and-optional-candidate-testing-home-027-candidate--omd-cli-030b6"></a>
 
-# First install and optional candidate testing: Home 0.2.7 / OMD CLI 0.3.0b6
+# First install and optional candidate testing: Home 0.2.8 candidate / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
 
@@ -89,6 +89,11 @@ follow the guide's Command Line Tools repair steps. Downloaded bottles and
 commands for Terminal and never installs tools or accepts licenses for you.
 
 ## Optional: test a CI candidate
+
+The **0.2.8 test package** adds optional OMD Companion installation and automatic
+Calendar component discovery. Use matching plugin and Companion packages from
+the same identified build. Until publication, the public 0.2.7 Release remains
+the stable route; the candidate is not a published directory update.
 
 Use this route only for an explicitly identified unreleased main commit or open PR.
 It is separate from the public Release above. Use a separate test vault.

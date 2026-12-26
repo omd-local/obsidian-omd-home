@@ -6,7 +6,8 @@ OMD Companion provides the local Calendar component and an optional Capture setu
 in one download. Install it once for this Mac user; compatible OMD Home vaults can
 share it. You do not need to find a separate helper, compile Swift or enter a path.
 
-**Availability:** this setup is for the Companion-enabled candidate. The published
+**Availability:** this setup is prepared for **OMD Home 0.2.8**, currently a release
+candidate until its GitHub Release is published. The published
 **OMD Home 0.2.7** does not support this automatic setup. Use the plugin candidate
 and Companion package from the same specified CI run until a release includes
 both. A version number alone does not identify a candidate.

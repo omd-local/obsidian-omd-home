@@ -85,7 +85,7 @@ plugin; it does not install OMD, Python, models, or the optional Calendar helper
 
 ### 2. Install the local OMD backend for capture
 
-**Companion-enabled candidate:** use [OMD Companion](docs/companion-install.md)
+**0.2.8 release candidate:** use [OMD Companion](docs/companion-install.md)
 for one external installation. Choose **Capture + Calendar**, or **Calendar only**
 if you do not need Capture. Compatible existing installations are reused. This
 new setup is not included in the published 0.2.7 plugin; the instructions below

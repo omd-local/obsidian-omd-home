@@ -6,7 +6,7 @@ OMD Companion 将本地日历组件和可选的 Capture 安装入口放在同一
 同一 Mac 用户只需安装一次，兼容的多个 OMD Home 笔记库可以共用。无需另找 helper、
 编译 Swift 或填写路径。
 
-**适用版本：**本说明用于支持 Companion 的候选版本。已发布的 **OMD Home 0.2.7**
+**适用版本：**本说明用于准备中的 **OMD Home 0.2.8**；GitHub Release 正式发布前仍是候选版本。已发布的 **OMD Home 0.2.7**
 尚不支持这套自动设置。正式 Release 同时提供两者前，请使用维护者指定的同一次
 CI 中的插件候选和 Companion 包；仅版本号相同不能确认候选身份。
 

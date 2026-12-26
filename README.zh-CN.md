@@ -62,7 +62,7 @@ Capture 会先写入 Markdown 笔记；可选的链接和标签建议仅在你�
 
 ### 2. 为采集安装本地 OMD 后端
 
-**支持 Companion 的候选版本：**使用 [OMD Companion](docs/companion-install.zh-CN.md)
+**0.2.8 发布候选：**使用 [OMD Companion](docs/companion-install.zh-CN.md)
 完成一次外部安装。需要采集时选择 **Capture + Calendar**，只用日历则选择 **Calendar only**；
 已有兼容安装就复用。这套新设置尚未包含在已发布的 0.2.7 中；下方保留该版本和现有 CLI 环境的路线。
 
