@@ -954,8 +954,10 @@ test("calendar sync fails explicitly when selected calendars have no executable 
     refreshOpenViews() {},
   });
 
-  await assert.rejects(plugin.performCalendarRefresh(true), /EventKit helper is unavailable/);
-  assert.match(issue, /EventKit helper is unavailable/);
+  await assert.rejects(plugin.performCalendarRefresh(true), /Calendar component is unavailable/);
+  assert.match(issue, /Settings → OMD Home → Calendar → Install OMD Companion/u);
+  assert.match(issue, /Check setup if the component is still shown as missing/u);
+  assert.doesNotMatch(issue, /Build the helper|absolute helper path/u);
   assert.equal(plugin.calendarEvents[0].syncState, "error");
   assert.equal(plugin.calendarEvents[0].unavailableReason, "setup-or-read-failure");
 });

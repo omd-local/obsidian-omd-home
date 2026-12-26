@@ -3,7 +3,11 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the 0.2.7 release, pair Home **0.2.7** with OMD CLI
+For the prepared **0.2.8** release, use the matching OMD Companion for optional
+Apple Calendar. Calendar-only setup must not require Capture dependencies.
+The latest public release remains **0.2.7** until the draft is published; its
+manual helper setup remains documented for existing installations.
+Pair Home **0.2.8** with OMD CLI
 **0.3.0b6** for basic Capture and optional DeepSeek. Use the same backend for both
 features through Homebrew or the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel;
 there is no separate DeepSeek installation. Start with [Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home)
@@ -43,6 +47,8 @@ and experimental answer-verification prototypes are outside this release.
 - [ ] Optional transcription: with an isolated empty model cache, both Capture and transcript repair fail with specific manual-setup guidance and make no model-download request; with a complete independently installed cache, both work without Hub access. Include a partial cache/missing tokenizer and preserve cancellation, drafts and notes. This gate applies to Home 0.2.4 and later; the older 0.2.3 release predates it.
 
 - [ ] OMD Home loads with OMD, Python, Ollama, and EventKit absent; unrelated modules remain usable.
+- [ ] Calendar-only Companion installation, automatic discovery, explicit connection, restart and compatible reinstall are accepted for the identified candidate. Record a first-system-authorization prompt separately if the test account was already authorized. Do not relabel that untested prompt as PASS.
+- [ ] A blank Calendar helper override discovers the compatible shared Companion; explicit advanced overrides and legacy plugin-local helpers retain their documented precedence. **Check setup** performs metadata checks only; **Connect Apple Calendar** requests Calendar access explicitly. Preserve all unknown-write recovery protections.
 - [ ] First-use OMD setup checks documented common CLI locations automatically; a manual executable is available only under **Advanced OMD paths**.
 - [ ] Missing OMD in Needs attention exposes Download OMD engine; its window checks Homebrew and the actual CLT compiler/SDK, distinguishes missing/incomplete/outdated/selection errors, and provides specific repair steps with Check tools again. Only read-only discovery and tool checks run automatically; install, switch and license commands remain user actions. The window checks OMD readiness before enabling Capture URL or file. Settings retains its independent install-guide and retry actions. Neither path opens a shell, installer or privilege prompt.
 - [ ] Automatic discovery can skip a missing or outdated earlier candidate and retain the compatible resolved executable for capture, Vault Q&A, and enrichment.
@@ -110,7 +116,8 @@ and experimental answer-verification prototypes are outside this release.
 
 - [ ] The final Home source is reviewed and merged, and the plugin tag matches the tested Home commit. Record that commit and external CLI versions in private release records. Advertising DeepSeek requires the documented b6 installation containing the disclosure fix. Rebuild after any source, dependency or license change; an earlier PR artifact does not cover a later commit.
 - [ ] The Git tag exactly equals the manifest version, without a `v` prefix.
-- [ ] The public GitHub release contains exactly `main.js`, `manifest.json`, and `styles.css` as plugin assets.
+- [ ] The GitHub Release includes the three plugin assets `main.js`, `manifest.json`, and `styles.css`, plus the optional `OMD-Companion-macOS.zip`, its `SHA256SUMS`, and `build-info.json` from the same source commit. Verify all six artifact attestations; do not substitute a Calendar QA package for the user Companion.
+- [ ] Keep a prepared Release as a draft until publication is authorized. Document ad hoc signing and the lack of Apple notarization; do not describe checksums as Apple approval.
 - [ ] A clean vault installs and loads those exact assets without a sibling source checkout.
 - [ ] Installing/reinstalling does not overwrite the vault's plugin `data.json`.
 - [ ] README, source-available license disclosure, third-party notices, security policy, privacy boundaries, desktop-only scope, explicit provider choices, provider-scoped cloud opt-ins, local-only writing gates, and optional local prerequisites are current.

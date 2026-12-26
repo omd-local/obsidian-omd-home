@@ -18,6 +18,11 @@ the backend converts sources. Installing the plugin does not install the backend
 or models. OMD's separate browser UI is deferred and is not needed for Home.
 For an explicitly requested unreleased build, use the [optional CI testing guide](first-install-beta.md#optional-test-a-ci-candidate).
 
+**Companion-enabled candidates:** the [one-download Companion setup](companion-install.md)
+replaces separate helper downloads and path entry. Choose **Calendar only** to
+avoid Capture dependencies, or **Capture + Calendar** to reuse OMD or install it
+through existing Homebrew. This automatic route is not part of released 0.2.7.
+
 | What you want to do | Where to stop |
 |---|---|
 | Explore Home, note search, and Markdown calendar events | Complete sections 1–2 |
@@ -154,6 +159,13 @@ Follow the [backend macOS CLI guide](https://github.com/omd-local/markdown-every
 Choose Homebrew below, or the [Python wheel alternative](#python-wheel).
 Homebrew and its Python/conversion dependencies may require current Command Line Tools;
 the Python core wheel does not install those dependencies or require a native app.
+
+**Using a Companion-enabled candidate?** Follow [OMD Companion](companion-install.md),
+choose **Capture + Calendar**, then return to section 4B to check OMD. A compatible
+existing engine skips installation. If Homebrew is not installed, that optional
+Capture route stops and links its official setup; the offline Calendar-only
+choice does not require it. The following CLI steps remain an alternative for
+published 0.2.7 and existing environments.
 
 ### 4A. Install the CLI outside Obsidian
 
@@ -408,6 +420,26 @@ Under **Settings → OMD Home → Capture and processing → Social capture acce
 
 macOS requires **Full Access** for the helper to read Calendar events. OMD Home lists calendar names and sources and uses your selection for normal display and sync. The selection applies inside OMD Home. macOS grants access to the whole event store. Checks for linked or moved events and confirmed **Recreate** recovery may look in other calendars to prevent incorrect changes or duplicates. Writes require a writable calendar and the corresponding save or sync action. See [Apple's Calendar access documentation](https://developer.apple.com/documentation/eventkit/accessing-the-event-store).
 
+### Companion-enabled candidates: install once, then connect
+
+1. Follow the [OMD Companion guide](companion-install.md). Choose **Calendar only**
+   to install the precompiled component without Capture tools, Homebrew or Python.
+   If already compatible, skip installation.
+2. Return to **Settings → OMD Home → Calendar**. If the component is still shown
+   as missing, choose **Check setup** to rescan. If **Connect Apple Calendar** is
+   already shown, continue directly. The component check does not read Calendar
+   data or request permission.
+3. Once ready, choose **Connect Apple Calendar**, grant access when macOS asks, then select
+   calendars and a writable **Default calendar** if needed. Multiple vaults share
+   the same user-level component; leave **Helper override** blank for this route.
+
+For candidate downloads, security prompts, Capture prerequisites and removal,
+use the Companion guide. No manual helper copying or compilation is needed.
+The published 0.2.7 has no automatic Companion detection; its route is below.
+
+<details>
+<summary>Published 0.2.7 or advanced QA: manual helper setup</summary>
+
 ### 11A. Get a matching helper
 
 Follow the **[precompiled Calendar helper download and verification guide](calendar-helper-download.md)** for the exact 0.2.7 release source and matching test download. For a specified CI candidate, compare the full `source_commit` in both packages’ `build-info.json`. Downloading and extracting this test build requires no Swift, Xcode or Command Line Tools. Apple has not notarized the helper.
@@ -462,6 +494,8 @@ On success, Terminal prints the helper's version and Finder opens `dist` contain
 **If access is denied or revoked:** open **System Settings → Privacy & Security → Calendars** and allow the corresponding helper or host entry shown by macOS. The helper's name is **OMD Home Calendar Bridge**; the system may show its executable or host name instead. Return to **Settings → OMD Home → Calendar** and select **Check helper** (**Refresh calendars** if already checked). Then check your selected calendars and writable **Default calendar**. If access remains unavailable, keep using Markdown events and check the displayed helper error before retrying. Do not treat a failed sync as a successful save.
 
 To keep the helper elsewhere, copy the actual executable's pathname into **Calendar → Advanced Calendar helper → Helper override**. Do not select source code or the `dist` directory. Moving that executable afterward requires updating the override.
+
+</details>
 
 ## 12. Upgrades, backups, and demo checks
 

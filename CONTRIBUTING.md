@@ -48,6 +48,13 @@ also applies CI's zero-warning lint gate. The audit includes development and bui
 dependencies. Ordinary source checks need no OMD engine, Ollama, models or paid
 accounts.
 
+Production builds pin in-plugin setup links to the checkout's source commit, so
+candidate guides work before merging. A source archive without `.git` must set
+`OMD_BUILD_SOURCE_COMMIT` to its full lowercase 40-character source commit when
+running `npm run build`. A Git checkout detects this automatically; setting the
+same commit explicitly produces the same bundle. This variable is a build input,
+not an Obsidian setting.
+
 ## Test only disposable data
 
 Follow the [testing guide](docs/testing.md) using a disposable vault and

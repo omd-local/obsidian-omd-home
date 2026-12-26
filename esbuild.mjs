@@ -1,8 +1,21 @@
 import esbuild from "esbuild";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import process from "node:process";
 
 const production = process.argv[2] === "production";
+let guideSource = process.env.OMD_BUILD_SOURCE_COMMIT;
+if (guideSource === undefined) {
+  try {
+    if (!existsSync(new URL("./.git", import.meta.url))) throw new Error("Source archive has no Git metadata.");
+    guideSource = execFileSync("git", ["rev-parse", "HEAD"], { cwd: new URL(".", import.meta.url), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    throw new Error("Building a source archive requires OMD_BUILD_SOURCE_COMMIT set to its full source commit. A Git checkout detects it automatically.");
+  }
+}
+if (!/^[0-9a-f]{40}$/u.test(guideSource)) {
+  throw new Error("OMD_BUILD_SOURCE_COMMIT must be a full lowercase source commit.");
+}
 const fullcalendarNotice = readFileSync(new URL("./node_modules/fullcalendar/LICENSE.md", import.meta.url), "utf8").trim();
 const preactNotice = readFileSync(new URL("./node_modules/preact/LICENSE", import.meta.url), "utf8").trim();
 const thirdPartyNotices = [
@@ -34,6 +47,7 @@ const context = await esbuild.context({
   platform: "browser",
   loader: { ".py": "text" },
   target: "es2022",
+  define: { OMD_BUILD_GUIDE_SOURCE: JSON.stringify(guideSource) },
   minify: production,
   banner: production ? { js: `/*!\n${thirdPartyNotices}\n*/` } : undefined,
   legalComments: production ? "eof" : "none",

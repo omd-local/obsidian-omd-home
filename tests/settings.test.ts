@@ -736,8 +736,8 @@ test("Calendar settings keep the helper override advanced and expose one primary
   assert.match(source, /resolvedEventKitHelperPath/u);
   assert.match(source, /hasEventKitHelper/u);
   assert.match(source, /Advanced Calendar helper/u);
-  assert.match(source, /optional EventKit helper, which is not included in the standard Marketplace files/u);
-  assert.match(source, /Leave this blank to use an optional helper installed beside the plugin/u);
+  assert.match(source, /Install OMD Companion once and choose Calendar only/u);
+  assert.match(source, /Leave this blank to detect OMD Companion automatically/u);
   assert.match(source, /Google and Outlook accounts already added to macOS Calendar/u);
   assert.match(source, /Refresh calendars/u);
   assert.match(source, /allow Calendar access if macOS asks/u);
@@ -767,16 +767,16 @@ test("Calendar helper override reports readiness without waiting for a manual re
   assert.match(automaticReady.overrideDescription, /Automatic helper ready/u);
 
   const unchecked = present("", "/vault/.obsidian/plugins/omd-home/omd-eventkit", true, false, "unchecked");
-  assert.equal(unchecked.connectionName, "Calendar helper not checked");
+  assert.equal(unchecked.connectionName, "Calendar component ready");
   assert.equal(unchecked.statusClass, "");
-  assert.equal(unchecked.buttonText, "Check helper");
+  assert.equal(unchecked.buttonText, "Connect Apple Calendar");
   assert.match(unchecked.connectionDescription, /protocol.*calendar names and sources/iu);
   assert.match(unchecked.connectionDescription, /macOS may ask for Full Access/iu);
 
   const incompatible = present("", "/vault/.obsidian/plugins/omd-home/omd-eventkit", true, false, "incompatible");
-  assert.equal(incompatible.connectionName, "Update Calendar helper");
+  assert.equal(incompatible.connectionName, "Update Calendar component");
   assert.equal(incompatible.statusClass, "is-unavailable");
-  assert.equal(incompatible.buttonText, "Check again");
+  assert.equal(incompatible.buttonText, "Check setup");
   assert.match(incompatible.feedback?.message ?? "", /No Calendar data was read or changed/u);
 
   const calendarBlock = extractFunctionBody(source, "private renderCalendarSection");

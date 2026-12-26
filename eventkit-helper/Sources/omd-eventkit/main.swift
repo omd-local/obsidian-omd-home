@@ -11,6 +11,8 @@ struct VersionResponse: Encodable {
     let ok = true
     let version = 3
     let scopedExistingUpdates: Bool?
+    let companionVersion: String?
+    let calendarSafetyContract: Int?
 }
 
 struct CalendarDescriptor: Codable {
@@ -77,8 +79,11 @@ struct OmdEventKit {
             guard let command = arguments.first else { throw HelperError.invalidArguments("Expected version, calendars, events, lookup, upsert, or delete") }
             if command == "version" {
                 // Keep bare version output compatible with existing QA launchers.
-                let scopedExistingUpdates: Bool? = arguments.dropFirst().contains("--capabilities") ? true : nil
-                try emit(VersionResponse(scopedExistingUpdates: scopedExistingUpdates))
+                let includeCapabilities = arguments.dropFirst().contains("--capabilities")
+                let scopedExistingUpdates: Bool? = includeCapabilities ? true : nil
+                let companionVersion: String? = includeCapabilities ? "1.0.0" : nil
+                let calendarSafetyContract: Int? = includeCapabilities ? 1 : nil
+                try emit(VersionResponse(scopedExistingUpdates: scopedExistingUpdates, companionVersion: companionVersion, calendarSafetyContract: calendarSafetyContract))
                 return
             }
             let store = EKEventStore()

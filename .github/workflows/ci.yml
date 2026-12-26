@@ -50,6 +50,8 @@ jobs:
         run: npm test
 
       - name: Build
+        env:
+          OMD_BUILD_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npm run build
 
       - name: Use minimum supported Obsidian Node.js runtime
@@ -100,7 +102,7 @@ jobs:
           retention-days: 14
 
   verify:
-    needs: build
+    needs: [build, companion]
     if: always()
     runs-on: ubuntu-latest
     outputs:
@@ -110,6 +112,9 @@ jobs:
         env:
           BUILD_RESULT: ${{ needs.build.result }}
           CANDIDATE_ARTIFACT_ID: ${{ needs.build.outputs.candidate-artifact-id }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMPANION_RESULT: ${{ needs.companion.result }}
+          COMPANION_ARTIFACT_ID: ${{ needs.companion.outputs.artifact-id }}
         run: |
           if [ "$BUILD_RESULT" != success ]; then
             echo "::error::Build and test checks did not succeed."
@@ -117,6 +122,15 @@ jobs:
           fi
           if ! [[ "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::Build did not produce a valid candidate artifact ID."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" != schedule ]; then
+            if [ "$COMPANION_RESULT" != success ] || ! [[ "$COMPANION_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::The matching Companion package and its verification must succeed."
+              exit 1
+            fi
+          elif [ "$COMPANION_RESULT" != skipped ]; then
+            echo "::error::Scheduled audits must explicitly skip Companion packaging."
             exit 1
           fi
 
@@ -172,6 +186,76 @@ jobs:
           path: dist/provenance/
           if-no-files-found: error
           retention-days: 14
+
+  companion:
+    name: Package OMD Companion
+    needs: build
+    if: github.event_name != 'schedule'
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact-id: ${{ steps.companion-upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Test offline installation and component discovery
+        run: node --experimental-strip-types --test tests/companion-installer.test.ts tests/companion-discovery.test.ts tests/companion-package.test.ts
+
+      - name: Test native Calendar guards without Calendar access
+        run: swift test --package-path eventkit-helper
+
+      - name: Build one precompiled Companion package
+        run: node scripts/build-companion.mjs . "$(git rev-parse HEAD)" dist/companion
+
+      - name: Upload Companion candidate
+        id: companion-upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: omd-companion-macos-universal
+          path: dist/companion/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Download Companion by immutable artifact identity
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ steps.companion-upload.outputs.artifact-id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: dist/downloaded-companion
+
+      - name: Verify downloaded Companion without installing or accessing Calendar
+        working-directory: dist/downloaded-companion
+        run: |
+          shasum -a 256 -c SHA256SUMS
+          unzip -q OMD-Companion-macOS.zip -d unpacked
+          cd "unpacked/OMD Companion"
+          ./"Install OMD Companion.command" --verify-only
+          lipo omd-eventkit -verify_arch arm64 x86_64
+          codesign --verify --strict omd-eventkit
+
+      - name: Identify Companion candidate
+        env:
+          COMPANION_URL: ${{ steps.companion-upload.outputs.artifact-url }}
+        run: |
+          {
+            echo "## OMD Companion candidate"
+            echo "[Download one Companion package]($COMPANION_URL)."
+            echo "Calendar only installs offline without Python, Homebrew, Swift or Capture tools."
+            echo "Capture + Calendar is optional and requires compatible OMD or existing Homebrew."
+            echo "The plugin detects an installed component; it never installs dependencies."
+            echo "Candidate is ad-hoc signed, not Apple notarized. No native Calendar cases were rerun."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   calendar-helper:
     name: Package requested Calendar helper

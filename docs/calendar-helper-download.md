@@ -1,5 +1,12 @@
 # Calendar helper downloads (optional macOS testing)
 
+**Normal setup for Companion-enabled candidates:** use [OMD Companion](companion-install.md)
+([简体中文](companion-install.zh-CN.md)). One bundled installer provides the precompiled
+Calendar component and automatic discovery; **Calendar only** does not install
+Capture dependencies. This new route is not included in the published 0.2.7.
+The rest of this page preserves the matching-helper and manual setup route for
+0.2.7, advanced QA and recovery; these are not the normal Companion installation steps.
+
 Apple Calendar sync uses a separate local EventKit executable. Basic Capture,
 Inbox review and Markdown-only events do not need it. A precompiled helper needs
 **macOS 14 or later**, but no Swift, Xcode or Command Line Tools on the test Mac.
