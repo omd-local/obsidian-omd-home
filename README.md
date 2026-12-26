@@ -4,11 +4,19 @@
 
 # OMD Home
 
-Capture webpages and files as Markdown. Review them in one Inbox in Obsidian.
+**Your research. Your files. Your control.**
+
+Convert supported webpages, PDFs, documents, images and audio into Markdown in your own Obsidian vault. Review sources in one Inbox and return to the original link or file path when you write. Basic capture and review need no AI account; web capture contacts its source.
+
+Local-first · AI optional · Source traceability · Human review
 
 <sub>OMD HOME // 0.2.7 · Desktop only</sub>
 
 **[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
+
+**Official field guide / 官方使用指南:** [English](https://omd-docs.shionshine.workers.dev/) · [简体中文](https://omd-docs.shionshine.workers.dev/zh/)
+
+[Mac setup](https://omd-docs.shionshine.workers.dev/install/) · [Mac 安装](https://omd-docs.shionshine.workers.dev/zh/install/) · [Formats & features](https://omd-docs.shionshine.workers.dev/media-to-markdown/) · [格式与功能](https://omd-docs.shionshine.workers.dev/zh/media-to-markdown/) · [Privacy FAQ](https://omd-docs.shionshine.workers.dev/privacy/) · [隐私 FAQ](https://omd-docs.shionshine.workers.dev/zh/privacy/)
 
 [Reader feedback / 读者反馈表](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform)
 
