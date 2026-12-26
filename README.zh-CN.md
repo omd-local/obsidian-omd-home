@@ -4,11 +4,19 @@
 
 # OMD Home
 
-将网页和文件保存为 Markdown，在 Obsidian 的同一个 Inbox 中逐篇审阅。
+**你的研究资料，由你掌控。**
+
+使用 OMD Home 和 Engine，将受支持的网页、PDF、文档、图片和音频转换为自己 Obsidian 库内的 Markdown 笔记。在统一 Inbox 中审阅资料，写作时找回原始网址或文件路径。基础采集和审阅无需 AI 账号；网页采集会访问原网站。
+
+本地优先 · AI 可选 · 出处可追溯 · 人工审阅
 
 <sub>OMD HOME // 0.2.7 · 仅支持桌面端</sub>
 
 **[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
+
+**Official field guide / 官方使用指南:** [English](https://omd-docs.shionshine.workers.dev/) · [简体中文](https://omd-docs.shionshine.workers.dev/zh/)
+
+[Mac setup](https://omd-docs.shionshine.workers.dev/install/) · [Mac 安装](https://omd-docs.shionshine.workers.dev/zh/install/) · [Formats & features](https://omd-docs.shionshine.workers.dev/media-to-markdown/) · [格式与功能](https://omd-docs.shionshine.workers.dev/zh/media-to-markdown/) · [Privacy FAQ](https://omd-docs.shionshine.workers.dev/privacy/) · [隐私 FAQ](https://omd-docs.shionshine.workers.dev/zh/privacy/)
 
 [读者反馈表 / Reader feedback](https://docs.google.com/forms/d/e/1FAIpQLSdmmRMsJxRPKWXUISKV53UcUBNYgN2HhYJMgr7zqQE3Vofw9g/viewform)
 
