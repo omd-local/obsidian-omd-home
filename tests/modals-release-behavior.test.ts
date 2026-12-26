@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import * as capture from "../src/capture-request.ts";
+import { answerEvidenceLabel } from "../src/ai-answer.ts";
 import { omdCaptureArgs } from "../src/omd-events.ts";
 import * as omniboxUtils from "../src/omnibox-utils.ts";
 import * as redditCapture from "../src/reddit-capture.ts";
@@ -103,7 +104,7 @@ function loadModals() {
   }).outputText;
   const dependencies = {
     Modal, Setting, Notice: class { constructor(value: string) { notices.push(value); } },
-    ...capture, ...omniboxUtils, ...redditCapture, renderSocialCaptureGuideLinks,
+    ...capture, ...omniboxUtils, ...redditCapture, renderSocialCaptureGuideLinks, answerEvidenceLabel,
     window: {
       setTimeout(callback: () => void) { const id = timers.size + 1; timers.set(id, callback); return id; },
       clearTimeout(id: number) { timers.delete(id); },

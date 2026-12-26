@@ -30,6 +30,7 @@ import {
   providerMode,
   resolveEmbeddingModelRevision,
 } from "../src/local-ai-readiness.ts";
+import { answerEvidenceLabel, formatAnswerElapsedTime, scopedAiAnswerText } from "../src/ai-answer.ts";
 import { executeWithLocalAiGate } from "../src/local-ai-execution.ts";
 import { OllamaLocalClient } from "../src/ollama-local-client.ts";
 import { omdDiscoveryEnvironment } from "../src/omd-discovery.ts";
@@ -6882,3 +6883,40 @@ for (const recovery of ["marker", "pending stage", "legacy create"] as const) {
     }
   }
 }
+
+test("Ask opens both exact notes from one source and never substitutes another matching filename", () => {
+  const plugin = mainHarness(["renderAiAnswer", "openEvidenceNote"], {
+    answerEvidenceLabel, formatAnswerElapsedTime, scopedAiAnswerText, isStoredAiProvider: () => false,
+  });
+  const paths = ["A/Clip.md", "B/Clip.md"];
+  const files = new Map(paths.map((path) => [path, { path, extension: "md" }]));
+  const opened: string[] = [];
+  const labels: string[] = [];
+  const buttons = new Map<string, () => void>();
+  plugin.app = {
+    vault: { getFileByPath: (path: string) => files.get(path) },
+    workspace: { getLeaf: () => ({ openFile: async (file: { path: string }) => { opened.push(file.path); } }) },
+  };
+  const node: Harness = {
+    empty() {},
+    createDiv() { return node; },
+    createSpan({ text }: { text: string }) { labels.push(text); return node; },
+    createEl(_tag: string, options: { cls: string; text: string }) {
+      return { addEventListener(_event: string, click: () => void) {
+        if (options.cls === "omd-source-link") buttons.set(options.text, click);
+      } };
+    },
+  };
+  plugin.renderAiAnswer(node, {
+    provider: "ollama", model: "fixture", text: "Evidence from both notes.",
+    evidence: paths.map((path) => ({ path, title: "Clip", evidence: path, score: 1, source_group: "g1" })),
+  }, 100, "http://localhost:11434");
+  assert.ok(labels.includes("2 notes · 1 source"));
+  assert.deepEqual([...buttons.keys()], paths);
+  for (const click of buttons.values()) click();
+  assert.deepEqual(opened, paths);
+  files.delete(paths[1]);
+  buttons.get(paths[1])!();
+  assert.deepEqual(opened, paths);
+  assert.match(plugin.notices.at(-1), /no longer at the cited path/u);
+});

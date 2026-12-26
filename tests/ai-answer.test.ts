@@ -161,3 +161,15 @@ test("replaces a stale retrieved-note scope with the current unique source count
     "Based on 1 retrieved note.\n\nA cited fact. [[A.md]]",
   );
 });
+
+test("distinct notes clipped from one source keep both links without inflating the source count", () => {
+  const evidence = ["A/Clip.md", "B/Clip.md"].map((path) => ({
+    path, title: "Clip", score: 1, evidence: "Excerpt", source_group: "g1",
+  }));
+  const answer = { text: "Two details.", evidence };
+  assert.equal(answerSourceCount(answer), 1);
+  assert.equal(formatAiAnswerForClipboard(answer),
+    "Based on 2 retrieved notes.\n\nTwo details.\n\n2 notes · 1 source:\n- [[A/Clip.md]]\n- [[B/Clip.md]]");
+  assert.equal(answerSourceCount({ evidence: [...evidence, { ...evidence[0], path: "C.md", source_group: "g2" }] }), 2);
+  assert.equal(answerSourceCount({ evidence: evidence.map((hit) => ({ ...hit, source_group: "" })) }), 2);
+});

@@ -26,7 +26,7 @@ import {
   selectedAiModel,
 } from "./ai-provider.ts";
 import {
-  answerSourceCount,
+  answerEvidenceLabel,
   formatAiAnswerForClipboard,
   formatAnswerElapsedTime,
   scopedAiAnswerText,
@@ -1731,7 +1731,7 @@ export default class OmdHomePlugin extends Plugin {
         const row = output.createEl("button", { cls: "omd-result-row", type: "button" });
         row.createSpan({ cls: "omd-result-title", text: hit.title });
         row.createSpan({ cls: "omd-result-detail", text: hit.evidence });
-        row.addEventListener("click", () => void this.app.workspace.openLinkText(hit.path, "", false));
+        row.addEventListener("click", () => void this.openEvidenceNote(hit.path));
       }
     } catch (error) {
       if (this.unloaded || requestSignal?.aborted || isAbortError(error)) return;
@@ -4519,6 +4519,21 @@ export default class OmdHomePlugin extends Plugin {
     this.clearIssue("inbox");
   }
 
+  private async openEvidenceNote(path: string): Promise<void> {
+    // Wiki-link resolution can silently select another note with the same
+    // filename after a move. Resolve only the exact path the user saw.
+    const file = this.app.vault.getFileByPath(path);
+    if (!file || file.path !== path || file.extension.toLowerCase() !== "md") {
+      new Notice("This note is no longer at the cited path. Search again to refresh the results.");
+      return;
+    }
+    try {
+      await this.app.workspace.getLeaf("tab").openFile(file);
+    } catch {
+      new Notice("Could not open the cited note. Search again to refresh the results.");
+    }
+  }
+
   private renderAiAnswer(output: HTMLElement, answer: AiAnswer, elapsedMs: number, retrievalEndpoint: string): void {
     output.empty();
     output.hidden = false;
@@ -4526,8 +4541,7 @@ export default class OmdHomePlugin extends Plugin {
     const provider = isStoredAiProvider(answer.provider) ? aiProviderLabel(answer.provider) : answer.provider;
     header.createSpan({ text: `${provider} / ${answer.model}` });
     const actions = header.createDiv({ cls: "omd-answer-actions" });
-    const sourceCount = answerSourceCount(answer);
-    actions.createSpan({ text: `${sourceCount} ${sourceCount === 1 ? "source" : "sources"}` });
+    actions.createSpan({ text: answerEvidenceLabel(answer) });
     if (answer.retrieval_mode) {
       const retrievalLabel = answer.retrieval_mode === "hybrid" ? "Keyword + semantic search" : "Keyword search";
       actions.createSpan({
@@ -4555,7 +4569,7 @@ export default class OmdHomePlugin extends Plugin {
     });
     for (const hit of answer.evidence) {
       const link = sources.createEl("button", { cls: "omd-source-link", type: "button", text: hit.path });
-      link.addEventListener("click", () => void this.app.workspace.openLinkText(hit.path, "", false));
+      link.addEventListener("click", () => void this.openEvidenceNote(hit.path));
     }
   }
 
