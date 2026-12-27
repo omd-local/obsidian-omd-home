@@ -538,3 +538,69 @@ test("disposing the bridge is sticky and prevents later helper launches", async 
     /Calendar access stopped because OMD Home was disabled/,
   );
 });
+
+test("automatically shared helpers require the safety contract before any Calendar read or mutation", async () => {
+  const path = "/shared/Companion/omd-eventkit";
+  const bridge = new EventKitBridge(() => path, () => true);
+  const calls: string[][] = [];
+  let capabilities: Record<string, unknown> = { ok: true, version: 3 };
+  Object.assign(bridge, {
+    call: async (args: string[], _stdin?: string, helperPath?: string) => {
+      assert.equal(helperPath, path);
+      calls.push(args);
+      if (args[0] === "version") return capabilities;
+      throw new Error("an unsupported shared helper must not access Calendar");
+    },
+  });
+  const event = {
+    id: "new-evt", title: "Do not submit", start: "2027-01-02T00:00:00Z", end: "2027-01-02T01:00:00Z",
+    allDay: false, calendar: "QA", source: "linked", appleCalendarId: "qa-calendar", clientRequestId: "new-evt",
+  } as const;
+  for (capabilities of [
+    { ok: true, version: 3 },
+    { ok: true, version: 3, companionVersion: "2.0.0", calendarSafetyContract: 1, scopedExistingUpdates: true },
+    { ok: true, version: 3, companionVersion: "1.0.0", calendarSafetyContract: 0, scopedExistingUpdates: true },
+    { ok: true, version: 3, companionVersion: "1.0.0", calendarSafetyContract: 1, scopedExistingUpdates: false },
+  ]) {
+    for (const operation of [
+      () => bridge.requireCompatibleProtocol(),
+      () => bridge.calendars(),
+      () => bridge.events(["qa-calendar"], event.start, event.end),
+      () => bridge.lookup("item"),
+      () => bridge.upsert(event),
+      () => bridge.remove("item"),
+    ]) {
+      calls.length = 0;
+      await assert.rejects(operation(), (error: unknown) =>
+        error instanceof EventKitHelperCompatibilityError
+        && /OMD Companion/.test(error.message));
+      assert.deepEqual(calls, [["version", "--capabilities"]]);
+    }
+  }
+});
+
+test("a compatible Companion pins the executable and preserves unknown write results without replay", async () => {
+  const path = "/shared/Companion/omd-eventkit";
+  let reads = 0;
+  const bridge = new EventKitBridge(() => ++reads === 1 ? path : "/unexpected-helper", p => p === path);
+  const calls: string[][] = [];
+  const event = {
+    id: "pending-create", title: "May have saved", start: "2027-01-02T00:00:00Z", end: "2027-01-02T01:00:00Z",
+    allDay: false, calendar: "QA", source: "linked", appleCalendarId: "qa-calendar", clientRequestId: "pending-create",
+  } as const;
+  Object.assign(bridge, {
+    call: async (args: string[], _stdin?: string, helperPath?: string) => {
+      assert.equal(helperPath, path);
+      calls.push(args);
+      if (args[0] === "version") return {
+        ok: true, version: 3, companionVersion: "1.0.0", calendarSafetyContract: 1, scopedExistingUpdates: true,
+      };
+      if (args[0] === "upsert") return { ok: true };
+      throw new Error("unexpected Calendar operation");
+    },
+  });
+  await assert.rejects(bridge.upsert(event), (error: unknown) =>
+    error instanceof EventKitMutationError && error.commitState === "unknown");
+  assert.equal(reads, 1);
+  assert.deepEqual(calls, [["version", "--capabilities"], ["upsert", "--span", "this"]]);
+});

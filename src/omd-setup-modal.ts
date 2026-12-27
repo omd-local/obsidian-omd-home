@@ -76,7 +76,7 @@ export class OmdSetupModal extends Modal {
           if (!this.engineReady && !installationShown) {
             installationShown = true;
             if (process.platform === "darwin") {
-              void this.showHomebrew(instructions);
+              this.showCompanion(instructions);
             } else {
               instructions.createEl("a", { text: "Install OMD using the CLI quick start", href: OMD_INSTALL_GUIDE_URL });
               instructions.createEl("p", { text: "Follow the instructions for your system, then return here." });
@@ -104,6 +104,26 @@ export class OmdSetupModal extends Modal {
     this.generation += 1;
     this.toolsController?.abort();
     this.toolsController = null;
+  }
+
+  private showCompanion(container: HTMLElement): void {
+    container.createEl("p", {
+      text: "Install OMD Companion once. Choose the capture and calendar option in its installer. It reuses compatible OMD or uses Homebrew when OMD is missing. The calendar-only option needs no Homebrew or developer tools.",
+    });
+    new Setting(container).addButton((button) => button
+      .setButtonText("Install OMD Companion")
+      .setCta()
+      .onClick(() => this.plugin.openCompanionInstallGuide()));
+    container.createEl("p", { text: "When installation finishes, return here and check the OMD connection below. The plugin does not install or update external components." });
+    const alternatives = container.createEl("details");
+    alternatives.createEl("summary", { text: "Other install options" });
+    const advanced = alternatives.createDiv({ cls: "omd-setup-steps" });
+    let shown = false;
+    alternatives.addEventListener("toggle", () => {
+      if (!alternatives.open || shown || this.closed) return;
+      shown = true;
+      void this.showHomebrew(advanced);
+    });
   }
 
   private async showHomebrew(container: HTMLElement): Promise<void> {

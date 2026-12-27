@@ -153,7 +153,9 @@ test("the guide relies on Obsidian's inline title and leads to a first capture b
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Detect OMD\*\*.*\*\*Check again\*\*/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /omd --version/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Needs attention → Download OMD engine\*\*/u);
-  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Copy install command\*\*.*Terminal.*\*\*Check OMD connection\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Install OMD Companion\*\*.*\*\*Capture \+ Calendar\*\*/u);
+  assert.match(FIRST_USE_GUIDE_TEXT, /external installer finishes.*\*\*Check OMD connection\*\*/u);
+  assert.doesNotMatch(FIRST_USE_GUIDE_TEXT, /\*\*Copy install command\*\*/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /Windows\/Linux.*#manual-install/u);
   assert.match(FIRST_USE_GUIDE_TEXT, /https:\/\/example\.com\//u);
   assert.match(FIRST_USE_GUIDE_TEXT, /\*\*Polish Markdown\*\*.*\*\*Review links and tags\*\*/u);
@@ -162,6 +164,14 @@ test("the guide relies on Obsidian's inline title and leads to a first capture b
   assert.deepEqual([...FIRST_USE_GUIDE_TEXT.matchAll(/^(\d)\. /gmu)].map((match) => match[1]), ["1", "2", "3", "4"]);
   assert.match(FIRST_USE_GUIDE_TEXT, /\[Open language settings\]\(obsidian:\/\/omd-home-language-settings\)/u);
   assert.doesNotMatch(FIRST_USE_GUIDE_TEXT, /OMD Engine\.app|prebuilt engine package/u);
+});
+
+test("the welcome note offers Calendar-only setup without forcing Capture dependencies", () => {
+  const calendar = FIRST_USE_GUIDE_TEXT.split("- **Calendar:**")[1]?.split("\n")[0] ?? "";
+  assert.match(calendar, /\*\*Calendar only\*\*/u);
+  assert.match(calendar, /without Capture dependencies/u);
+  assert.match(calendar, /already found.*skip installation/u);
+  assert.match(calendar, /\*\*Connect Apple Calendar\*\*/u);
 });
 
 test("the welcome note's Mac setup links target existing guide sections", () => {

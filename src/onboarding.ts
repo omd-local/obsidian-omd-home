@@ -1,6 +1,8 @@
+import { publicGuideUrl } from "./public-guides.ts";
+
 export const FIRST_USE_GUIDE_PATH = "OMD Home/Welcome to OMD Home.md";
 
-const MAC_SETUP_GUIDE = "https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md";
+const MAC_SETUP_GUIDE = publicGuideUrl("getting-started-mac.en.md");
 
 // Obsidian displays the filename as an inline title above this note.
 export const FIRST_USE_GUIDE_TEXT = `## Before you begin
@@ -10,7 +12,7 @@ Set up the local OMD converter, then save your first webpage as a Markdown note 
 1. **Check OMD.** [Open OMD settings](obsidian://omd-home-settings) → **Capture and processing** → **Detect OMD** (or **Check again**). Already installed? Use this check too. When it shows **OMD ready**, skip to step 3.
 
 2. **Install OMD if missing.** On macOS, close Settings and run **OMD Home: Open home** (**⌘P**), then choose **Needs attention → Download OMD engine**.
-   - The window checks your existing engine first. If it is ready, select **Capture URL or file**. Otherwise follow [Mac backend setup](${MAC_SETUP_GUIDE}#install-backend), select **Copy install command**, run it in Terminal, then return → **Check OMD connection**. This Homebrew route may need Command Line Tools; the full Xcode app is not required.
+   - The window checks your existing engine first. If ready, select **Capture URL or file**; no installation is needed. Otherwise choose **Install OMD Companion**, follow its guide, and select **Capture + Calendar** in the installer. When the external installer finishes, return here → **Check OMD connection**. New Capture installations may need [Homebrew prerequisites](${MAC_SETUP_GUIDE}#install-backend); the full Xcode app is not required.
    - On **Windows/Linux**, follow the [manual CLI installation](https://github.com/omd-local/markdown-everything#manual-install), then return to [OMD settings](obsidian://omd-home-settings) → **Check again**.
    - Already installed on Mac? Use the [connection checks](${MAC_SETUP_GUIDE}#4b-connect-from-obsidian), including \`omd --version\`.
 
@@ -22,7 +24,7 @@ Set up the local OMD converter, then save your first webpage as a Markdown note 
 
 - **Audio transcription:** Turn recordings into text. Follow [Apple Silicon transcription setup](${MAC_SETUP_GUIDE}#7-optional-local-transcription-on-apple-silicon) to install ffmpeg, Whisper and its model separately in Terminal before audio Capture. That setup requires an Apple M series Mac. If the model is missing, complete that setup, then retry your capture.
 - **AI:** Add local formatting, semantic search and answers. Follow [local AI setup](${MAC_SETUP_GUIDE}#8-optional-local-ai-formatting-and-semantic-search) to install Ollama and a model, then return to **AI answers → Check setup**. [Cloud answers](${MAC_SETUP_GUIDE}#9-optional-cloud-answers) use separate accounts and per-question approval.
-- **Calendar:** Markdown events work now. To sync Apple Calendar on macOS 14+, follow [Calendar helper setup](${MAC_SETUP_GUIDE}#11-optional-apple-calendar), then return to **Settings → OMD Home → Calendar**.
+- **Calendar:** Markdown events work now. For Apple Calendar on macOS 14+, follow [Companion Calendar setup](${MAC_SETUP_GUIDE}#11-optional-apple-calendar) and choose **Calendar only** to install without Capture dependencies. Return to **Settings → OMD Home → Calendar**. If the component is already found, skip installation; choose **Connect Apple Calendar** when shown and select calendars after granting access.
 
 Image text recognition defaults to English; audio transcription detects the spoken language automatically. [Open language settings](obsidian://omd-home-language-settings) to change these defaults.
 

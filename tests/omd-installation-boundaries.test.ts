@@ -13,17 +13,21 @@ type Scenario = "ready" | "missing" | "bad-selected" | "healthy-xcode" | "licens
 class Element {
   children: Element[] = [];
   buttons: Button[] = [];
+  tag = "";
   text = "";
   href = "";
+  open = false;
   attr: Record<string, string> = {};
-  createEl(_tag: string, options = {}): Element {
-    const child = Object.assign(new Element(), options);
+  listeners = new Map<string, () => void>();
+  createEl(tag: string, options = {}): Element {
+    const child = Object.assign(new Element(), { tag }, options);
     this.children.push(child);
     return child;
   }
   createDiv(options = {}): Element { return this.createEl("div", options); }
   empty(): void { this.children = []; this.buttons = []; }
   setText(value: string): void { this.text = value; }
+  addEventListener(name: string, callback: () => void): void { this.listeners.set(name, callback); }
   all(): Element[] { return [this, ...this.children.flatMap((child) => child.all())]; }
   button(label: string): Button {
     const value = this.all().flatMap((child) => child.buttons).find((button) => button.text === label);
@@ -51,6 +55,7 @@ function harness(initial: Scenario = "ready", engineCheck: () => Promise<boolean
   const copied: string[] = [];
   let searches = 0;
   let captures = 0;
+  let companionGuides = 0;
   const run = async (command: string, args: string[], options: SpawnOptions): Promise<SpawnResult> => {
     calls.push({ command, args, options });
     if (command === "/bin/test") {
@@ -83,6 +88,7 @@ function harness(initial: Scenario = "ready", engineCheck: () => Promise<boolean
     app: {}, enrichmentCapability: { message: "OMD executable is missing." },
     checkEnrichmentCapability: engineCheck,
     openCaptureModal: () => { captures += 1; },
+    openCompanionInstallGuide: () => { companionGuides += 1; },
   };
   const modal = new Function("Modal", "Setting", "findHomebrew", "spawnProcess", "process", "navigator", "OMD_INSTALL_GUIDE_URL", "ButtonComponent",
     compiled + "\nreturn new OmdSetupModal(arguments[8]);")(
@@ -99,12 +105,22 @@ function harness(initial: Scenario = "ready", engineCheck: () => Promise<boolean
   return {
     modal, plugin, calls, copied, content: modal.contentEl as Element,
     searches: () => searches, captures: () => captures,
+    companionGuides: () => companionGuides,
     scenario: (value: Scenario) => { scenario = value; },
   };
 }
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 60; i += 1) await Promise.resolve();
+}
+
+async function openHomebrewOptions(h: ReturnType<typeof harness>): Promise<void> {
+  const alternatives = h.content.all().find((element) => element.tag === "details"
+    && element.children.some((child) => child.tag === "summary" && child.text === "Other install options"));
+  assert.ok(alternatives, "manual Homebrew setup must remain available as an explicit alternative");
+  alternatives.open = true;
+  alternatives.listeners.get("toggle")?.();
+  await settle();
 }
 
 test("an existing compatible engine bypasses Homebrew, missing CLT and broken Xcode checks", async () => {
@@ -114,9 +130,29 @@ test("an existing compatible engine bypasses Homebrew, missing CLT and broken Xc
     await settle();
     assert.equal(h.searches(), 0, scenario);
     assert.deepEqual(h.calls, [], scenario);
+    assert.equal(h.content.all().flatMap((element) => element.buttons).some((button) => button.text === "Install OMD Companion"), false);
     await h.content.button("Capture URL or file").action();
     assert.equal(h.captures(), 1, scenario);
   }
+});
+
+test("Companion is the primary missing-engine route and opening its guide does not probe or install dependencies", async () => {
+  const h = harness("missing");
+  h.modal.onOpen();
+  await settle();
+  assert.equal(h.searches(), 0);
+  assert.deepEqual([...h.calls], []);
+  const install = h.content.button("Install OMD Companion");
+  assert.equal(install.primary, true);
+  await install.action();
+  assert.equal(h.companionGuides(), 1);
+  assert.equal(h.searches(), 0);
+  assert.deepEqual([...h.calls], []);
+  assert.deepEqual(h.copied, []);
+  await openHomebrewOptions(h);
+  assert.equal(h.searches(), 1, "Homebrew probes start only after the alternative is opened");
+  assert.equal(h.content.button("Copy install command").disabled, true);
+  assert.equal(h.calls.some((call) => call.args[0] === "install"), false);
 });
 
 test("a stale initial engine result cannot replace a reopened installation flow", async () => {
@@ -131,6 +167,8 @@ test("a stale initial engine result cannot replace a reopened installation flow"
   finish(true);
   await settle();
   assert.equal(h.content.all().flatMap((element) => element.buttons).some((button) => button.text === "Capture URL or file"), false);
+  assert.equal(h.content.button("Install OMD Companion").disabled, false);
+  await openHomebrewOptions(h);
   assert.equal(h.content.button("Copy install command").disabled, false);
 });
 
@@ -138,6 +176,7 @@ test("missing CLT remains a prerequisite only for the current Homebrew source ro
   const h = harness("missing");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   assert.equal(h.content.button("Copy install command").disabled, true);
   const text = h.content.all().map((element) => element.text).join("\n");
   assert.match(text, /full Xcode app is not needed/iu);
@@ -151,6 +190,7 @@ test("a removed selected Xcode directory has a precise verified-CLT recovery", a
   const h = harness("bad-selected");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   assert.ok(h.content.all().some((element) => element.text === "Select Command Line Tools"));
   assert.equal(h.content.button("Copy install command").disabled, true);
   await h.content.button("Copy repair command").action();
@@ -175,6 +215,7 @@ test("a license failure with working CLT never directs users to reinstall tools 
     const h = harness(scenario);
     h.modal.onOpen();
     await settle();
+    await openHomebrewOptions(h);
     const text = h.content.all().map((element) => element.text).join("\n");
     assert.doesNotMatch(text, /Open System Settings|\.dmg|xcodebuild -license accept/u);
     assert.match(text, /full Xcode|Xcode (?:license|licen[cs]e)/iu);
@@ -190,6 +231,7 @@ test("uncertain checks prioritize retry and describe manual copying without clai
     const h = harness(scenario);
     h.modal.onOpen();
     await settle();
+    await openHomebrewOptions(h);
     const text = h.content.all().map((element) => element.text).join("\n");
     assert.doesNotMatch(text, /After the tool check passes|Retry the check before continuing/u);
     assert.match(text, /manual|unverified|not verified/iu);
@@ -205,6 +247,7 @@ test("failure diagnostics preserve the command and cause while removing secrets 
   const h = harness("permission");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   await h.content.button("Copy diagnostics").action();
   const diagnostics = h.copied[0];
   assert.match(diagnostics, /Permission denied/u);

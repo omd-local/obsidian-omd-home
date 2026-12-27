@@ -7,7 +7,11 @@
 
 <a id="first-install-and-optional-candidate-testing-home-027-candidate--omd-cli-030b6"></a>
 
-# First install and optional candidate testing: Home 0.2.7 / OMD CLI 0.3.0b6
+<a id="first-install-and-optional-candidate-testing-home-028-candidate--omd-cli-030b6"></a>
+
+<a id="first-install-and-optional-candidate-testing-home-028--omd-cli-030b6"></a>
+
+# First install and optional candidate testing: Home 0.2.9 / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
 
@@ -17,22 +21,27 @@
 
 <a id="validate-the-026-release"></a>
 
-## Validate the 0.2.7 release
+<a id="validate-the-027-release"></a>
 
-Install Home **0.2.7** from the [public 0.2.7 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7)
+<a id="validate-the-028-release"></a>
+
+## Validate the 0.2.9 release
+
+Install Home **0.2.9** from the [public 0.2.9 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9)
 or the Community directory when that version is offered. For an explicitly
 identified unreleased test package, use **Optional: test a CI candidate** below
 and verify its build identity first. Use a separate test vault for first-install
 checks, and preserve existing `data.json` when updating.
 
-This release rechecks Calendar write access and source changes before writing,
-and keeps uncertain writes protected until reconciled. It retains the status
-indicator spacing fix from 0.2.6. The 0.2.7 release tag identifies its exact
-source; current `main` CI packages may contain later development work.
+This release restores production builds from GitHub source archives and refreshes
+the public installation guides. It retains 0.2.8's optional Companion installation
+and automatic Calendar component discovery, plus the existing Calendar write
+checks and protection of uncertain results until reconciled. The 0.2.9 tag
+identifies its exact source; current `main` CI packages may contain later work.
 
 **Already installed from the directory?** Open **Settings → Community plugins → Check for updates**,
 then select **Update** beside OMD Home when offered. Confirm the installed version
-is **0.2.7**. If that version is not offered, use the manual Release instructions
+is **0.2.9**. If that version is not offered, use the manual Release instructions
 below, preserving `data.json`. The plugin does not update OMD, models or helpers.
 
 <a id="testing-the-024-candidate"></a>
@@ -52,7 +61,7 @@ After enabling the tested build, check:
    and Home controls in both light and dark themes and a narrow window.
 3. Connect the engine in a clean test vault and keep the optional Calendar helper
    uninstalled. Confirm that **OMD ready**, **Verify answer model**, and
-   **Calendar helper unavailable** each leave a gap beside the label and description.
+   **Calendar component not installed** each leave a gap beside the label and description.
 4. Open a captured note's generated Source callout. Its capture time should
    remain readable; the note's Markdown and original timestamp must stay intact.
 5. For optional transcription, independently install the selected Whisper model
@@ -66,7 +75,7 @@ raw screenshots and detailed acceptance records in private storage.
 ## Stable release alternative
 
 Start with a separate vault if you want to try Home safely. Install the public
-Home **0.2.7** using the directory or manual Release route below,
+Home **0.2.9** using the directory or manual Release route below,
 and the same OMD **0.3.0b6 beta** backend for Capture and
 optional DeepSeek. Installing the plugin does not install OMD, tools or models.
 
@@ -74,13 +83,13 @@ optional DeepSeek. Installing the plugin does not install OMD, tools or models.
 
 1. In your target vault, open **Settings → Community plugins**. In Obsidian 1.15.1, read the notice and select **Exit Restricted mode** if shown; older versions may show **Turn on community plugins**. Select **Browse**, search for `OMD Home`, and confirm the repository is `omd-local/obsidian-omd-home`. If no matching result appears, use the manual Release route below; do not install a similarly named plugin.
 2. Select **Install**, wait for completion, then select **Enable**. Close Settings and run **OMD Home: Open home** from the command palette. The first-use guide opens once; **OMD Home: Open setup guide** returns to the current guide. No GitHub account, Git or Node.js installation is required.
-3. Follow guide sections 4–6 to install or upgrade OMD **0.3.0b6** outside Obsidian, return to **Capture and processing → Check again**, and complete a first Capture. Existing working environments can use the same checks.
+3. Follow [Companion setup](companion-install.md): choose **Capture + Calendar** for Capture, or **Calendar only** if that is all you need. Reuse compatible existing installations. For Capture, return to **Capture and processing → Check again** and follow guide sections 5–6. For Calendar, return to **Calendar → Connect Apple Calendar**. Models remain separate and optional.
 
 Use the [English Mac guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.en.md#install-plugin)
 or [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#install-plugin)
 for the complete walkthrough. If you need a manual installation, download `main.js`,
 `manifest.json` and `styles.css` from the public
-[Home 0.2.7 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7),
+[Home 0.2.9 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9),
 then follow the guide's **3B** steps. Do not use **Source code (zip)** as an installable plugin.
 
 If a Homebrew installation reports **Xcode alone is not sufficient on Tahoe**,
@@ -90,22 +99,14 @@ commands for Terminal and never installs tools or accepts licenses for you.
 
 ## Optional: test a CI candidate
 
-The Home 0.2.8 candidate can show two cited notes from the same page as
-**2 notes · 1 source**. Use the **0.2.8 test package** only in an isolated
-vault. Keep the public 0.2.7 Release and the b6 executable available for
-rollback. The repeat-capture check requires the matching Engine 0.3.0b7
-candidate. With b6, Home keeps its earlier per-note fallback.
-
-Save two different excerpts from one test page in separate notes. Add a
-distinctive word to each and ask about both. Check the evidence before
-judging the answer. When both are cited, open each link and confirm it opens
-the exact note shown. Move one note and retry its old link. Home should ask
-you to refresh instead of opening another file with the same name.
+The public **0.2.9 Release** includes optional Companion setup. Use CI only for a
+new, explicitly identified test build and pair its plugin and Companion packages
+from the same specified source. A CI candidate is not a published directory update.
 
 Use this route only for an explicitly identified unreleased main commit or open PR.
 It is separate from the public Release above. Use a separate test vault.
 
-The public **0.2.7 Release** is the stable installation route. A CI package is
+The public **0.2.9 Release** is the stable installation route. A CI package is
 separate, even when its version number matches a published release. Native
 Calendar results remain scoped to their recorded source and helper identities,
 rather than the version number alone. Do not repeat already accepted, unaffected cases.
@@ -185,16 +186,19 @@ status separately from **Task** activity; an idle task does not mean OMD is read
   **Developer key → Save & check**, enable **Allow DeepSeek API answers**,
   choose an available model and run **Check setup**. Inspect and approve each
   request preview. Missing, unverified or expired disclosures still block requests.
-- Calendar QA: use the [matching precompiled helper guide](calendar-helper-download.md)
-  and compare the helper and plugin `source_commit` values. Download, verify and
-  extract it manually; no Swift or Xcode is needed. This is a non-notarized test
-  helper, not an addition to the public 0.2.7 Release. Plugin installation and
-  updates do not install or update it. Basic Capture and Markdown events do not need it.
+- Apple Calendar: follow [Companion setup](companion-install.md) for the matching
+  public precompiled component, then connect and select calendars. The component
+  is ad hoc signed, the installer is unsigned and neither is Apple notarized.
+  Plugin installation and updates do not install or update it. Basic Capture and
+  Markdown events do not need it.
+- Advanced Calendar QA: use the [matching precompiled helper guide](calendar-helper-download.md)
+  and compare the helper and plugin `source_commit` values. QA packages are
+  separate from the user-facing Companion; use only the specified matching build.
 - Transcription and OCR: use the relevant optional sections of the Mac guide.
   The core wheel does not install these tools, helpers or models.
 
 iPhone capture, SSH/URI pairing and experimental answer-verification prototypes
-are outside Home 0.2.7. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
+are outside Home 0.2.9. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
 repeatable checks and the [release checklist](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/release-checklist.md) for release gates.
 Keep detailed manual results and raw screenshots in private storage.
 

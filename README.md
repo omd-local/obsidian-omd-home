@@ -10,7 +10,7 @@ Convert supported webpages, PDFs, documents, images and audio into Markdown in y
 
 Local-first · AI optional · Source traceability · Human review
 
-<sub>OMD HOME // 0.2.7 · Desktop only</sub>
+<sub>OMD HOME // 0.2.9 · Desktop only</sub>
 
 **[Get started](#install)** · [User guides](#guides-and-support) · [Latest release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [Support development](#support-development)
 
@@ -57,7 +57,7 @@ workflow without AI.
 ## Install
 
 Start with the Community plugins search below. If OMD Home does not appear in
-your app, [install the published 0.2.7 Release manually](#from-a-github-release).
+your app, [install the published 0.2.9 Release manually](#from-a-github-release).
 The [public listing](https://community.obsidian.md/plugins/omd-home) provides
 project details. Neither route needs a GitHub account, Git or Node.js; BRAT is
 another optional installation method.
@@ -65,8 +65,9 @@ another optional installation method.
 For a complete Mac walkthrough, follow the [English guide](docs/getting-started-mac.en.md)
 or [简体中文指南](docs/getting-started-mac.md). Pair the plugin with the separately
 installed [OMD CLI **0.3.0b6** beta](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
-for Capture and optional DeepSeek. Use Homebrew or the guide's
-[Python wheel alternative](docs/getting-started-mac.en.md#python-wheel).
+for Capture and optional DeepSeek. On a Mac, start with
+[OMD Companion](docs/companion-install.md); Homebrew and the guide's
+[Python wheel alternative](docs/getting-started-mac.en.md#python-wheel) remain available.
 Basic conversion does not need AI or a separate DeepSeek engine installation.
 
 ### 1. Install the Obsidian plugin
@@ -75,7 +76,7 @@ You need **Obsidian desktop 1.11.4 or newer**. OMD Home is **desktop-only**;
 it does not run on Obsidian Mobile.
 
 1. In your target vault, open **Settings > Community plugins**. In Obsidian 1.15.1, read the notice and select **Exit Restricted mode** if shown. Older versions may show **Turn on community plugins** instead.
-2. Select **Browse**, search for `OMD Home`, and open only the result for `omd-local/obsidian-omd-home`. **No matching result?** [Install the published 0.2.7 Release manually](#from-a-github-release), then continue with backend setup below. Do not install a similarly named plugin.
+2. Select **Browse**, search for `OMD Home`, and open only the result for `omd-local/obsidian-omd-home`. **No matching result?** [Install the published 0.2.9 Release manually](#from-a-github-release), then continue with backend setup below. Do not install a similarly named plugin.
 3. Select **Install**, wait for it to finish, then select **Enable**.
 4. Close Settings, press **Command–P**, and run **OMD Home: Open home**. The first-use setup guide opens once; you can return to it with **OMD Home: Open setup guide**.
 
@@ -83,13 +84,27 @@ it does not run on Obsidian Mobile.
 needs the separate backend in step 2. The directory installs the current published
 plugin; it does not install OMD, Python, models, or the optional Calendar helper.
 
-### 2. Install the local OMD backend for capture
+<a id="2-install-the-local-omd-backend-for-capture"></a>
 
-OMD performs conversion on your computer. OMD Home does not install, update,
-or bundle OMD, Python, Ollama, or the EventKit helper.
+### 2. Install Companion once, if needed
 
-On macOS, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
-Use **OMD 0.3.0b6** with Home 0.2.7. If Homebrew is already installed
+On a Mac, follow [OMD Companion](docs/companion-install.md). Download
+[OMD-Companion-macOS.zip](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/OMD-Companion-macOS.zip),
+unzip it and double-click **Install OMD Companion.command**. Choose
+**Capture + Calendar** for capture, or **Calendar only** for Apple Calendar without
+Capture dependencies. Compatible existing installations are reused. If OMD is
+already ready, skip installation and go straight to your first Capture.
+
+The Calendar component is ad hoc signed; the installer is unsigned and neither
+is Apple notarized. Follow the [guide's security and recovery instructions](docs/companion-install.md#2-download-and-open-one-package)
+if macOS blocks a verified download.
+
+OMD performs conversion on your computer. The Obsidian plugin does not install, update,
+or bundle OMD, Python, Ollama, or the EventKit helper. Companion is a separate,
+optional download; Calendar-only setup needs no Homebrew, Python or developer tools.
+
+For an existing CLI environment or a manual alternative, use the [CLI installation guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
+Use **OMD 0.3.0b6** with Home 0.2.9. If Homebrew is already installed
 and its prerequisites are ready, run in Terminal:
 
 ```bash
@@ -136,7 +151,7 @@ Calendar are configured separately according to the features you use.
 
 **Upgrading:** back up your vault and stop captures. For a directory installation,
 use **Settings > Community plugins > Check for updates**, then **Update** beside OMD Home
-when offered. Confirm the installed version is **0.2.7**.
+when offered. Confirm the installed version is **0.2.9**.
 For a manual installation, disable the plugin before replacing its three files. Preserve `data.json`, your notes and any
 separately installed helper. Upgrade the external CLI through its existing
 Homebrew or source/Python environment route; the plugin does not update it.
@@ -162,10 +177,10 @@ Home provides the Obsidian interface.
 
 ### Install a specific GitHub Release
 
-1. Download the three assets for [OMD Home **0.2.7**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7) from its public Release:
-   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.7/main.js),
-   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.7/manifest.json), and
-   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.7/styles.css).
+1. Download the three assets for [OMD Home **0.2.9**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9) from its public Release:
+   [main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/main.js),
+   [manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/manifest.json), and
+   [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/styles.css).
 2. In the target vault, open **Settings > Community plugins** and read the notice. If shown in Obsidian 1.15.1, select **Exit Restricted mode**; older versions may show **Turn on community plugins**. Then
    select the **folder icon** beside Installed plugins. This opens the current vault's plugin folder.
 3. Create an ordinary folder named `omd-home` there; on Mac use **Command–Shift–N**.
@@ -187,11 +202,11 @@ plugin by **TfTHacker** that downloads and places the release files for you.
 1. In **Settings > Community plugins > Browse**, search for **BRAT** by **TfTHacker**, then **Install** and **Enable** it.
 2. In **Settings > BRAT**, select **Add beta plugin** and paste
    `https://github.com/omd-local/obsidian-omd-home`. Click outside the field and wait for the version list.
-3. Choose **0.2.7**, leave GitHub token blank for this public repository,
+3. Choose **0.2.9**, leave GitHub token blank for this public repository,
    check **Enable after installing the plugin**, and select **Add plugin**.
 4. Close Settings, press **Command–P**, and run **OMD Home: Open home**.
 
-Choosing **0.2.7** pins that plugin version. BRAT does not install the backend,
+Choosing **0.2.9** pins that plugin version. BRAT does not install the backend,
 models, or Calendar helper. Follow the full [English](docs/getting-started-mac.en.md#install-plugin)
 or [简体中文](docs/getting-started-mac.md#install-plugin) guide for each click.
 
@@ -528,33 +543,43 @@ it never writes the file for you.
 
 ### Apple Calendar setup
 
-Apple Calendar integration needs macOS 14+ and a separately installed EventKit helper.
-For Calendar QA, use the [precompiled helper guide](docs/calendar-helper-download.md)
-to match the helper's `source_commit` to the plugin's. Manual download and extraction
-require no Swift or Xcode. Apple has not notarized this test helper. The public **0.2.7
-Release still contains only the three plugin files**, and a Community Plugins install
-does not install or update the helper. Follow the [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-for setup or the developer source-build fallback. Basic Capture and Markdown-only events need no helper.
+Apple Calendar sync needs **macOS 14+** and the local Calendar component.
+In OMD Home 0.2.9, follow the [OMD Companion guide](docs/companion-install.md):
+install once with **Calendar only**, then return to **Settings > OMD Home > Calendar**.
+If it still shows the component as missing, choose **Check setup** to rescan.
+Once ready, choose **Connect Apple Calendar**. A compatible existing
+installation skips the download; multiple vaults share the user-level component.
+No helper download, Swift compilation or path entry is needed for this route.
+Calendar-only setup does not install Capture dependencies.
 
-macOS requires **Full Access** for the helper to read Calendar events. OMD Home
-lists calendar names and sources so you can choose calendars for normal display
-and sync. This selection is enforced by OMD Home, not a per-calendar macOS permission.
+macOS requires **Full Access** to read Calendar events. OMD Home lists calendar
+names and sources so you can choose calendars for normal display and sync.
+This selection is enforced by OMD Home, not a per-calendar macOS permission.
+After connecting, choose your calendars and a writable **Default calendar** if
+needed. The component check itself does not request access or run Sync.
 
-In **Settings > OMD Home > Calendar**, select **Check helper** (**Refresh calendars**
-if already checked). **Check helper** checks the helper protocol, then reads calendar
-names and sources and may request macOS Calendar access. Grant access when asked,
-select the calendars to use, and choose a writable **Default calendar**. Create a test
-event in OMD Home with **Destination** set to **Vault + [your calendar]** and check both copies. A system Calendar event alone
-does not automatically become a vault note.
+If access is denied or revoked, allow the corresponding helper or host entry in
+**System Settings > Privacy & Security > Calendars**, then return and connect or
+refresh. Markdown-only events remain available without the component or permission.
 
-If access is denied or revoked, allow the helper in **System Settings > Privacy
-& Security > Calendars**, then return and select **Check helper** (or
-**Refresh calendars** if already checked). Use the
-[complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
-to update an existing helper or resolve permission problems.
+<details>
+<summary>Published 0.2.7 and advanced Calendar QA</summary>
 
-For a helper stored elsewhere, paste its actual executable path into
-**Advanced Calendar helper > Helper override**. Do not select a source directory.
+The published **0.2.7 Release still contains only the three plugin files** and
+has no Companion auto-discovery. For this release or Calendar QA, follow the
+[precompiled helper guide](docs/calendar-helper-download.md) and match its full
+`source_commit` to the plugin package. No Swift or Xcode is needed for a precompiled
+helper; this test helper is not Apple notarized. The plugin does not install or
+update it. The [complete Calendar steps](docs/getting-started-mac.en.md#11-optional-apple-calendar)
+preserve the manual and developer routes.
+
+In 0.2.7, **Check helper** (**Refresh calendars** if checked) verifies the protocol,
+then reads names and sources and may request macOS permission. A deliberately
+custom helper can use **Advanced Calendar helper > Helper override**. Keep that
+field for advanced testing and recovery; do not clear an active QA override without
+following its recovery instructions.
+
+</details>
 
 Windows and Linux keep Markdown calendar features but do not expose Apple
 Calendar controls.
@@ -656,6 +681,7 @@ repaired or replaced file is used.
   Capture reads the submitted file or URL and
   writes notes and associated files to the vault. The plugin also checks
   installed tools and can read the OMD launcher header outside the vault.
+- **Companion setup.** The optional external installer writes to `~/Library/Application Support/OMD Home/Companion/`, outside the vault. The plugin reads the local manifest and executable for automatic discovery and compatibility checks; it never installs or updates them. GitHub supplies the download. Calendar-only installation is offline afterward; user-selected Capture installation may contact Homebrew and package registries. See [Companion setup](docs/companion-install.md).
 - **Clipboard.** Copy actions replace the clipboard with the selected command,
   summary or answer. An answer can include note paths. OMD Home does not read the clipboard.
 - **Network access during capture.** OMD can contact the submitted site,
@@ -730,7 +756,7 @@ Start with the matching check below, or use the [Mac troubleshooting guide](docs
 | Local AI cannot connect or use a model | Start Ollama, confirm a compatible downloaded model, then run **Check setup**. |
 | A social post cannot be captured | Check source access, the matching platform cookie file and the readiness message. A browser login does not guarantee converter access. |
 | Reddit Capture fails | The bundled bridge automatically tries Reddit's public embed for the original post when the engine cannot read its JSON/old HTML. If all automatic sources fail, the card shows the reason; **Open Reddit → Paste page text** remains a manual recovery option. |
-| Apple Calendar is missing | Check the separate helper, macOS permission and explicitly selected calendars. |
+| Apple Calendar is missing | Follow [Companion setup](docs/companion-install.md), choose **Check setup** if missing, then **Connect Apple Calendar** and select calendars. Check macOS permission if denied. |
 
 [Report a bug or request a feature](https://github.com/omd-local/obsidian-omd-home/issues)
 with your plugin/backend versions and relevant check output. Remove private
@@ -879,7 +905,7 @@ Could you get back to the original webpage after reviewing your note? [Tell us h
 | [Web Clipper: English](docs/web-clipper.md) / [简体中文](docs/web-clipper.zh-CN.md) | Save articles and highlights with the official browser extension, then review them in OMD Inbox |
 | [Testing guide](docs/testing.md) | Reproduce checks in a disposable vault with synthetic fixtures |
 | [Contributing guide](CONTRIBUTING.md) | Report issues, set up source checks, and prepare a small pull request |
-| [Product changes](docs/update-log.md) | User-facing changes in 0.2.7 |
+| [Product changes](docs/update-log.md) | User-facing changes in 0.2.9 |
 | [Release checklist](docs/release-checklist.md) | Community Plugins packaging, privacy, compatibility, and release gates |
 | [Community directory submission](docs/community-directory-submission.md) | Prepared listing copy, official preview scan, release assets, and account handoff |
 | [Security policy](SECURITY.md) | Supported versions and private vulnerability reporting |
@@ -904,7 +930,7 @@ npm run build
 
 This builds current `main`, which changes over time. For a candidate artifact,
 check out its exact `build-info.json` `source_commit` before building. To reproduce
-the public Release instead, check out the `0.2.7` tag.
+the public Release instead, check out the `0.2.9` tag.
 
 If you also want to test Apple Calendar integration from source on macOS, build
 the helper before installing into the repository test vault:
@@ -917,7 +943,8 @@ npm run install:test-vault
 `npm run install:test-vault` always copies `main.js`, `manifest.json`, and
 `styles.css` into this repository's disposable `test-vault/`, preserving an
 existing plugin `data.json`. It also copies `dist/omd-eventkit` when a built
-executable helper is present. Settings and this optional helper are not release assets.
+executable helper is present. The test-vault settings are not release assets; the user-facing Calendar component
+is distributed separately in Companion.
 
 ### Checks and contract fixtures
 
@@ -938,13 +965,14 @@ fixture update with `--accept`.
 
 ### Release packaging and acceptance
 
-GitHub release assets contain exactly `main.js`, `manifest.json`, and
-`styles.css`. External helpers remain optional manual prerequisites and must not
-be assumed present after a Community Plugins install.
+The 0.2.9 GitHub Release provides `main.js`, `manifest.json`, and `styles.css`,
+plus the separate `OMD-Companion-macOS.zip`, its `SHA256SUMS`, and `build-info.json`.
+Community Plugins installs only the three plugin assets; users install optional
+Companion once outside Obsidian. Existing compatible components can be reused.
 
 Pushing a tag matching the manifest version builds a draft GitHub release.
-Verify the three downloaded assets and install them in a clean test vault before
-publishing the draft. Mark releases with incomplete desktop acceptance as
+Verify all six downloads, their build identity and artifact attestations, then
+verify the plugin installation and optional Companion setup before publishing the draft. Mark releases with incomplete desktop acceptance as
 prereleases and describe the remaining validation gaps in their release notes.
 
 The plugin release tag must exactly match `manifest.json`, without a `v`

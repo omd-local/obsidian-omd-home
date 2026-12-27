@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createHash } from "node:crypto";
+import * as fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { companionHelperPath, discoverCalendarHelper, isCompanionHelperPath } from "../src/companion-discovery.ts";
+
+function fixture(t: test.TestContext) {
+  const homeDirectory = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "omd-companion-discovery-")));
+  t.after(() => fs.rmSync(homeDirectory, { recursive: true, force: true }));
+  const companion = join(homeDirectory, "Library/Application Support/OMD Home/Companion");
+  const helper = join(companion, "omd-eventkit");
+  const plugin = join(homeDirectory, "测试 vault/.obsidian/plugins/omd-home");
+  const environment = {
+    homeDirectory,
+    platform: "darwin" as const,
+    configuredPath: "",
+    vaultBasePath: join(homeDirectory, "测试 vault"),
+    manifestDirectory: ".obsidian/plugins/omd-home",
+    fileSystem: fs,
+  };
+  const manifest = {
+    schema_version: 1,
+    companion_version: "1.0.0",
+    helper_protocol_version: 3,
+    calendar_safety_contract: 1,
+    helper_sha256: createHash("sha256").update("precompiled helper fixture").digest("hex"),
+    source_commit: "a".repeat(40),
+    minimum_macos_version: "14.0",
+    architectures: ["arm64", "x86_64"],
+  };
+  const install = (metadata: unknown = manifest) => {
+    fs.mkdirSync(companion, { recursive: true });
+    fs.writeFileSync(helper, "precompiled helper fixture", { mode: 0o755 });
+    fs.writeFileSync(join(companion, "companion.json"), JSON.stringify(metadata));
+  };
+  return { homeDirectory, companion, helper, plugin, environment, manifest, install };
+}
+
+test("a shared installation is discovered across vaults without executing tools", (t) => {
+  const f = fixture(t);
+  f.install();
+  assert.equal(companionHelperPath(f.homeDirectory), f.helper);
+  assert.equal(isCompanionHelperPath(f.helper, f.homeDirectory), true);
+  assert.equal(isCompanionHelperPath(`${f.helper}.old`, f.homeDirectory), false);
+  const first = discoverCalendarHelper(f.environment);
+  assert.deepEqual({ source: first.source, status: first.status, path: first.path, available: first.available }, {
+    source: "companion", status: "ready", path: f.helper, available: true,
+  });
+  assert.equal(discoverCalendarHelper({ ...f.environment, vaultBasePath: "/another-vault" }).path, first.path);
+});
+
+test("an explicit override is preserved even when invalid, without silently selecting the companion", (t) => {
+  const f = fixture(t);
+  f.install();
+  const path = join(f.homeDirectory, "explicit missing QA wrapper");
+  const result = discoverCalendarHelper({ ...f.environment, configuredPath: ` ${path} ` });
+  assert.equal(result.source, "custom");
+  assert.equal(result.path, path);
+  assert.equal(result.available, false);
+  assert.equal(result.status, "missing");
+});
+
+test("existing plugin-local helpers stay usable and no installation is attempted when absent", (t) => {
+  const f = fixture(t);
+  const missing = discoverCalendarHelper(f.environment);
+  assert.equal(missing.available, false);
+  assert.equal(missing.status, "missing");
+  assert.equal(fs.existsSync(f.companion), false);
+  fs.mkdirSync(f.plugin, { recursive: true });
+  fs.writeFileSync(join(f.plugin, "omd-eventkit"), "existing executable", { mode: 0o755 });
+  const result = discoverCalendarHelper(f.environment);
+  assert.equal(result.source, "plugin");
+  assert.equal(result.path, join(f.plugin, "omd-eventkit"));
+  assert.equal(result.available, true);
+});
+
+test("automatic discovery rejects an executable with missing, stale or malformed identity", (t) => {
+  const f = fixture(t);
+  for (const changed of [
+    { schema_version: 2 }, { companion_version: "2.0.0" }, { helper_protocol_version: 2 },
+    { calendar_safety_contract: 0 }, { helper_sha256: "0".repeat(64) },
+    { source_commit: "latest" }, { minimum_macos_version: "10.0" }, { architectures: ["arm64"] },
+  ]) {
+    f.install({ ...f.manifest, ...changed });
+    const result = discoverCalendarHelper(f.environment);
+    assert.equal(result.source, "companion");
+    assert.equal(result.status, "incompatible");
+    assert.equal(result.available, false);
+  }
+  f.install();
+  fs.writeFileSync(join(f.companion, "companion.json"), "not JSON");
+  assert.equal(discoverCalendarHelper(f.environment).status, "incompatible");
+  fs.rmSync(join(f.companion, "companion.json"));
+  assert.equal(discoverCalendarHelper(f.environment).status, "incompatible");
+});
+
+test("changed or nonexecutable shared binaries are not treated as already installed", (t) => {
+  const f = fixture(t);
+  f.install();
+  assert.equal(discoverCalendarHelper(f.environment).available, true);
+  fs.writeFileSync(f.helper, "changed after initial discovery");
+  assert.equal(discoverCalendarHelper(f.environment).status, "incompatible");
+  f.install();
+  fs.chmodSync(f.helper, 0o644);
+  assert.equal(discoverCalendarHelper(f.environment).available, false);
+});
+
+test("pointing an override at the shared component cannot bypass its identity verification", (t) => {
+  const f = fixture(t);
+  f.install({ ...f.manifest, helper_sha256: "0".repeat(64) });
+  const configuredPath = `${f.companion}/./omd-eventkit`;
+  assert.equal(isCompanionHelperPath(configuredPath, f.homeDirectory), true);
+  const result = discoverCalendarHelper({ ...f.environment, configuredPath });
+  assert.equal(result.source, "custom");
+  assert.equal(result.path, configuredPath);
+  assert.equal(result.status, "incompatible");
+  assert.equal(result.available, false);
+});
+
+test("oversized metadata is rejected before reading its contents", (t) => {
+  const f = fixture(t);
+  f.install();
+  fs.writeFileSync(join(f.companion, "companion.json"), " ".repeat(16_385));
+  const result = discoverCalendarHelper({ ...f.environment, fileSystem: {
+    ...fs,
+    readFileSync: (() => { throw new Error("must not read oversized metadata"); }) as typeof fs.readFileSync,
+  } });
+  assert.equal(result.status, "incompatible");
+});
+
+test("shared helper, metadata and installation directory must not be symlinks", (t) => {
+  const f = fixture(t);
+  for (const target of ["omd-eventkit", "companion.json"]) {
+    f.install();
+    const path = join(f.companion, target);
+    const real = `${path}.real`;
+    fs.renameSync(path, real);
+    fs.symlinkSync(real, path);
+    assert.equal(discoverCalendarHelper(f.environment).status, "incompatible");
+    fs.rmSync(path);
+    fs.rmSync(real);
+  }
+  f.install();
+  fs.renameSync(f.companion, `${f.companion}.real`);
+  fs.symlinkSync(`${f.companion}.real`, f.companion);
+  assert.equal(discoverCalendarHelper(f.environment).status, "incompatible");
+});
+
+test("discovery ignores Terminal PATH and non-macOS never probes shared Calendar files", (t) => {
+  const f = fixture(t);
+  const result = discoverCalendarHelper({ ...f.environment, platform: "linux", fileSystem: {
+    ...fs,
+    statSync: () => { throw new Error("unexpected filesystem probe"); },
+    lstatSync: () => { throw new Error("unexpected filesystem probe"); },
+  } });
+  assert.equal(result.available, false);
+  assert.equal(result.path, "");
+});

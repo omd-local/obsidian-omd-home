@@ -20,8 +20,15 @@ const lookupSource = sourceBetween("static func outputEvent", "static func upser
 const resolveSource = sourceBetween("func resolveEvent", "func clientRequestMarker");
 
 test("EventKit helper advertises safety protocol v3 and includes capabilities on request", () => {
-  assert.match(helperSource, /struct VersionResponse: Encodable \{\s*let ok = true\s*let version = 3\s*let scopedExistingUpdates: Bool\?\s*\}/u);
-  assert.match(helperSource, /arguments\.dropFirst\(\)\.contains\("--capabilities"\) \? true : nil\s*try emit\(VersionResponse\(scopedExistingUpdates: scopedExistingUpdates\)\)/u);
+  assert.match(helperSource, /struct VersionResponse: Encodable \{\s*let ok = true\s*let version = 3\s*let scopedExistingUpdates: Bool\?\s*let companionVersion: String\?\s*let calendarSafetyContract: Int\?\s*\}/u);
+  const versionHandler = sourceBetween('if command == "version"', "let store = EKEventStore()");
+  assert.match(versionHandler, /let includeCapabilities = arguments\.dropFirst\(\)\.contains\("--capabilities"\)/u);
+  // All additions remain optional so bare version still encodes only ok/version.
+  assert.match(versionHandler, /let scopedExistingUpdates: Bool\? = includeCapabilities \? true : nil/u);
+  assert.match(versionHandler, /let companionVersion: String\? = includeCapabilities \? "1\.0\.0" : nil/u);
+  assert.match(versionHandler, /let calendarSafetyContract: Int\? = includeCapabilities \? 1 : nil/u);
+  assert.match(versionHandler, /try emit\(VersionResponse\(scopedExistingUpdates: scopedExistingUpdates, companionVersion: companionVersion, calendarSafetyContract: calendarSafetyContract\)\)\s*return/u);
+  assert.doesNotMatch(versionHandler, /requestFullAccess|upsertEvent|deleteEvent/u);
 });
 
 test("identified updates resolve the exact occurrence and never recreate a missing item", () => {

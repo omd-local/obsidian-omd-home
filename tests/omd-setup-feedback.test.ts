@@ -6,16 +6,20 @@ import ts from "typescript";
 class Element {
   children: Element[] = [];
   buttons: Button[] = [];
+  tag = "";
+  open = false;
+  listeners = new Map<string, () => void>();
   text = "";
   attr: Record<string, string> = {};
-  createEl(_tag: string, options = {}): Element {
-    const element = Object.assign(new Element(), options);
+  createEl(tag: string, options = {}): Element {
+    const element = Object.assign(new Element(), { tag }, options);
     this.children.push(element);
     return element;
   }
   createDiv(options = {}): Element { return this.createEl("div", options); }
   empty(): void { this.children = []; this.buttons = []; }
   setText(text: string): void { this.text = text; }
+  addEventListener(name: string, callback: () => void): void { this.listeners.set(name, callback); }
   all(): Element[] { return [this, ...this.children.flatMap((element) => element.all())]; }
   button(label: string): Button {
     const button = this.all().flatMap((element) => element.buttons).find((item) => item.text === label);
@@ -65,6 +69,15 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 60; i += 1) await Promise.resolve();
 }
 
+async function openHomebrewOptions(h: ReturnType<typeof harness>, wait = true): Promise<void> {
+  const alternatives = h.content.all().find((element) => element.tag === "details"
+    && element.children.some((child) => child.tag === "summary" && child.text === "Other install options"));
+  assert.ok(alternatives, "Homebrew diagnostics require explicitly choosing the alternative install route");
+  alternatives.open = true;
+  alternatives.listeners.get("toggle")?.();
+  if (wait) await settle();
+}
+
 test("a pending engine check announces progress and prevents duplicate clicks", async () => {
   let finish!: (value: boolean) => void;
   const h = harness(() => new Promise((resolve) => { finish = resolve; }));
@@ -96,6 +109,7 @@ test("clipboard success and failure produce visible feedback without claiming in
     const h = harness(async () => false, async () => { if (fail) throw new Error("clipboard unavailable"); });
     h.modal.onOpen();
     await settle();
+    await openHomebrewOptions(h);
     assert.equal(h.content.button("Copy install command").disabled, false);
     await h.content.button("Copy install command").action();
     const expected = fail ? "Copy failed. Select and copy the command above." : "Command copied. Paste it into Terminal and press Return.";

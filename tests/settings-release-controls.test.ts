@@ -155,6 +155,7 @@ function createHarness(methods: string[] = [], apiVersion = "1.15.1") {
     calendarHelperProtocolStatus: "compatible",
     resolvedEventKitHelperPath: () => tab.plugin.settings.eventKitHelperPath || "/vault/.obsidian/plugins/omd-home/omd-eventkit",
     hasEventKitHelper: () => true,
+    calendarHelperDiscovery: () => ({ status: "ready" }),
     resetEventKitHelperCompatibility: () => {},
     refreshExternalCalendars: async () => {},
     refreshCalendarEvents: async () => {},
@@ -613,12 +614,12 @@ test("social cookie Clear appears before a slow save finishes and remains usable
   assert.equal(clear.buttonEl.hidden, false);
 });
 
-test("Calendar helper Use bundled visibility follows the override without a rerender", async () => {
+test("Calendar helper Use automatic visibility follows the override without a rerender", async () => {
   const h = createHarness(["renderCalendarSection"]);
   h.tab.renderCalendarSection(h.container);
   const row = h.row("Helper override");
   const input = row.texts[0]!;
-  const useBundled = row.buttons.find((button) => button.label === "Use bundled")!;
+  const useBundled = row.buttons.find((button) => button.label === "Use automatic")!;
 
   assert.equal(useBundled.buttonEl.hidden, true, "automatic mode hides the recovery action semantically");
   assert.equal(useBundled.buttonEl.style.display, "none", "automatic mode remains hidden when a host theme overrides [hidden]");
@@ -634,6 +635,92 @@ test("Calendar helper Use bundled visibility follows the override without a rere
   assert.equal(useBundled.buttonEl.style.display, "none", "restored automatic mode is visually hidden under Obsidian themes");
   assert.equal(input.inputEl.focused, true, "focus returns to the helper path after restoring automatic mode");
   assert.equal(h.saveCalls(), 1);
+});
+
+test("missing Calendar companion offers installation and a permission-free rescan without changing selections", async () => {
+  const h = createHarness(["renderCalendarSection"]);
+  let installs = 0;
+  let rescans = 0;
+  let calendarReads = 0;
+  h.tab.plugin.hasEventKitHelper = () => false;
+  h.tab.plugin.openCompanionInstallGuide = () => { installs += 1; };
+  h.tab.plugin.checkCalendarCompanion = () => { rescans += 1; };
+  h.tab.plugin.refreshExternalCalendars = async () => { calendarReads += 1; };
+  h.tab.renderCalendarSection(h.container);
+  const connection = h.row("Calendar component not installed");
+  const install = connection.buttons.find((button) => button.label === "Install OMD Companion")!;
+  assert.ok(install);
+  assert.equal(install.buttonEl.hidden, false);
+  await install.click();
+  assert.equal(installs, 1);
+  const check = connection.buttons.find((button) => button.label === "Check setup")!;
+  assert.ok(check);
+  await check.click();
+  assert.equal(rescans, 1);
+  assert.equal(calendarReads, 0, "detection must not request Calendar permission or read events");
+  assert.equal(h.saveCalls(), 0);
+  assert.deepEqual(h.tab.plugin.settings.selectedCalendarIds, []);
+  assert.equal(h.tab.plugin.settings.defaultExternalCalendarId, "");
+});
+
+test("an existing Calendar component skips installation and connects only after the user clicks", async () => {
+  const h = createHarness(["renderCalendarSection"]);
+  let reads = 0;
+  h.tab.plugin.calendarHelperProtocolStatus = "unchecked";
+  h.tab.plugin.refreshExternalCalendars = async () => { reads += 1; };
+  h.tab.renderCalendarSection(h.container);
+  const connection = h.row("Calendar component ready");
+  const install = connection.buttons.find((button) => button.label === "Install OMD Companion")!;
+  assert.ok(install);
+  assert.equal(install.buttonEl.hidden, true);
+  assert.equal(reads, 0);
+  const connect = connection.buttons.find((button) => button.label === "Connect Apple Calendar")!;
+  assert.ok(connect);
+  await connect.click();
+  assert.equal(reads, 1);
+});
+
+test("Check setup remains permission-free when the external installation finishes after rendering", async () => {
+  const h = createHarness(["renderCalendarSection"]);
+  let available = false;
+  let rescans = 0;
+  let reads = 0;
+  h.tab.plugin.hasEventKitHelper = () => available;
+  h.tab.plugin.calendarHelperProtocolStatus = "unchecked";
+  h.tab.plugin.checkCalendarCompanion = () => { rescans += 1; };
+  h.tab.plugin.refreshExternalCalendars = async () => { reads += 1; };
+  h.tab.renderCalendarSection(h.container);
+  const check = h.row("Calendar component not installed").buttons.find((button) => button.label === "Check setup")!;
+  available = true;
+  await check.click();
+  assert.equal(rescans, 1);
+  assert.equal(reads, 0, "the old Check setup action must never become an implicit Calendar connection");
+  const ready = h.rows.findLast((row) => row.name === "Calendar component ready");
+  const connect = ready?.buttons.find((button) => button.label === "Connect Apple Calendar");
+  assert.ok(connect);
+  await connect.click();
+  assert.equal(reads, 1);
+});
+
+test("switching from a custom helper to missing automatic setup updates the button action as well as its label", async () => {
+  const h = createHarness(["renderCalendarSection"]);
+  let available = true;
+  let rescans = 0;
+  let reads = 0;
+  h.tab.plugin.settings.eventKitHelperPath = "/tmp/custom-helper";
+  h.tab.plugin.hasEventKitHelper = () => available;
+  h.tab.plugin.checkCalendarCompanion = () => { rescans += 1; };
+  h.tab.plugin.refreshExternalCalendars = async () => { reads += 1; };
+  h.tab.renderCalendarSection(h.container);
+  const connection = h.row("Calendar connection");
+  const action = connection.buttons[0]!;
+  available = false;
+  await h.row("Helper override").buttons.find((button) => button.label === "Use automatic")!.click();
+  assert.equal(action.label, "Check setup");
+  available = true;
+  await action.click();
+  assert.equal(rescans, 1);
+  assert.equal(reads, 0);
 });
 
 test("social cookie settings accept one dropped local file and reject ambiguous drops", async () => {

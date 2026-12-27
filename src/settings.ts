@@ -190,6 +190,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           "Apple Calendar unavailable", "Calendar connection", "Calendar helper unavailable", "Custom Calendar helper unavailable",
           "Update Calendar helper", "Calendar helper not checked", "Checking Calendar helper", "Refresh calendars", "Check helper",
           "Default calendar", "Selected calendars", "Advanced Calendar helper", "Helper override", "Use bundled",
+          "Install OMD Companion", "Check setup", "Connect Apple Calendar", "Use automatic",
         ],
         render: (setting: Setting) => this.renderCalendarSection(this.prepareDefinitionContainer(setting, "omd-settings-calendar")),
       },
@@ -276,9 +277,11 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       this.plugin.resolvedEventKitHelperPath(),
       this.plugin.hasEventKitHelper(),
       false,
-      this.plugin.calendarHelperProtocolStatus,
+      this.plugin.calendarHelperDiscovery().status === "incompatible" ? "incompatible" : this.plugin.calendarHelperProtocolStatus,
     );
+    let helperAction = initialHelper.buttonText;
     let refreshButton!: ButtonComponent;
+    let companionInstallButton!: ButtonComponent;
     const connection = new Setting(container)
       .setName(initialHelper.connectionName)
       .setDesc(initialHelper.connectionDescription)
@@ -288,10 +291,21 @@ export class OmdHomeSettingTab extends PluginSettingTab {
           .setButtonText(this.plugin.calendarLoading ? "Loading…" : initialHelper.buttonText)
           .setDisabled(this.plugin.calendarLoading)
           .onClick(async () => {
+            // Keep the action the user clicked permission-free, even if an
+            // external installer made the component available after rendering.
+            if (helperAction === "Check setup") {
+              this.plugin.checkCalendarCompanion();
+              if (container.isConnected) this.renderCalendarSection(container);
+              return;
+            }
             button.setDisabled(true).setButtonText("Loading…");
             await this.plugin.refreshExternalCalendars();
             if (container.isConnected) this.renderCalendarSection(container);
           });
+      })
+      .addButton((button) => {
+        companionInstallButton = button;
+        button.setButtonText("Install OMD Companion").onClick(() => this.plugin.openCompanionInstallGuide());
       });
     connection.settingEl.addClass("omd-settings-calendar-status", initialHelper.statusClass);
 
@@ -316,8 +330,8 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       container.createEl("p", {
         cls: "omd-settings-empty",
         text: this.plugin.calendarFeedback?.tone === "error"
-          ? "Calendars are unavailable. Check the message above, macOS Calendar permission, or the advanced helper override."
-          : "No calendars loaded yet. Refresh calendars and allow Calendar access if macOS asks.",
+          ? "Calendars are unavailable. Follow the message above, then check macOS Calendar permission if needed."
+          : "Markdown events work without setup. To connect Apple Calendar, install the component if needed, then allow Calendar access if macOS asks.",
       });
     }
     for (const calendar of calendars) {
@@ -361,9 +375,9 @@ export class OmdHomeSettingTab extends PluginSettingTab {
     const advanced = this.settingsDisclosure(
       container,
       "Advanced Calendar helper",
-      "Leave this blank to use an optional helper installed beside the plugin. Set an absolute path only for development or recovery.",
+      "Leave this blank to detect OMD Companion automatically. Existing helpers installed beside the plugin are also supported. Set an absolute path only for development or recovery.",
     );
-    advanced.toggleAttribute("open", !this.plugin.hasEventKitHelper() || Boolean(this.plugin.settings.eventKitHelperPath));
+    advanced.toggleAttribute("open", Boolean(this.plugin.settings.eventKitHelperPath));
     let helperInput!: TextComponent;
     let useBundledButton!: ButtonComponent;
     let helperSaveTimer: number | null = null;
@@ -375,7 +389,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       .addText((text) => {
         helperInput = text;
         text
-          .setPlaceholder("Automatic bundled helper")
+          .setPlaceholder("Automatic detection")
           .setValue(this.plugin.settings.eventKitHelperPath)
           .onChange((value) => {
             const nextPath = value.trim();
@@ -401,7 +415,7 @@ export class OmdHomeSettingTab extends PluginSettingTab {
       .addButton((button) => {
         useBundledButton = button;
         button
-          .setButtonText("Use bundled")
+          .setButtonText("Use automatic")
           .onClick(async () => {
             if (helperSaveTimer !== null) window.clearTimeout(helperSaveTimer);
             helperSaveTimer = null;
@@ -429,14 +443,18 @@ export class OmdHomeSettingTab extends PluginSettingTab {
         this.plugin.resolvedEventKitHelperPath(),
         this.plugin.hasEventKitHelper(),
         checking,
-        this.plugin.calendarHelperProtocolStatus,
+        this.plugin.calendarHelperDiscovery().status === "incompatible" ? "incompatible" : this.plugin.calendarHelperProtocolStatus,
       );
       connection.setName(presentation.connectionName).setDesc(presentation.connectionDescription);
+      helperAction = presentation.buttonText;
       connection.settingEl.removeClass("is-ready", "is-unavailable");
       if (presentation.statusClass) connection.settingEl.addClass(presentation.statusClass);
       refreshButton
         .setButtonText(this.plugin.calendarLoading ? "Loading…" : presentation.buttonText)
         .setDisabled(this.plugin.calendarLoading || checking);
+      const showInstall = !presentation.custom && (!this.plugin.hasEventKitHelper() || this.plugin.calendarHelperProtocolStatus === "incompatible");
+      companionInstallButton.buttonEl.hidden = !showInstall;
+      companionInstallButton.buttonEl.style.display = showInstall ? "" : "none";
       helperSetting.setDesc(presentation.overrideDescription);
       useBundledButton.buttonEl.hidden = !presentation.custom;
       useBundledButton.buttonEl.style.display = presentation.custom ? "" : "none";
@@ -1871,25 +1889,25 @@ export function calendarHelperPresentation(
       },
     };
   }
-  if (available && protocolStatus === "incompatible") {
+  if (protocolStatus === "incompatible") {
     return {
       custom,
-      connectionName: "Update Calendar helper",
-      connectionDescription: "This Calendar helper is executable but uses an incompatible protocol. Update or reinstall OMD Home, then check the helper again.",
+      connectionName: "Update Calendar component",
+      connectionDescription: "This Calendar component is incompatible. Update OMD Companion, then choose Check setup. No Calendar data was read or changed.",
       overrideDescription: "Calendar helper protocol is incompatible. Update the helper, then check again.",
       statusClass: "is-unavailable",
-      buttonText: "Check again",
+      buttonText: "Check setup",
       feedback: { tone: "error", message: "Calendar helper update required. No Calendar data was read or changed." },
     };
   }
   if (available && protocolStatus === "unchecked") {
     return {
       custom,
-      connectionName: "Calendar helper not checked",
-      connectionDescription: "Check helper verifies the protocol, then reads calendar names and sources. macOS may ask for Full Access to Calendars.",
+      connectionName: custom ? "Calendar helper not checked" : "Calendar component ready",
+      connectionDescription: "Your existing component was found; no installation is needed. Connect Apple Calendar to check the protocol and read calendar names and sources. macOS may ask for Full Access to Calendars.",
       overrideDescription: custom ? "Custom helper found; protocol not checked." : `Automatic helper found; protocol not checked: ${automaticPath}`,
       statusClass: "",
-      buttonText: "Check helper",
+      buttonText: custom ? "Check helper" : "Connect Apple Calendar",
       feedback: { tone: "neutral", message: "Check the Calendar helper before using Calendar sync." },
     };
   }
@@ -1917,11 +1935,11 @@ export function calendarHelperPresentation(
   }
   return {
     custom,
-    connectionName: "Calendar helper unavailable",
-    connectionDescription: "Apple Calendar needs the optional EventKit helper, which is not included in the standard Marketplace files. Open Calendar setup or Advanced Calendar helper below.",
+    connectionName: "Calendar component not installed",
+    connectionDescription: "Install OMD Companion once and choose Calendar only. No Capture tools or developer tools are needed. Return here and choose Check setup; no helper path is required.",
     overrideDescription: `Automatic helper not found: ${automaticPath}`,
     statusClass: "is-unavailable",
-    buttonText: "Try again",
+    buttonText: "Check setup",
     feedback: null,
   };
 }

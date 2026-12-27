@@ -3,9 +3,10 @@
 # Community directory listing and release updates
 
 [OMD Home is published in the Obsidian Community directory](https://community.obsidian.md/plugins/omd-home).
-This guide tracks the public **0.2.7** GitHub Release for that existing entry.
-Verify directory detection and review, and test the actual directory download
-before recording the update as complete. Do not submit the plugin again.
+This guide tracks the public **0.2.9** GitHub Release with optional Companion setup
+for that existing entry. A published GitHub Release does not by itself confirm
+the version offered by the directory. Verify detection, review and the actual
+directory download before recording the update as complete. Do not submit the plugin again.
 Listing publication and an exact candidate's preview do not establish that a
 later Release has passed review.
 
@@ -13,7 +14,7 @@ The shared OMD **0.3.0b6** backend is available through the public
 [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
 and Homebrew. Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
 are public build provenance. The public plugin is
-[Home **0.2.7**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7).
+[Home **0.2.9**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9).
 Engine publication does not complete plugin review.
 
 Run **Review branch → Run preview scan** against the exact final release commit, verify the
@@ -21,54 +22,53 @@ matching release assets and listing, then complete the official review below.
 Keep raw acceptance screenshots, device details and account records in private
 release records. Public listing screenshots should use synthetic demonstration data.
 
+**0.2.9 verification status:** Official preview, release-asset review and directory
+download verification remain pending until their exact results are recorded.
+
 ## Listing copy ready to paste
 
 | Field | Value |
 | --- | --- |
 | GitHub repository URL | `https://github.com/omd-local/obsidian-omd-home` |
 | Name / identifier | `OMD Home` / `omd-home` |
-| Release version | `0.2.7` |
+| Release version | `0.2.9` |
 | Minimum Obsidian | `1.11.4` |
 | Desktop only | Yes — matches `isDesktopOnly: true` |
 | Payment type | **Optional payment** — optional hosted AI services can charge usage fees; core/local features do not require paying OMD Home. |
 | Category suggestions | Capture, dashboard, calendar and AI; choose the closest options actually offered by the directory. These are suggestions, not verified category labels. |
 | Owner | The responsible individual or an existing Community directory organization. The directory owner need not match the GitHub owner `omd-local`. |
 
-### Proposed directory introduction
+<a id="proposed-directory-introduction"></a>
 
-This is reviewed copy for the existing listing, not a record of a live update.
-Merging this file updates the repository only. To publish the descriptions, open
-**Plugins → Your entries → OMD Home → Edit listing**, paste the English copy below,
-then select **Save** and check **View listing**. See the
+### Current directory introduction
+
+The English descriptions below are the current saved listing copy, last saved
+for 0.2.8, and remain applicable to 0.2.9. This records the reviewed wording;
+saving a description does not complete release review or prove the version
+offered for installation. Future copy changes use
+**Plugins → Your entries → OMD Home → Edit listing → Save**; check **View listing**
+afterward. Merging this file alone does not update the directory. See the
 [official listing-edit instructions](https://docs.obsidian.md/community-directory/manage-entry#update-your-listing).
 Listing edits can be published independently of a plugin release. Users receive
 the manifest funding link when they install or update to a release containing it.
-The long description accepts up to 1,000 characters, including the sponsor URL.
+Keep the long description within 1,000 characters; the current text has 978.
+Author details and sponsorship links remain in the READMEs and support links below.
 
-Short description:
+Short description (136 characters):
 
-> Capture webpages and files as Markdown, then review the saved notes in one Inbox.
+> Capture webpages and supported files as Markdown, review them in one Inbox, and find the original source. Local-first, with optional AI.
 
-Long description:
+Long description (978 characters, including paragraph breaks):
 
-> Install the OMD engine to capture supported webpages or local files as
-> Markdown. In OMD Inbox, choose Review, then Done reviewing. The note leaves
-> the Inbox and stays in your vault.
+> Capture webpages and supported files as Markdown in your own vault. Open a saved note from OMD Inbox, review it, then choose Done reviewing. The note stays in your vault with its source link or path. Official Web Clipper notes can enter the same Inbox without automatic URL fetching or AI.
 >
-> Basic capture and review need no AI. Web capture contacts source sites. Ask
-> local AI for links or tags and choose what to apply. Audio transcription,
-> vault questions and Apple Calendar need separate setup. Audio may leave
-> temporary files and a local repair cache. Cloud answers require provider
-> setup and your approval to share selected evidence. Hosted AI may incur
-> usage fees.
+> On macOS, install the optional OMD Companion once. Choose Calendar only without Python, Homebrew or Capture tools; OMD Home detects compatible installations automatically. For Apple Calendar, choose Connect Apple Calendar, grant macOS Full Access and select calendars. Capture requires the separate OMD engine.
 >
-> Jacquelin Ruan (shion92) built OMD Home and maintains it with OMD Local
-> contributors. Optional sponsorship funds maintenance, compatibility fixes
-> and setup guides. All users get the same features and license terms.
+> Basic capture and review need no AI account. Web capture contacts source sites. Cloud AI needs your account and per-request approval; provider charges may apply. Audio can leave temporary files or a local repair cache.
 >
-> [Sponsor on GitHub Sponsors](https://github.com/sponsors/shion92)
+> Setup guides: https://github.com/omd-local/obsidian-omd-home#install
 >
-> Obsidian desktop 1.11.4 or newer. Source-available under PolyForm Shield.
+> Desktop 1.11.4+. Apple Calendar: macOS 14+. PolyForm Shield. Sponsorship is optional.
 
 <details>
 <summary>Chinese translation for reuse</summary>
@@ -76,17 +76,17 @@ Long description:
 This translation is for Chinese introductions and does not imply the directory
 offers separate locale fields.
 
-**简短介绍：** 将网页和文件保存为 Markdown，再在同一个 Inbox 中逐篇审阅。
+**简短介绍：** 将网页和支持的文件保存为 Markdown，在同一个 Inbox 中审阅，并找回原始来源。本地优先，AI 可选。
 
-**详细介绍：** 安装 OMD 引擎后，可将支持的网页或本地文件保存为 Markdown。在 OMD Inbox 中选择 Review 阅读笔记，读完后选择 Done reviewing。笔记会移出 Inbox，仍保留在你的仓库中。
+**详细介绍：** 将网页和支持的文件保存为自己笔记库中的 Markdown。从 OMD Inbox 打开已保存的笔记，审阅后选择 Done reviewing。笔记仍保存在库中，保留来源链接或路径。官方 Web Clipper 笔记也可进入同一 Inbox，不会自动重新抓取网址或运行 AI。
 
-基础采集和审阅无需 AI。采集网页会访问来源网站。你可以让本地 AI 建议链接或标签，再决定是否应用。音频转录、仓库问答和 Apple 日历均需单独配置。音频处理可能留下临时文件和本地转录修复缓存。云端回答需要配置服务商，每次发送所选依据前都需经你确认。云端 AI 服务可能另收使用费。
+在 macOS 上，按需安装一次 OMD Companion。选择 Calendar only，无需 Python、Homebrew 或 Capture 工具；OMD Home 会自动识别兼容安装。使用 Apple Calendar 时，选择 Connect Apple Calendar，授予 macOS Full Access，再选择日历。Capture 需要独立的 OMD 引擎。
 
-Jacquelin Ruan（shion92）创建了 OMD Home，并与 OMD Local 贡献者共同维护。赞助完全自愿，用于维护项目、修复兼容性问题和改进设置指南。是否赞助都不影响插件功能和许可条件。
+基础采集和审阅无需 AI 账号。网页采集会访问来源网站。云端 AI 需要自己的账号及逐次请求授权，服务商可能收费。音频处理可能留下临时文件或本地修复缓存。
 
-[通过 GitHub Sponsors 赞助项目](https://github.com/sponsors/shion92)
+设置指南：https://github.com/omd-local/obsidian-omd-home#install
 
-仅支持 Obsidian 桌面版 1.11.4 或更新版本。项目采用 PolyForm Shield 许可，源代码可供查阅。
+Obsidian 桌面版 1.11.4+；Apple Calendar 需要 macOS 14+。采用 PolyForm Shield 许可。赞助完全自愿。
 
 </details>
 
@@ -154,17 +154,21 @@ For subsequent releases, follow [Manage your plugin or theme](https://docs.obsid
 ## Prepare the installable Release, then finish review
 
 After the final source is reviewed and merged, align `manifest.json`,
-`package.json`, the lockfile and `versions.json`. The Home 0.2.7 release tag is
-**`0.2.7`**, with no `v`; change all version records together for future releases.
+`package.json`, the lockfile and `versions.json`. The Home 0.2.9 release tag is
+**`0.2.9`**, with no `v`; change all version records together for future releases.
 Root `README.md`, `LICENSE` and `manifest.json` must be
 on the default branch. An Actions artifact alone is not an installable Release.
 
 The existing tag workflow runs the full audit and checks, then creates a
-**draft GitHub Release** with `main.js`, `manifest.json`, and `styles.css`.
-Before publishing a new Release, verify those exact downloads and hashes, a
-clean-vault install and preservation of existing `data.json`. For the final
-Release, retain the matching source SHA, asset hashes and installation result
-in the private release records.
+**draft GitHub Release** with `main.js`, `manifest.json`, `styles.css`,
+`OMD-Companion-macOS.zip`, its `SHA256SUMS`, and `build-info.json`. Before
+publishing, verify all six exact downloads, hashes, source identity and artifact
+attestations. Directory installation uses only the three plugin files; Companion
+is a separate optional download and is never installed by the plugin. Verify
+preservation of existing `data.json`. Retain installation and native acceptance
+records privately, scoped to the tested source; do not repeat accepted, unaffected
+native cases for a documentation-only change. Disclose the ad hoc component
+signature, unsigned installer and lack of Apple notarization.
 
 Once the matching Release is public, use **… → Check for new releases** if it is
 not detected, then **… → Request review** to refresh review when needed. Resolve
@@ -175,7 +179,7 @@ The source manifest and matching tag/assets must agree. See the
 
 ## Before submitting the next candidate
 
-Home 0.2.4 introduced the requirement for complete, independently installed local models for optional Whisper Capture and transcript repair; 0.2.5, 0.2.6 and 0.2.7 retain it. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist. The older 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
+Home 0.2.4 introduced the requirement for complete, independently installed local models for optional Whisper Capture and transcript repair; 0.2.5, 0.2.6, 0.2.7, 0.2.8 and 0.2.9 retain it. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist. The older 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
 
 ## Submission records
 
@@ -193,6 +197,6 @@ upload. Record these values in the private release review before publishing:
 | Final source SHA / version | Exact reviewed commit and manifest version |
 | Local checks | Run URLs or logs; full audit and production-only audit separately |
 | Official preview | Entry/scan URL, scanned SHA, errors/warnings and resolutions |
-| Plugin assets | Three filenames, SHA-256 hashes and verified clean-vault result |
+| Release assets | Six filenames, source identity, SHA-256 hashes and attestations; the three plugin assets install from the directory, Companion is optional and external |
 | Listing | Saved descriptions, payment type, categories and screenshot set |
 | Public install | Matching published Release, successful directory review, installation result |

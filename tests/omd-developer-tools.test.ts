@@ -11,17 +11,21 @@ const result = (stdout = "", code = 0, stderr = ""): SpawnResult => ({ stdout, c
 class Element {
   children: Element[] = [];
   buttons: Button[] = [];
+  tag = "";
+  open = false;
+  listeners = new Map<string, () => void>();
   text = "";
   href = "";
   attr: Record<string, string> = {};
-  createEl(_tag: string, options = {}): Element {
-    const element = Object.assign(new Element(), options);
+  createEl(tag: string, options = {}): Element {
+    const element = Object.assign(new Element(), { tag }, options);
     this.children.push(element);
     return element;
   }
   createDiv(options = {}): Element { return this.createEl("div", options); }
   empty(): void { this.children = []; this.buttons = []; }
   setText(text: string): void { this.text = text; }
+  addEventListener(name: string, callback: () => void): void { this.listeners.set(name, callback); }
   all(): Element[] { return [this, ...this.children.flatMap((element) => element.all())]; }
   button(label: string): Button {
     const button = this.all().flatMap((element) => element.buttons).find((item) => item.text === label);
@@ -95,10 +99,20 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 60; i += 1) await Promise.resolve();
 }
 
+async function openHomebrewOptions(h: ReturnType<typeof harness>, wait = true): Promise<void> {
+  const alternatives = h.content.all().find((element) => element.tag === "details"
+    && element.children.some((child) => child.tag === "summary" && child.text === "Other install options"));
+  assert.ok(alternatives, "Homebrew diagnostics require explicitly choosing the alternative install route");
+  alternatives.open = true;
+  alternatives.listeners.get("toggle")?.();
+  if (wait) await settle();
+}
+
 test("receipt-only CLT installation shows a repair before allowing the OMD install command", async () => {
   const h = harness("receipt-only");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   assert.ok(h.content.all().some((element) => element.text === "Repair Command Line Tools"));
   assert.ok(h.content.all().some((element) => element.text.includes("installation record, but the CLT compiler is missing")));
   assert.ok(h.content.all().some((element) => element.href === "https://developer.apple.com/download/all/?q=Command%20Line%20Tools"));
@@ -110,6 +124,7 @@ test("fresh CLT setup copies the install request without running it and explains
   const h = harness("missing");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   await h.content.button("Copy repair command").action();
   assert.deepEqual(h.copied, ["xcode-select --install"]);
   assert.ok(h.content.all().some((element) => element.text.includes("wait for Done")));
@@ -120,6 +135,7 @@ test("working CLT can replace the selected Xcode toolchain with the reported Cor
   const h = harness("xcode-loader");
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   assert.ok(h.content.all().some((element) => element.text === "Select Command Line Tools"));
   await h.content.button("Copy repair command").action();
   assert.deepEqual(h.copied, ["sudo xcode-select --switch /Library/Developer/CommandLineTools"]);
@@ -153,6 +169,7 @@ test("diagnostics copy only focused tool results and all automatic probes are bo
   const h = harness();
   h.modal.onOpen();
   await settle();
+  await openHomebrewOptions(h);
   await h.content.button("Copy diagnostics").action();
   assert.ok(h.copied[0]?.includes("CLT: 26.6.0.0.1781586589"));
   assert.equal(h.copied[0]?.includes("private-test-token"), false);
@@ -169,6 +186,8 @@ test("diagnostics copy only focused tool results and all automatic probes are bo
 test("closing the setup window aborts the tools check and prevents stale results", async () => {
   const h = harness();
   h.modal.onOpen();
+  await settle();
+  await openHomebrewOptions(h, false);
   for (let i = 0; i < 10 && !h.calls.length; i += 1) await Promise.resolve();
   assert.ok(h.calls.length > 0, "the tools check started before closing");
   h.modal.onClose();
