@@ -6,8 +6,8 @@ OMD Companion 将本地日历组件和可选的 Capture 安装入口放在同一
 同一 Mac 用户只需安装一次，兼容的多个 OMD Home 笔记库可以共用。无需另找 helper、
 编译 Swift 或填写路径。
 
-**适用于已发布的 [OMD Home 0.2.8](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8)。**
-插件和 Companion 使用同一 Release 的下载。社区目录尚未提供 0.2.8 时，
+**适用于已发布的 [OMD Home 0.2.9](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9)。**
+插件和 Companion 使用同一 Release 的下载。社区目录尚未提供 0.2.9 时，
 按[手动插件安装说明](getting-started-mac.md#manual-install)操作。旧版 **OMD Home 0.2.7** 尚不支持 Companion 自动识别。
 
 ## 1. 先检查已有安装
@@ -20,8 +20,8 @@ OMD Companion 将本地日历组件和可选的 Capture 安装入口放在同一
 
 ## 2. 下载并打开一个包
 
-1. 从 [0.2.8 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8)下载
-   [**OMD-Companion-macOS.zip**](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/OMD-Companion-macOS.zip)。
+1. 从 [0.2.9 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9)下载
+   [**OMD-Companion-macOS.zip**](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/OMD-Companion-macOS.zip)。
    公开下载无需 GitHub 账号；不要下载 **Source code** 或 Calendar QA 工具包来代替。
 2. 在 Finder 中解压下载包（若尚未解压），双击 **Install OMD Companion.command**。
    保留包内文件的相对位置，然后选择：
@@ -46,8 +46,8 @@ Capture 引擎安装包。只用日历的用户无需安装这些依赖。
 <details>
 <summary>可选：校验下载或测试指定 CI 候选</summary>
 
-Release 同时提供 [SHA256SUMS](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/SHA256SUMS)
-和 [build-info.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/build-info.json)。
+Release 同时提供 [SHA256SUMS](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/SHA256SUMS)
+和 [build-info.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/build-info.json)。
 把它们与 ZIP 放在同一下载目录，在 Terminal 进入该目录后执行
 `shasum -a 256 -c SHA256SUMS`，Companion ZIP 对应项必须显示 **OK**。
 安装器还会在安装前独立校验随包组件与清单。

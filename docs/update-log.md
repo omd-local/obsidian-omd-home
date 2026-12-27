@@ -2,6 +2,20 @@
 
 <a id="unreleased"></a>
 
+<a id="029--release-preparation"></a>
+
+## 0.2.9
+
+- Restore reproducible production builds from GitHub source archives, which do not
+  include Git metadata. Preserve the exact source identity used by setup links.
+- Refresh the English and Chinese installation guides and pin plugin and optional
+  Companion downloads to this release.
+
+Get the [0.2.9 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9),
+or update through the Community directory when that version is offered. Optional
+Companion setup and the existing Calendar recovery protections continue from 0.2.8.
+See the [Companion guide](companion-install.md) ([简体中文](companion-install.zh-CN.md)).
+
 <a id="028--release-preparation"></a>
 
 ## 0.2.8

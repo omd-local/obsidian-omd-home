@@ -9,7 +9,9 @@
 
 <a id="first-install-and-optional-candidate-testing-home-028-candidate--omd-cli-030b6"></a>
 
-# First install and optional candidate testing: Home 0.2.8 / OMD CLI 0.3.0b6
+<a id="first-install-and-optional-candidate-testing-home-028--omd-cli-030b6"></a>
+
+# First install and optional candidate testing: Home 0.2.9 / OMD CLI 0.3.0b6
 
 <a id="first-install-beta-home-023--omd-cli-030b6"></a>
 
@@ -21,23 +23,25 @@
 
 <a id="validate-the-027-release"></a>
 
-## Validate the 0.2.8 release
+<a id="validate-the-028-release"></a>
 
-Install Home **0.2.8** from the [public 0.2.8 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8)
+## Validate the 0.2.9 release
+
+Install Home **0.2.9** from the [public 0.2.9 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9)
 or the Community directory when that version is offered. For an explicitly
 identified unreleased test package, use **Optional: test a CI candidate** below
 and verify its build identity first. Use a separate test vault for first-install
 checks, and preserve existing `data.json` when updating.
 
-This release adds one optional Companion installation and automatic Calendar
-component discovery. It retains 0.2.7's Calendar write checks and protection of
-uncertain results until reconciled, plus the earlier status indicator spacing fix.
-The 0.2.8 tag identifies its exact source; current `main` CI packages may contain
-later development work.
+This release restores production builds from GitHub source archives and refreshes
+the public installation guides. It retains 0.2.8's optional Companion installation
+and automatic Calendar component discovery, plus the existing Calendar write
+checks and protection of uncertain results until reconciled. The 0.2.9 tag
+identifies its exact source; current `main` CI packages may contain later work.
 
 **Already installed from the directory?** Open **Settings → Community plugins → Check for updates**,
 then select **Update** beside OMD Home when offered. Confirm the installed version
-is **0.2.8**. If that version is not offered, use the manual Release instructions
+is **0.2.9**. If that version is not offered, use the manual Release instructions
 below, preserving `data.json`. The plugin does not update OMD, models or helpers.
 
 <a id="testing-the-024-candidate"></a>
@@ -71,7 +75,7 @@ raw screenshots and detailed acceptance records in private storage.
 ## Stable release alternative
 
 Start with a separate vault if you want to try Home safely. Install the public
-Home **0.2.8** using the directory or manual Release route below,
+Home **0.2.9** using the directory or manual Release route below,
 and the same OMD **0.3.0b6 beta** backend for Capture and
 optional DeepSeek. Installing the plugin does not install OMD, tools or models.
 
@@ -85,7 +89,7 @@ Use the [English Mac guide](https://github.com/omd-local/obsidian-omd-home/blob/
 or [中文安装指南](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/getting-started-mac.md#install-plugin)
 for the complete walkthrough. If you need a manual installation, download `main.js`,
 `manifest.json` and `styles.css` from the public
-[Home 0.2.8 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8),
+[Home 0.2.9 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9),
 then follow the guide's **3B** steps. Do not use **Source code (zip)** as an installable plugin.
 
 If a Homebrew installation reports **Xcode alone is not sufficient on Tahoe**,
@@ -95,14 +99,14 @@ commands for Terminal and never installs tools or accepts licenses for you.
 
 ## Optional: test a CI candidate
 
-The public **0.2.8 Release** includes optional Companion setup. Use CI only for a
+The public **0.2.9 Release** includes optional Companion setup. Use CI only for a
 new, explicitly identified test build and pair its plugin and Companion packages
 from the same specified source. A CI candidate is not a published directory update.
 
 Use this route only for an explicitly identified unreleased main commit or open PR.
 It is separate from the public Release above. Use a separate test vault.
 
-The public **0.2.8 Release** is the stable installation route. A CI package is
+The public **0.2.9 Release** is the stable installation route. A CI package is
 separate, even when its version number matches a published release. Native
 Calendar results remain scoped to their recorded source and helper identities,
 rather than the version number alone. Do not repeat already accepted, unaffected cases.
@@ -194,7 +198,7 @@ status separately from **Task** activity; an idle task does not mean OMD is read
   The core wheel does not install these tools, helpers or models.
 
 iPhone capture, SSH/URI pairing and experimental answer-verification prototypes
-are outside Home 0.2.8. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
+are outside Home 0.2.9. Use the [synthetic testing guide](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/testing.md) for
 repeatable checks and the [release checklist](https://github.com/omd-local/obsidian-omd-home/blob/main/docs/release-checklist.md) for release gates.
 Keep detailed manual results and raw screenshots in private storage.
 
