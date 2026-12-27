@@ -1,2 +1,5 @@
 # iCalendar fixtures require CRLF; preserve their exact bytes on every checkout.
 scripts/calendar-qa-kit/fixtures/*.ics -text whitespace=cr-at-eol
+
+# Pin public guide URLs when GitHub creates a source archive without .git.
+.build-source-commit export-subst
