@@ -3,15 +3,15 @@
 Use this checklist for every GitHub release and before submitting or updating OMD Home in
 Obsidian Community Plugins. A checked code gate does not replace the hands-on desktop gates.
 
-For the public [**0.2.8 Release**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8),
+For the public [**0.2.9 Release**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9),
 use the matching OMD Companion for optional Apple Calendar. Calendar-only setup
 must not require Capture dependencies. The older **0.2.7** manual helper setup
 remains documented for existing installations.
-Pair Home **0.2.8** with OMD CLI
+Pair Home **0.2.9** with OMD CLI
 **0.3.0b6** for basic Capture and optional DeepSeek. Use the same backend for both
 features through Homebrew or the versioned [v0.3.0b6 Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) wheel;
 there is no separate DeepSeek installation. Start with [Obsidian Community Plugins](https://community.obsidian.md/plugins/omd-home)
-and check the installed version. If 0.2.8 is not offered, use its published Home
+and check the installed version. If 0.2.9 is not offered, use its published Home
 Release assets; BRAT is another optional route. The complete beginner installation route is available in
 [中文](getting-started-mac.md) and [English](getting-started-mac.en.md).
 

@@ -3,7 +3,7 @@
 # Community directory listing and release updates
 
 [OMD Home is published in the Obsidian Community directory](https://community.obsidian.md/plugins/omd-home).
-This guide tracks the public **0.2.8** GitHub Release with optional Companion setup
+This guide tracks the public **0.2.9** GitHub Release with optional Companion setup
 for that existing entry. A published GitHub Release does not by itself confirm
 the version offered by the directory. Verify detection, review and the actual
 directory download before recording the update as complete. Do not submit the plugin again.
@@ -14,7 +14,7 @@ The shared OMD **0.3.0b6** backend is available through the public
 [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
 and Homebrew. Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
 are public build provenance. The public plugin is
-[Home **0.2.8**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8).
+[Home **0.2.9**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9).
 Engine publication does not complete plugin review.
 
 Run **Review branch → Run preview scan** against the exact final release commit, verify the
@@ -22,13 +22,16 @@ matching release assets and listing, then complete the official review below.
 Keep raw acceptance screenshots, device details and account records in private
 release records. Public listing screenshots should use synthetic demonstration data.
 
+**0.2.9 verification status:** Official preview, release-asset review and directory
+download verification remain pending until their exact results are recorded.
+
 ## Listing copy ready to paste
 
 | Field | Value |
 | --- | --- |
 | GitHub repository URL | `https://github.com/omd-local/obsidian-omd-home` |
 | Name / identifier | `OMD Home` / `omd-home` |
-| Release version | `0.2.8` |
+| Release version | `0.2.9` |
 | Minimum Obsidian | `1.11.4` |
 | Desktop only | Yes — matches `isDesktopOnly: true` |
 | Payment type | **Optional payment** — optional hosted AI services can charge usage fees; core/local features do not require paying OMD Home. |
@@ -39,9 +42,10 @@ release records. Public listing screenshots should use synthetic demonstration d
 
 ### Current directory introduction
 
-The English descriptions below match the saved listing copy for 0.2.8. This
-records the reviewed wording; saving a description does not complete release
-review or prove the version offered for installation. Future copy changes use
+The English descriptions below are the current saved listing copy, last saved
+for 0.2.8, and remain applicable to 0.2.9. This records the reviewed wording;
+saving a description does not complete release review or prove the version
+offered for installation. Future copy changes use
 **Plugins → Your entries → OMD Home → Edit listing → Save**; check **View listing**
 afterward. Merging this file alone does not update the directory. See the
 [official listing-edit instructions](https://docs.obsidian.md/community-directory/manage-entry#update-your-listing).
@@ -150,8 +154,8 @@ For subsequent releases, follow [Manage your plugin or theme](https://docs.obsid
 ## Prepare the installable Release, then finish review
 
 After the final source is reviewed and merged, align `manifest.json`,
-`package.json`, the lockfile and `versions.json`. The Home 0.2.8 release tag is
-**`0.2.8`**, with no `v`; change all version records together for future releases.
+`package.json`, the lockfile and `versions.json`. The Home 0.2.9 release tag is
+**`0.2.9`**, with no `v`; change all version records together for future releases.
 Root `README.md`, `LICENSE` and `manifest.json` must be
 on the default branch. An Actions artifact alone is not an installable Release.
 
@@ -175,7 +179,7 @@ The source manifest and matching tag/assets must agree. See the
 
 ## Before submitting the next candidate
 
-Home 0.2.4 introduced the requirement for complete, independently installed local models for optional Whisper Capture and transcript repair; 0.2.5, 0.2.6, 0.2.7 and 0.2.8 retain it. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist. The older 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
+Home 0.2.4 introduced the requirement for complete, independently installed local models for optional Whisper Capture and transcript repair; 0.2.5, 0.2.6, 0.2.7, 0.2.8 and 0.2.9 retain it. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist. The older 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
 
 ## Submission records
 

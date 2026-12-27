@@ -6,9 +6,9 @@ OMD Companion provides the local Calendar component and an optional Capture setu
 in one download. Install it once for this Mac user; compatible OMD Home vaults can
 share it. You do not need to find a separate helper, compile Swift or enter a path.
 
-**Available in [OMD Home 0.2.8](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8).**
+**Available in [OMD Home 0.2.9](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9).**
 Use the plugin and Companion from that release. If the Community directory has
-not offered 0.2.8 yet, use the [manual plugin instructions](getting-started-mac.en.md#manual-install).
+not offered 0.2.9 yet, use the [manual plugin instructions](getting-started-mac.en.md#manual-install).
 Older **OMD Home 0.2.7** installations do not support automatic Companion discovery.
 
 ## 1. Check before installing
@@ -22,8 +22,8 @@ Calendar needs **macOS 14 or later**; this package supports Apple Silicon and In
 
 ## 2. Download and open one package
 
-1. Download [**OMD-Companion-macOS.zip**](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/OMD-Companion-macOS.zip)
-   from the [0.2.8 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8).
+1. Download [**OMD-Companion-macOS.zip**](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/OMD-Companion-macOS.zip)
+   from the [0.2.9 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.9).
    Public downloads need no GitHub account. Do not download **Source code** or a Calendar QA package.
 2. In Finder, unzip the package if needed, then double-click
    **Install OMD Companion.command**. Keep its bundled files together. Choose:
@@ -54,8 +54,8 @@ Calendar-only users can finish without those dependencies.
 <details>
 <summary>Optional: verify the download or test a specified CI candidate</summary>
 
-The Release also provides [SHA256SUMS](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/SHA256SUMS)
-and [build-info.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/build-info.json).
+The Release also provides [SHA256SUMS](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/SHA256SUMS)
+and [build-info.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.9/build-info.json).
 Save these beside the ZIP. In Terminal, open that Downloads folder and run
 `shasum -a 256 -c SHA256SUMS`; its Companion ZIP entry must report **OK**.
 The installer independently checks the bundled component and manifest before installation.
