@@ -6,11 +6,10 @@ OMD Companion provides the local Calendar component and an optional Capture setu
 in one download. Install it once for this Mac user; compatible OMD Home vaults can
 share it. You do not need to find a separate helper, compile Swift or enter a path.
 
-**Availability:** this setup is prepared for **OMD Home 0.2.8**, currently a release
-candidate until its GitHub Release is published. The published
-**OMD Home 0.2.7** does not support this automatic setup. Use the plugin candidate
-and Companion package from the same specified CI run until a release includes
-both. A version number alone does not identify a candidate.
+**Available in [OMD Home 0.2.8](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8).**
+Use the plugin and Companion from that release. If the Community directory has
+not offered 0.2.8 yet, use the [manual plugin instructions](getting-started-mac.en.md#manual-install).
+Older **OMD Home 0.2.7** installations do not support automatic Companion discovery.
 
 ## 1. Check before installing
 
@@ -23,15 +22,10 @@ Calendar needs **macOS 14 or later**; this package supports Apple Silicon and In
 
 ## 2. Download and open one package
 
-1. Open the [official Releases page](https://github.com/omd-local/obsidian-omd-home/releases).
-   Choose **OMD-Companion-macOS.zip** only when it appears under the intended
-   release's **Assets**. Do not download **Source code** or a Calendar QA package.
-2. **Testing an unreleased candidate?** Open the maintainer-specified run under
-   [CI](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml),
-   sign in to GitHub, and download its Companion artifact and matching plugin
-   candidate. Artifacts expire; if missing, request a rebuild rather than use an
-   unrelated older helper. Unzip the artifact, then **OMD-Companion-macOS.zip**.
-3. In Finder, unzip the package if needed, then double-click
+1. Download [**OMD-Companion-macOS.zip**](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/OMD-Companion-macOS.zip)
+   from the [0.2.8 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8).
+   Public downloads need no GitHub account. Do not download **Source code** or a Calendar QA package.
+2. In Finder, unzip the package if needed, then double-click
    **Install OMD Companion.command**. Keep its bundled files together. Choose:
 
    | Choice | What it does |
@@ -43,11 +37,12 @@ The installer checks the bundled files and compatibility before installing.
 A compatible existing component is left in place. If it reports a problem, stop
 and follow its message; do not move or repair individual bundled files.
 
-**Current candidate security:** the native component is ad hoc signed and is
-**not Apple notarized**. macOS may block its first launch or the command file.
+**macOS security:** the native component is ad hoc signed, the command-file
+installer is unsigned, and neither is **Apple notarized**. macOS may block the
+installer and the component separately on first launch.
 If you choose to trust the verified download, use the approval flow offered by
 macOS; otherwise stop. Checksums are not Apple approval. Do not disable Gatekeeper
-or remove quarantine to make this test pass.
+or remove quarantine to run the package.
 
 **Capture prerequisites:** a new Capture installation can still require internet,
 Homebrew's Python and conversion dependencies, and current Command Line Tools.
@@ -55,6 +50,24 @@ If Homebrew is absent, follow its [official installation guide](https://brew.sh/
 then rerun the installer with **Capture + Calendar**. The installer does not
 silently install Homebrew. This is not yet a standalone Capture engine bundle.
 Calendar-only users can finish without those dependencies.
+
+<details>
+<summary>Optional: verify the download or test a specified CI candidate</summary>
+
+The Release also provides [SHA256SUMS](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/SHA256SUMS)
+and [build-info.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/build-info.json).
+Save these beside the ZIP. In Terminal, open that Downloads folder and run
+`shasum -a 256 -c SHA256SUMS`; its Companion ZIP entry must report **OK**.
+The installer independently checks the bundled component and manifest before installation.
+
+For an explicitly requested unreleased candidate, use only the maintainer-specified
+[CI run](https://github.com/omd-local/obsidian-omd-home/actions/workflows/ci.yml),
+sign in to GitHub and download its matching plugin and Companion artifacts.
+Check their full source identities and checksums; a version number alone is
+insufficient. Artifacts expire. Request a rebuild if absent rather than use an
+unrelated older helper. Unzip the artifact, then **OMD-Companion-macOS.zip**.
+
+</details>
 
 ## 3. Return to Obsidian
 

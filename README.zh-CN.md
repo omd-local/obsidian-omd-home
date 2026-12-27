@@ -10,7 +10,7 @@
 
 本地优先 · AI 可选 · 出处可追溯 · 人工审阅
 
-<sub>OMD HOME // 0.2.7 · 仅支持桌面端</sub>
+<sub>OMD HOME // 0.2.8 · 仅支持桌面端</sub>
 
 **[开始使用](#install)** · [用户指南](#guides-and-support) · [最新 Release](https://github.com/omd-local/obsidian-omd-home/releases/latest) · [支持开发](#支持开发)
 
@@ -45,30 +45,38 @@ Capture 会先写入 Markdown 笔记；可选的链接和标签建议仅在你�
 
 ## 安装
 
-先按下方步骤在 Community plugins 搜索。若应用内没有 OMD Home，请[手动安装已发布的 0.2.7 Release](#from-a-github-release)。[公开介绍页](https://community.obsidian.md/plugins/omd-home)可查看项目信息。两种方式都无需 GitHub 账号、Git 或 Node.js；BRAT 是另一种可选安装方式。
+先按下方步骤在 Community plugins 搜索。若应用内没有 OMD Home，请[手动安装已发布的 0.2.8 Release](#from-a-github-release)。[公开介绍页](https://community.obsidian.md/plugins/omd-home)可查看项目信息。两种方式都无需 GitHub 账号、Git 或 Node.js；BRAT 是另一种可选安装方式。
 
-完整的 Mac 操作步骤见[简体中文指南](docs/getting-started-mac.md)或 [English guide](docs/getting-started-mac.en.md)。插件配合独立安装的 [OMD CLI **0.3.0b6** beta](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)，用于基础 Capture 和可选 DeepSeek。通过 Homebrew 安装或升级后端，也可选择指南中的 [Python wheel 安装方式](docs/getting-started-mac.md#python-wheel)。插件与后端分别安装；基础转换不需要 AI，也不需要为 DeepSeek 另建引擎环境。
+完整的 Mac 操作步骤见[简体中文指南](docs/getting-started-mac.md)或 [English guide](docs/getting-started-mac.en.md)。插件配合独立安装的 [OMD CLI **0.3.0b6** beta](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)，用于基础 Capture 和可选 DeepSeek。Mac 用户优先按 [OMD Companion](docs/companion-install.zh-CN.md)完成一次配套安装；已有 Homebrew 或指南中的 [Python wheel 安装方式](docs/getting-started-mac.md#python-wheel)仍可使用。插件与后端分别安装；基础转换不需要 AI，也不需要为 DeepSeek 另建引擎环境。
 
 ### 1. 安装 Obsidian 插件
 
 需要 **Obsidian 桌面版 1.11.4 或更新版本**。OMD Home **仅支持桌面端**，不能在 Obsidian Mobile 上运行。
 
 1. 在目标仓库打开 **Settings > Community plugins**。Obsidian 1.15.1 若显示提示，先阅读说明，再选择 **Exit Restricted mode**；较早版本可能显示 **Turn on community plugins**。
-2. 选择 **Browse**，搜索 `OMD Home`，只打开仓库为 `omd-local/obsidian-omd-home` 的结果。**没有匹配结果？** 请[手动安装已发布的 0.2.7 Release](#from-a-github-release)，完成后继续下方的后端设置，不要安装名称相似的其他插件。
+2. 选择 **Browse**，搜索 `OMD Home`，只打开仓库为 `omd-local/obsidian-omd-home` 的结果。**没有匹配结果？** 请[手动安装已发布的 0.2.8 Release](#from-a-github-release)，完成后继续下方的后端设置，不要安装名称相似的其他插件。
 3. 选择 **Install**，等待完成，再选择 **Enable**。
 4. 关闭设置，按 **Command–P**，运行 **OMD Home: Open home**。首次使用会打开一次设置指南；以后可用 **OMD Home: Open setup guide** 返回。
 
 **完成标志：** Home 打开，Installed plugins 中出现 **OMD Home**。采集还需要第 2 步的独立后端。目录安装的是当前公开插件，不会同时安装 OMD、Python、模型或可选日历辅助程序。
 
-### 2. 为采集安装本地 OMD 后端
+<a id="2-为采集安装本地-omd-后端"></a>
 
-**0.2.8 发布候选：**使用 [OMD Companion](docs/companion-install.zh-CN.md)
-完成一次外部安装。需要采集时选择 **Capture + Calendar**，只用日历则选择 **Calendar only**；
-已有兼容安装就复用。这套新设置尚未包含在已发布的 0.2.7 中；下方保留该版本和现有 CLI 环境的路线。
+### 2. 按需安装一次 Companion
 
-OMD 在你的电脑上执行转换。OMD Home 不会安装、更新或捆绑 OMD、Python、Ollama 或 EventKit 辅助程序。
+Mac 用户按 [OMD Companion](docs/companion-install.zh-CN.md)下载
+[OMD-Companion-macOS.zip](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/OMD-Companion-macOS.zip)，
+解压后双击 **Install OMD Companion.command**。需要采集时选择 **Capture + Calendar**；
+只用 Apple 日历则选择 **Calendar only**，无需 Capture 依赖。已有兼容安装会复用；
+OMD 已显示就绪时，可跳过安装，直接完成首次 Capture。
 
-macOS 用户请参阅 [CLI 安装指南](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md)。Home 0.2.7 配合 **OMD 0.3.0b6** 使用。如果已经安装 Homebrew，且其前置条件就绪，在 Terminal 中运行：
+日历组件采用 ad hoc 签名，安装器未签名，两者均未经过 Apple 公证。macOS 拦截已核对的下载时，
+按[指南中的安全和恢复说明](docs/companion-install.zh-CN.md#2-下载并打开一个包)处理。
+
+OMD 在你的电脑上执行转换。Obsidian 插件不会安装或更新 OMD、Python、Ollama 或日历组件。
+Companion 是独立的可选下载；Calendar-only 无需 Homebrew、Python 或开发工具。
+
+已有 CLI 环境或选择手动备用路线时，请参阅 [CLI 安装指南](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md)。Home 0.2.8 配合 **OMD 0.3.0b6** 使用。如果已经安装 Homebrew，且其前置条件就绪，在 Terminal 中运行：
 
 ```bash
 brew install omd-local/omd/omd
@@ -92,7 +100,7 @@ omd capabilities --json
 
 在 **Settings > OMD Home** 中滚动到 **Capture and processing**，选择 **Detect OMD** 或 **Check again**。后端检查与 AI 的 **Check setup** 分开。Home 会扫描常见 CLI 位置并保留自定义路径；如果 Obsidian 与 Terminal 找到的安装不同，参阅[连接 OMD](#connect-omd)。后端显示就绪后再继续。AI、OCR、转录与日历根据需要分别配置。
 
-**升级：**先备份仓库并停止采集。目录安装可在 **Settings > Community plugins > Check for updates** 检查，有新版本时点 OMD Home 旁的 **Update**，再确认已安装版本为 **0.2.7**；手动安装则先停用插件，再替换三个文件。保留 `data.json`、笔记以及单独安装的辅助程序。外部 CLI 沿用原先的 Homebrew 或源码/Python 环境路线升级，插件不会替你更新它。恢复和辅助程序升级方法见 Mac 指南。
+**升级：**先备份仓库并停止采集。目录安装可在 **Settings > Community plugins > Check for updates** 检查，有新版本时点 OMD Home 旁的 **Update**，再确认已安装版本为 **0.2.8**；手动安装则先停用插件，再替换三个文件。保留 `data.json`、笔记以及单独安装的辅助程序。外部 CLI 沿用原先的 Homebrew 或源码/Python 环境路线升级，插件不会替你更新它。恢复和辅助程序升级方法见 Mac 指南。
 
 </details>
 
@@ -112,7 +120,7 @@ omd capabilities --json
 
 ### 安装指定 GitHub Release
 
-1. 从 [OMD Home **0.2.7** Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7) 下载三个文件：[main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.7/main.js)、[manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.7/manifest.json) 和 [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.7/styles.css)。
+1. 从 [OMD Home **0.2.8** Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8) 下载三个文件：[main.js](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/main.js)、[manifest.json](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/manifest.json) 和 [styles.css](https://github.com/omd-local/obsidian-omd-home/releases/download/0.2.8/styles.css)。
 2. 在目标仓库打开 **Settings > Community plugins** 并阅读提示。Obsidian 1.15.1 若显示 **Exit Restricted mode**，选择它；较早版本可能显示 **Turn on community plugins**。点击 Installed plugins 旁的**文件夹图标**，打开当前仓库的插件目录。
 3. 在其中新建普通文件夹 `omd-home`；Mac 可按 **Command–Shift–N**。把三个文件直接放进去。`.obsidian` 由 Obsidian 创建，无需自己新建隐藏文件夹。
 4. 回到 Community plugins，点击**刷新图标**，启用 **OMD Home**，运行 **OMD Home: Open home**。没有显示时，退出并重新打开 Obsidian。
@@ -125,10 +133,10 @@ omd capabilities --json
 
 1. 在 **Settings > Community plugins > Browse** 中搜索 **TfTHacker** 开发的 **BRAT**，然后选择 **Install** 和 **Enable**。
 2. 在 **Settings > BRAT** 中选择 **Add beta plugin**，粘贴 `https://github.com/omd-local/obsidian-omd-home`。点击输入框外，等待版本列表加载。
-3. 选择 **0.2.7**。这是公开仓库，GitHub token 留空；勾选 **Enable after installing the plugin**，再选择 **Add plugin**。
+3. 选择 **0.2.8**。这是公开仓库，GitHub token 留空；勾选 **Enable after installing the plugin**，再选择 **Add plugin**。
 4. 关闭设置，按 **Command–P**，运行 **OMD Home: Open home**。
 
-选择 **0.2.7** 会固定插件版本。BRAT 不会安装后端、模型或日历辅助程序。逐步操作见完整的[中文](docs/getting-started-mac.md#install-plugin)或[英文](docs/getting-started-mac.en.md#install-plugin)指南。
+选择 **0.2.8** 会固定插件版本。BRAT 不会安装后端、模型或日历辅助程序。逐步操作见完整的[中文](docs/getting-started-mac.md#install-plugin)或[英文](docs/getting-started-mac.en.md#install-plugin)指南。
 
 ### 测试尚未发布的 CI 候选包
 
@@ -345,7 +353,7 @@ OMD Home 不会下载模型、自动选择模型或自动切换服务商。模�
 
 ### Apple 日历设置
 
-Apple 日历同步需要 **macOS 14+** 和本地日历组件。支持 Companion 的候选版本请按
+Apple 日历同步需要 **macOS 14+** 和本地日历组件。OMD Home 0.2.8 请按
 [OMD Companion 指南](docs/companion-install.zh-CN.md)，以 **Calendar only** 完成一次安装，
 再回到 **Settings > OMD Home > Calendar**。若仍显示组件缺失，选择 **Check setup** 重新检测；
 就绪后选择 **Connect Apple Calendar**。
@@ -419,7 +427,7 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 - **启动与设置。** 启动时可能检查 OMD、通过本机回环地址查询 Ollama、检查所选服务商的本地凭据状态，以及刷新已配置的日历。点击 GitHub 安装指南会在浏览器打开 `github.com`。检查云端模型或加载模型列表时，可能在提问前访问所选服务商的 `api.openai.com`、`api.anthropic.com` 或 `api.deepseek.com`，这些检查不发送笔记片段。Ollama Cloud 通过本机 Ollama 服务访问 `ollama.com`。
 - **本地工具。** 插件根据操作系统、主目录、`PATH` 和 Conda/virtualenv 位置查找工具，直接启动程序，不经过 shell。程序拥有你的用户权限，请只选用可信的可执行文件和脚本。0.2.6 会传递父进程的环境变量。0.2.7 只传递列出的设置，只有凭据操作、模型检查和获批的回答才会收到对应服务商的环境变量密钥。依赖其他变量的自定义脚本可能需要调整。
 - **笔记库与文件。** Home、Inbox、日历、Omnibox 和建议功能会列出 Markdown 路径并使用元数据。检索和问答可在本地读取正文。0.2.7 的备用检索会跳过隐藏目录，每篇 Markdown 最多读取 100 万个字符。采集会读取提交的文件或网址，将笔记和关联文件写入库中。插件还会检查库外工具，并可能读取 OMD 启动器的文件头。
-- **Companion 设置（未发布）。** 可选的外部安装器写入笔记库以外的 `~/Library/Application Support/OMD Home/Companion/`。插件读取本地清单和可执行文件以自动识别和核对兼容性，不会安装或更新组件。下载使用 GitHub；Calendar-only 下载后离线安装，用户选择的 Capture 安装可能访问 Homebrew 和软件包仓库。见 [Companion 设置](docs/companion-install.zh-CN.md)。
+- **Companion 设置。** 可选的外部安装器写入笔记库以外的 `~/Library/Application Support/OMD Home/Companion/`。插件读取本地清单和可执行文件以自动识别和核对兼容性，不会安装或更新组件。下载使用 GitHub；Calendar-only 下载后离线安装，用户选择的 Capture 安装可能访问 Homebrew 和软件包仓库。见 [Companion 设置](docs/companion-install.zh-CN.md)。
 - **剪贴板。** 点击复制会用所选命令、摘要或答案覆盖剪贴板，答案可能包含笔记路径。OMD Home 不读取剪贴板。
 - **采集时的网络访问。** OMD 可能访问提交的网站、重定向目标和关联媒体主机。采集 Reddit 帖子时还可能请求 Reddit 的公开嵌入页和讨论内容。打开 **Review transcript** 即会读取笔记配套 `.omd.json` 记录的来源，可能在应用修改前就使用匹配站点已配置的 Cookie 重新下载音频。
 - 部分本地处理会在系统临时目录创建 Markdown 或音频副本，正常清理会删除；进程中断可能留下临时文件。此步骤不会上传这些文件。
@@ -454,7 +462,7 @@ Home 只保存路径，不会自动导入浏览器会话。本地 OMD 只在获�
 | 本地 AI 无法连接或使用模型 | 启动 Ollama，确认已下载兼容模型，再运行 **Check setup**。 |
 | 社交帖子无法采集 | 检查来源访问条件、对应平台的 Cookie 文件和就绪提示。浏览器已登录不保证转换器能访问。 |
 | Reddit Capture 失败 | 引擎无法读取 JSON/旧 HTML 时，捆绑的桥接程序会自动尝试 Reddit 公开嵌入中的原帖。所有自动来源均失败时，卡片会显示原因；仍可通过 **Open Reddit → Paste page text** 手动恢复。 |
-| Apple 日历缺失 | 检查单独安装的辅助程序、macOS 权限及明确选中的日历。 |
+| Apple 日历缺失 | 按 [Companion 设置](docs/companion-install.zh-CN.md)安装；缺失时选 **Check setup**，就绪后选 **Connect Apple Calendar** 并选择日历。被拒绝时检查 macOS 权限。 |
 
 [报告问题或提出功能建议](https://github.com/omd-local/obsidian-omd-home/issues)时，请附插件/后端版本及相关检查输出，删除私人路径和凭证，不要包含 Cookie 或 API key。私下报告安全漏洞请遵循[安全政策](SECURITY.md)。
 
@@ -545,7 +553,7 @@ Omnibox 的 **Commands** 也会搜索 Obsidian 核心功能和已启用社区插
 | [Web Clipper：简体中文](docs/web-clipper.zh-CN.md) / [English](docs/web-clipper.md) | 使用官方浏览器扩展保存文章与高亮，再到 OMD Inbox 审阅 |
 | [测试指南](docs/testing.md) | 使用可丢弃仓库和合成样例复现检查 |
 | [贡献指南（英文）](CONTRIBUTING.md) | 报告问题、准备源码检查与小范围 Pull Request |
-| [产品变更](docs/update-log.md) | 0.2.7 面向用户的修改 |
+| [产品变更](docs/update-log.md) | 0.2.8 面向用户的修改 |
 | [发布清单](docs/release-checklist.md) | Community Plugins 打包、隐私、兼容性与发布条件 |
 | [社区目录提交](docs/community-directory-submission.md) | 已准备的目录文案、官方预检、Release 文件和账号操作交接 |
 | [安全政策](SECURITY.md) | 支持版本与私密漏洞报告 |
@@ -568,7 +576,7 @@ npm ci
 npm run build
 ```
 
-此命令构建会持续变化的当前 `main`。要复现候选构建产物，请在构建前检出其 `build-info.json` 中准确的 `source_commit`；要复现公开 Release，则检出 `0.2.7` tag。
+此命令构建会持续变化的当前 `main`。要复现候选构建产物，请在构建前检出其 `build-info.json` 中准确的 `source_commit`；要复现公开 Release，则检出 `0.2.8` tag。
 
 macOS 上如需从源码测试 Apple 日历集成，在安装到仓库测试 vault 前构建辅助程序：
 
@@ -577,7 +585,7 @@ npm run build:eventkit
 npm run install:test-vault
 ```
 
-`npm run install:test-vault` 始终把 `main.js`、`manifest.json` 和 `styles.css` 复制到此代码仓库可随时丢弃的 `test-vault/`，并保留现有插件 `data.json`。已构建可执行辅助程序时，还会复制 `dist/omd-eventkit`。设置和此可选辅助程序均不属于 Release 文件。
+`npm run install:test-vault` 始终把 `main.js`、`manifest.json` 和 `styles.css` 复制到此代码仓库可随时丢弃的 `test-vault/`，并保留现有插件 `data.json`。已构建可执行辅助程序时，还会复制 `dist/omd-eventkit`。测试库设置不属于 Release 文件；面向用户的日历组件通过独立 Companion 包提供。
 
 ### 检查与契约测试样例
 
@@ -597,9 +605,12 @@ node scripts/sync-omd-contract-fixtures.mjs /path/to/omd
 
 ### Release 打包与验收
 
-GitHub Release 文件必须且仅包含 `main.js`、`manifest.json` 和 `styles.css`。外部辅助程序仍是可选的手动前置条件，不能假定从 Community Plugins 安装后它们已经存在。
+0.2.8 GitHub Release 提供 `main.js`、`manifest.json` 和 `styles.css`，另有独立的
+`OMD-Companion-macOS.zip`、其 `SHA256SUMS` 和 `build-info.json`。Community Plugins
+只安装三个插件文件；用户在 Obsidian 外按需安装一次 Companion，已有兼容组件可直接复用。
 
-推送与 manifest 版本一致的 tag 会构建 GitHub 草稿 Release。发布草稿前，检查下载的三个文件，并安装到干净测试仓库。桌面验收不完整的版本应标为 prerelease，并在发布说明中记录待验证项目。
+推送与 manifest 版本一致的 tag 会构建 GitHub 草稿 Release。发布前检查全部六个下载、构建身份与
+制品证明，并确认插件安装和可选 Companion 设置。桌面验收不完整的版本应标为 prerelease，并在发布说明中记录待验证项目。
 
 插件 Release tag 必须与 `manifest.json` 完全一致，不加 `v` 前缀。辅助程序、模型和运行时与三个插件文件分开提供。
 

@@ -3,12 +3,10 @@
 # Community directory listing and release updates
 
 [OMD Home is published in the Obsidian Community directory](https://community.obsidian.md/plugins/omd-home).
-This guide tracks the public **0.2.7** GitHub Release for that existing entry.
-**0.2.8 is in release preparation** with optional Companion setup. A Release draft
-does not change the version offered by the directory. After publication, update
-the release identity below and verify the directory's actual download and review.
-Verify directory detection and review, and test the actual directory download
-before recording the update as complete. Do not submit the plugin again.
+This guide tracks the public **0.2.8** GitHub Release with optional Companion setup
+for that existing entry. A published GitHub Release does not by itself confirm
+the version offered by the directory. Verify detection, review and the actual
+directory download before recording the update as complete. Do not submit the plugin again.
 Listing publication and an exact candidate's preview do not establish that a
 later Release has passed review.
 
@@ -16,7 +14,7 @@ The shared OMD **0.3.0b6** backend is available through the public
 [beta Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6)
 and Homebrew. Its [source revision and asset checksums](first-install-beta.md#engine-release-provenance)
 are public build provenance. The public plugin is
-[Home **0.2.7**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.7).
+[Home **0.2.8**](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8).
 Engine publication does not complete plugin review.
 
 Run **Review branch → Run preview scan** against the exact final release commit, verify the
@@ -30,7 +28,7 @@ release records. Public listing screenshots should use synthetic demonstration d
 | --- | --- |
 | GitHub repository URL | `https://github.com/omd-local/obsidian-omd-home` |
 | Name / identifier | `OMD Home` / `omd-home` |
-| Release version | `0.2.7` |
+| Release version | `0.2.8` |
 | Minimum Obsidian | `1.11.4` |
 | Desktop only | Yes — matches `isDesktopOnly: true` |
 | Payment type | **Optional payment** — optional hosted AI services can charge usage fees; core/local features do not require paying OMD Home. |
@@ -157,17 +155,21 @@ For subsequent releases, follow [Manage your plugin or theme](https://docs.obsid
 ## Prepare the installable Release, then finish review
 
 After the final source is reviewed and merged, align `manifest.json`,
-`package.json`, the lockfile and `versions.json`. The Home 0.2.7 release tag is
-**`0.2.7`**, with no `v`; change all version records together for future releases.
+`package.json`, the lockfile and `versions.json`. The Home 0.2.8 release tag is
+**`0.2.8`**, with no `v`; change all version records together for future releases.
 Root `README.md`, `LICENSE` and `manifest.json` must be
 on the default branch. An Actions artifact alone is not an installable Release.
 
 The existing tag workflow runs the full audit and checks, then creates a
-**draft GitHub Release** with `main.js`, `manifest.json`, and `styles.css`.
-Before publishing a new Release, verify those exact downloads and hashes, a
-clean-vault install and preservation of existing `data.json`. For the final
-Release, retain the matching source SHA, asset hashes and installation result
-in the private release records.
+**draft GitHub Release** with `main.js`, `manifest.json`, `styles.css`,
+`OMD-Companion-macOS.zip`, its `SHA256SUMS`, and `build-info.json`. Before
+publishing, verify all six exact downloads, hashes, source identity and artifact
+attestations. Directory installation uses only the three plugin files; Companion
+is a separate optional download and is never installed by the plugin. Verify
+preservation of existing `data.json`. Retain installation and native acceptance
+records privately, scoped to the tested source; do not repeat accepted, unaffected
+native cases for a documentation-only change. Disclose the ad hoc component
+signature, unsigned installer and lack of Apple notarization.
 
 Once the matching Release is public, use **… → Check for new releases** if it is
 not detected, then **… → Request review** to refresh review when needed. Resolve
@@ -178,7 +180,7 @@ The source manifest and matching tag/assets must agree. See the
 
 ## Before submitting the next candidate
 
-Home 0.2.4 introduced the requirement for complete, independently installed local models for optional Whisper Capture and transcript repair; 0.2.5, 0.2.6 and 0.2.7 retain it. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist. The older 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
+Home 0.2.4 introduced the requirement for complete, independently installed local models for optional Whisper Capture and transcript repair; 0.2.5, 0.2.6, 0.2.7 and 0.2.8 retain it. Its [manual model setup](getting-started-mac.en.md#7-optional-local-transcription-on-apple-silicon) replaces the old first-plugin-capture download route. Run the empty/partial/complete-cache gates in the release checklist. The older 0.2.3 Release predates this guard and must not be relabelled as containing it. Preview the exact new release commit rather than reusing the 0.2.3 scan identity.
 
 ## Submission records
 
@@ -196,6 +198,6 @@ upload. Record these values in the private release review before publishing:
 | Final source SHA / version | Exact reviewed commit and manifest version |
 | Local checks | Run URLs or logs; full audit and production-only audit separately |
 | Official preview | Entry/scan URL, scanned SHA, errors/warnings and resolutions |
-| Plugin assets | Three filenames, SHA-256 hashes and verified clean-vault result |
+| Release assets | Six filenames, source identity, SHA-256 hashes and attestations; the three plugin assets install from the directory, Companion is optional and external |
 | Listing | Saved descriptions, payment type, categories and screenshot set |
 | Public install | Matching published Release, successful directory review, installation result |

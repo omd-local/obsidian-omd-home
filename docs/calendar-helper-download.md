@@ -1,9 +1,12 @@
 # Calendar helper downloads (optional macOS testing)
 
-**Normal setup for Companion-enabled candidates:** use [OMD Companion](companion-install.md)
+**Normal setup for OMD Home 0.2.8:** use [OMD Companion](companion-install.md)
 ([简体中文](companion-install.zh-CN.md)). One bundled installer provides the precompiled
 Calendar component and automatic discovery; **Calendar only** does not install
-Capture dependencies. This new route is not included in the published 0.2.7.
+Capture dependencies. Download the public package from the
+[0.2.8 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8);
+no GitHub sign-in, separate helper search, Swift build or path entry is needed.
+Older 0.2.7 does not support this automatic route.
 The rest of this page preserves the matching-helper and manual setup route for
 0.2.7, advanced QA and recovery; these are not the normal Companion installation steps.
 
@@ -14,8 +17,8 @@ The universal test package contains both **Apple Silicon and Intel** code.
 
 ## Choose the matching test package
 
-The current download route is a **CI test artifact**, not a signed public helper
-release. The published plugin **0.2.7** Release and the Obsidian directory install
+The legacy/QA download route below is a **CI test artifact**, separate from the
+public 0.2.8 Companion. The older plugin **0.2.7** Release and a directory install
 contain only the three plugin files. The plugin does not download, install or
 update the helper.
 
@@ -181,17 +184,21 @@ No EventKit calendar-read or write command is executed by packaging CI.
 architectures, minimum OS, signing status and source/executable hashes. This is
 build metadata, not a cryptographic provenance attestation or notarization.
 
-For a general-user release, provide a stable precompiled download matching the
-released plugin, complete Developer ID signing/notarization and clean-Mac launch
-acceptance, and link it from the setup guide. This is separate from the Obsidian
-plugin Release. Marketplace installation still installs only the plugin assets;
-users manually install the optional helper. Source builds remain a developer
-fallback in the [English](getting-started-mac.en.md#11-optional-apple-calendar)
-and [中文](getting-started-mac.md#11-选装apple-calendar) guides.
+For general users, the [0.2.8 Companion](companion-install.md) is the stable
+precompiled download matching that plugin release. Its external installer handles
+installation and automatic discovery; Marketplace still installs only the plugin
+assets. The component is ad hoc signed, the installer is unsigned, and neither
+is Apple notarized. Developer ID signing/notarization remains a future
+distribution improvement; do not describe a successful CI launch as a fresh-Mac
+Gatekeeper acceptance. Source builds remain a developer fallback in the
+[English](getting-started-mac.en.md#11-optional-apple-calendar) and
+[中文](getting-started-mac.md#11-选装apple-calendar) guides.
 
 ## 中文速查
 
-这是独立的 **Calendar 测试 helper 包**，适用于 macOS 14+ 的 Apple Silicon 和
+**0.2.8 正常安装请使用 [OMD Companion](companion-install.zh-CN.md)**：公开 Release
+提供一次配套安装与自动识别，无需独立找 helper、编译或填写路径；Calendar-only 不安装 Capture 依赖。
+下方是旧 0.2.7 和高级 QA 的独立 **Calendar 测试 helper 包**，适用于 macOS 14+ 的 Apple Silicon 和
 Intel；测试电脑无需安装 Swift、Xcode 或 Command Line Tools。基本 Capture、Inbox
 审阅和纯 Markdown 日程都不需要它。
 
@@ -210,6 +217,6 @@ calendars**，仅授权并选中专门的测试日历。然后继续九组原生
 
 测试 helper 仅做临时签名，**未经过 Apple 公证**；如系统阻止运行，保留错误并停止，
 不要关闭系统安全检查。哈希与 CI 成功不能代替另一台电脑上的启动／授权验收。
-当前公开 0.2.7 Release 和 Marketplace 都不会附带或自动安装 helper。正式用户应有
-单独的预编译下载和引导，无需自行找源码编译；稳定下载、签名公证和全新 Mac 验收仍需
-在正式推广 Calendar 安装前完成。
+旧 0.2.7 Release 不含 helper；Marketplace 仍只安装三个插件文件。0.2.8 用户
+按 Companion 指南安装独立公开包，插件会自动识别。组件采用 ad hoc 签名、安装器未签名，
+两者均未经过 Apple 公证；Developer ID 签名／公证仍为后续分发改进，不能把 CI 成功当作全新 Mac 的 Gatekeeper 验收。
