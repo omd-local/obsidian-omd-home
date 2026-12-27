@@ -2,7 +2,9 @@
 
 <a id="unreleased"></a>
 
-## 0.2.8 — Release preparation
+<a id="028--release-preparation"></a>
+
+## 0.2.8
 
 - Offer one universal macOS Companion download with a double-click installer.
   Calendar-only installation uses the bundled precompiled component offline,
@@ -14,11 +16,13 @@
 - Separate component checks from connecting Apple Calendar and its macOS access
   request. Publish user packages separately from the synthetic Calendar QA tools.
 
-This version is being prepared as a Release draft; the latest published release
-remains 0.2.7 until publication. Companion setup is not included in 0.2.7. Follow the
-[Companion guide](companion-install.md) ([简体中文](companion-install.zh-CN.md)).
-The candidate is not Apple notarized; fresh Capture installations retain their
-Homebrew prerequisites. The plugin does not install or update dependencies.
+Get the [0.2.8 Release](https://github.com/omd-local/obsidian-omd-home/releases/tag/0.2.8),
+or update through the Community directory when that version is offered. Follow the
+[Companion guide](companion-install.md) ([简体中文](companion-install.zh-CN.md))
+for its separate optional download. The component is ad hoc signed, the installer
+is unsigned and neither is Apple notarized. Fresh Capture installations retain
+their Homebrew prerequisites. The plugin does not install or update dependencies.
+Companion setup is not included in the older 0.2.7 release.
 
 <a id="027--release-preparation"></a>
 
