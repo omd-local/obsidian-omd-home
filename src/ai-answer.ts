@@ -7,12 +7,28 @@ export function formatAnswerElapsedTime(elapsedMs: number): string {
   return `${Math.round(safeMs / 1_000)}s`;
 }
 
-export function answerSourceCount(answer: Pick<AiAnswer, "evidence">): number {
+function answerNoteCount(answer: Pick<AiAnswer, "evidence">): number {
   return new Set(answer.evidence.map((hit) => hit.path.trim()).filter(Boolean)).size;
 }
 
+export function answerSourceCount(answer: Pick<AiAnswer, "evidence">): number {
+  const sources = new Set<string>();
+  for (const hit of answer.evidence) {
+    const path = hit.path.trim();
+    if (path) sources.add(hit.source_group ? `group:${hit.source_group}` : `note:${path}`);
+  }
+  return sources.size;
+}
+
+export function answerEvidenceLabel(answer: Pick<AiAnswer, "evidence">): string {
+  const notes = answerNoteCount(answer);
+  const sources = answerSourceCount(answer);
+  const label = `${sources} ${sources === 1 ? "source" : "sources"}`;
+  return sources < notes ? `${notes} notes · ${label}` : label;
+}
+
 export function scopedAiAnswerText(answer: Pick<AiAnswer, "text" | "evidence">): string {
-  const count = answerSourceCount(answer);
+  const count = answerNoteCount(answer);
   const body = answer.text.trim().replace(/^Based on \d+ retrieved notes?\.\s*/u, "").trim();
   const text = presentAnswerSections(body, count);
   if (count === 0) return text;
@@ -68,7 +84,8 @@ export function formatAiAnswerForClipboard(answer: Pick<AiAnswer, "text" | "evid
   const paths = [...new Set(answer.evidence.map((hit) => hit.path.trim()).filter(Boolean))];
   if (!paths.length) return text;
   const sources = paths.map((path, index) => safeClipboardSource(path, index + 1)).join("\n");
-  return `${text}\n\nSources:\n${sources}`;
+  const heading = answerSourceCount(answer) < paths.length ? answerEvidenceLabel(answer) : "Sources";
+  return `${text}\n\n${heading}:\n${sources}`;
 }
 
 function safeClipboardSource(path: string, index: number): string {

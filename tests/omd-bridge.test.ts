@@ -4784,3 +4784,49 @@ test("process wrappers retain original causes while sanitizing messages and pass
     }
   });
 });
+
+test("same-origin evidence keeps two citation IDs and only carries opaque groups to the local UI", async () => {
+  const code = [
+    "import json",
+    "from types import SimpleNamespace",
+    "import bridge.omd_home_bridge as bridge",
+    "blocks = [SimpleNamespace(path=name+'/Clip.md', title='Clip', heading='', kind='detail', score=1.0, text=name+' station uses a blue key.', source_group='g71') for name in ['Azure', 'Amber']]",
+    "bridge.build_answer_context = lambda *args, **kwargs: SimpleNamespace(blocks=blocks, hits=[], retrieval_mode='sparse')",
+    "def get(provider):",
+    "  return bridge._answer_material(dict(vault='/unused', query='Which key?', provider=provider, limit=8))[:2]",
+    "hits, source = get('openai')",
+    "cited = bridge._cited_answer_hits('[S1] [S2]', hits, source)",
+    "second = bridge._cited_answer_hits('[E2]', hits, source)",
+    "local_hits, local_source = get('ollama')",
+    "blocks[0].source_group = 'src_unsafe'",
+    "del blocks[1].source_group",
+    "legacy, legacy_source = get('openai')",
+    "print(json.dumps(dict(source=source, local_source=local_source, legacy_source=legacy_source, evidence=[bridge._hit_dict(h) for h in cited], second=[h.path for h in second], legacy=[bridge._hit_dict(h) for h in legacy])))",
+  ].join("\n");
+  const result = spawnPython(["-B", "-c", code], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.source, data.legacy_source);
+  assert.doesNotMatch(data.source, /source_group|g71|src_unsafe|Clip\.md/u);
+  assert.doesNotMatch(data.local_source, /source_group|g71|src_unsafe/u);
+  assert.match(data.source, /Source: \[S1\][\s\S]*Source: \[S2\]/u);
+  assert.deepEqual(data.second, ["Amber/Clip.md"]);
+  assert.deepEqual(data.evidence.map((hit: { source_group: string }) => hit.source_group), ["g71", "g71"]);
+  assert.ok(data.legacy.every((hit: object) => !("source_group" in hit)));
+
+  const bridge = new OmdBridge(() => "omd", () => "python3", () => "");
+  const managed = bridge as unknown as { callPythonBridge: () => Promise<Record<string, unknown>> };
+  managed.callPythonBridge = async () => ({
+    ok: true, grounding_contract_version: 1, provider: "ollama", model: "fixture",
+    text: "Both stations use blue keys.", evidence: data.evidence,
+  });
+  try {
+    const answer = await bridge.executeAi("/unused", "Which key?", "ollama", "fixture", "http://localhost:11434",
+      false, null, { hybridRetrievalEnabled: false, embeddingModel: "", semanticRerankEnabled: false });
+    assert.deepEqual(answer.evidence.map((hit) => [hit.path, hit.source_group]), [
+      ["Azure/Clip.md", "g71"], ["Amber/Clip.md", "g71"],
+    ]);
+  } finally {
+    bridge.dispose();
+  }
+});

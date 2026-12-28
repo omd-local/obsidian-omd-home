@@ -195,7 +195,11 @@ function normalizeSearchHits(value: unknown): OmdSearchHit[] | null {
       || typeof record.score !== "number"
       || !Number.isFinite(record.score)
     ) return null;
-    hits.push({ path: record.path, title: record.title, evidence: record.evidence, score: record.score });
+    const hit: OmdSearchHit = { path: record.path, title: record.title, evidence: record.evidence, score: record.score };
+    if (typeof record.source_group === "string" && /^g[1-9][0-9]{0,2}$/u.test(record.source_group)) {
+      hit.source_group = record.source_group;
+    }
+    hits.push(hit);
   }
   return hits;
 }

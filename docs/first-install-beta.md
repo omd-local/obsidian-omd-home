@@ -99,6 +99,17 @@ commands for Terminal and never installs tools or accepts licenses for you.
 
 ## Optional: test a CI candidate
 
+The Home 0.2.10 candidate pairs with Engine 0.3.0b7 for repeated captures.
+Use the **0.2.10 test package** in an isolated vault. Keep the public 0.2.9 Release
+and Engine 0.3.0b6 available for rollback. The older Engine counts each note
+separately and can miss a second capture from the same page.
+
+Save two different excerpts from one test page as separate OMD captures.
+Give each a distinctive word and ask about both. With both source records
+intact, look for **2 notes · 1 source**. Open each link to check the exact note.
+Move one note and try its old link. Home should ask you to search again
+even if another folder contains a note with the same file name.
+
 The public **0.2.9 Release** includes optional Companion setup. Use CI only for a
 new, explicitly identified test build and pair its plugin and Companion packages
 from the same specified source. A CI candidate is not a published directory update.
