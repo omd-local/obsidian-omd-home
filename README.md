@@ -982,7 +982,7 @@ prefix. Helpers, models and runtimes are separate from the three plugin assets.
 
 ## Author
 
-**Jacquelin Ruan** ([shion92](https://github.com/shion92)) built OMD Home
+[shion92](https://github.com/shion92) built OMD Home with AI assistance
 and maintains it with OMD Local contributors.
 The project focuses on bringing source capture and note review into your own
 Markdown vault, with optional tools you choose to enable.
