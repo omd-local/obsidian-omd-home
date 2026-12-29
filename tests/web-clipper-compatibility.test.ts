@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 import { buildHomeNoteSnapshot } from "../src/home-note-list.ts";
 import { isOmdInboxNote, setOmdHomeStatusInMarkdown } from "../src/inbox.ts";
-import { emptyReviewState, type EnrichmentReviewState } from "../src/enrichment/workflow.ts";
+import { createOrdinaryReviewHost } from "./helpers/ordinary-review-host.ts";
 
 const clipPath = "Sources/Web/Clippings/阅读 — Original article.md";
 const capturedAt = "2026-12-13T09:30:00+13:00";
@@ -115,56 +114,34 @@ test("finishing clip review changes only status and preserves original text, hig
 });
 
 test("opening an ordinary clipped note in the real Review controller runs no Capture, AI or vault write", async () => {
-  const state = { opened: [] as string[], bound: [] as EnrichmentReviewState[], forbidden: [] as string[] };
-  const forbidden = (name: string) => () => {
-    state.forbidden.push(name);
-    throw new Error(`Idle Review must not invoke ${name}`);
-  };
-  class ReviewView {
-    bindTarget(reviewState: EnrichmentReviewState): void { state.bound.push(reviewState); }
+  const markdown = [
+    "---",
+    `source_url: ${JSON.stringify(properties.source_url)}`,
+    `captured_at: ${JSON.stringify(capturedAt)}`,
+    "capture_method: web_clipper",
+    "omd_home_status: inbox",
+    "---",
+    "",
+    "# 阅读 — Original article",
+    "",
+    "Original paragraph with ==inline highlight==.",
+    "",
+  ].join("\n");
+  const host = await createOrdinaryReviewHost({ [clipPath]: markdown });
+  try {
+    const controller = host.newController();
+    await controller.review(host.files.get(clipPath)!);
+    assert.deepEqual(host.opened, [clipPath]);
+    assert.equal(host.bound.length, 1);
+    assert.equal(host.bound[0]?.targetPath, clipPath);
+    assert.equal(controller.phase, "idle");
+    assert.equal(host.plugin.enrichmentActive, false);
+    assert.ok(host.reads.includes(clipPath), "Review reads the clipped note without changing it");
+    assert.deepEqual(host.ledgerReads, [clipPath]);
+    await host.assertReadOnly();
+  } finally {
+    await host.cleanup();
   }
-  const view = new ReviewView();
-  const plugin = {
-    settings: { localWritingModel: "", ollamaHost: "http://localhost:11434" },
-    captureActive: false,
-    enrichmentActive: false,
-    refreshHomeViews() {},
-    requireReadyOmdExecutable: forbidden("OMD readiness/process"),
-    runLocalAiGated: forbidden("local AI"),
-    capture: forbidden("Capture"),
-    omdEnrichmentRunner: { run: forbidden("suggestion generation"), cancel: forbidden("generation cancellation") },
-    app: {
-      workspace: {
-        async openLinkText(path: string) { state.opened.push(path); },
-        async ensureSideLeaf() { return { view, async loadIfDeferred() {} }; },
-      },
-      vault: new Proxy({}, { get: (_target, key) => forbidden(`vault.${String(key)}`) }),
-    },
-  };
-  const source = readFileSync(new URL("../src/enrichment/controller.ts", import.meta.url), "utf8");
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const dependencies: Record<string, unknown> = {
-    obsidian: { Notice: forbidden("unexpected notice"), TFile: class {} },
-    "./workflow.ts": { emptyReviewState },
-    "./review-view.ts": { ENRICHMENT_REVIEW_VIEW_TYPE: "omd-enrichment-review", EnrichmentReviewView: ReviewView },
-  };
-  const exported: Record<string, unknown> = {};
-  new Function("require", "exports", "fetch", compiled)((name: string) => dependencies[name]
-    ?? new Proxy({}, { get: (_target, key) => forbidden(`${name}:${String(key)}`) }), exported, forbidden("network fetch"));
-  const Controller = exported.EnrichmentWorkflowController as new (plugin: unknown) => {
-    review(file: { path: string; extension: string }): Promise<void>;
-    phase: EnrichmentReviewState["phase"] | null;
-  };
-  const controller = new Controller(plugin);
-  await controller.review({ path: clipPath, extension: "md" });
-  assert.deepEqual(state.opened, [clipPath]);
-  assert.equal(state.bound.length, 1);
-  assert.equal(state.bound[0]?.targetPath, clipPath);
-  assert.equal(controller.phase, "idle");
-  assert.equal(plugin.enrichmentActive, false);
-  assert.deepEqual(state.forbidden, []);
 });
 
 function isRecord(value: unknown): value is Record<string, unknown> {

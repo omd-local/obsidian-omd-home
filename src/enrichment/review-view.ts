@@ -29,6 +29,8 @@ export interface EnrichmentReviewViewCallbacks {
   onTranslateSummary: (summary: string) => Promise<string>;
   onApply: (payload: EnrichmentApplyPayload) => void | Promise<void>;
   onDoneReviewing: () => void | Promise<void>;
+  onThoughtsChange?: (draft: string) => void;
+  onSaveThoughts?: (draft: string) => void | Promise<void>;
   onClose: () => void;
   onOpenPath?: (path: string) => void | Promise<void>;
   onChangeLocalModel?: () => void;
@@ -47,7 +49,9 @@ export class EnrichmentReviewView extends ItemView {
   private summaryBeforeTranslation: string | null = null;
   private translationPending = false;
   private translationError = "";
-  private confirmDoneWithoutApply = false;
+  private confirmFinishWithDraft = false;
+  private thoughtsDraft = "";
+  private thoughtsSaved = "";
 
   constructor(leaf: WorkspaceLeaf) {
     super(leaf);
@@ -75,11 +79,13 @@ export class EnrichmentReviewView extends ItemView {
     callbacks?.onClose();
   }
 
-  bindTarget(state: EnrichmentReviewState, callbacks: EnrichmentReviewViewCallbacks): void {
+  bindTarget(state: EnrichmentReviewState, callbacks: EnrichmentReviewViewCallbacks, thoughts = { draft: "", saved: "" }): void {
     this.state = state;
     this.selection = createEnrichmentSelection(state);
     this.callbacks = callbacks;
-    this.confirmDoneWithoutApply = false;
+    this.confirmFinishWithDraft = false;
+    this.thoughtsDraft = thoughts.draft;
+    this.thoughtsSaved = thoughts.saved;
     this.resetSummaryTranslation();
     this.focusNextRender = true;
     this.render();
@@ -90,7 +96,7 @@ export class EnrichmentReviewView extends ItemView {
     const proposalChanged = state.summary !== this.state?.summary;
     if (state.phase !== this.state?.phase) {
       this.focusNextRender = true;
-      this.confirmDoneWithoutApply = false;
+      this.confirmFinishWithDraft = false;
     }
     this.state = state;
     this.selection = reconcileEnrichmentSelection(state, this.selection);
@@ -163,27 +169,28 @@ export class EnrichmentReviewView extends ItemView {
       status.createSpan({ cls: "omd-enrichment-workflow-status", text: "Status · inbox" });
     }
 
+    this.renderThoughts(scroll);
     if (showsProposal(this.state)) this.renderProposal(scroll);
     else if (this.state.warnings.length) this.renderWarnings(scroll, this.state.warnings);
 
     const footer = shell.createDiv({ cls: "omd-enrichment-footer" });
     const footerCopy = footer.createDiv({
-      cls: `omd-enrichment-footer-copy${this.confirmDoneWithoutApply ? " is-confirmation" : ""}`,
-      attr: this.confirmDoneWithoutApply
+      cls: `omd-enrichment-footer-copy${this.confirmFinishWithDraft ? " is-confirmation" : ""}`,
+      attr: this.confirmFinishWithDraft
         ? { role: "alert", "aria-live": "assertive", "aria-atomic": "true" }
         : {},
     });
     const counts = selectedEnrichmentCount(this.state, this.selection);
     footerCopy.createDiv({
       cls: "omd-enrichment-count",
-      text: this.confirmDoneWithoutApply
-        ? "No suggestions applied"
+      text: this.confirmFinishWithDraft
+        ? "Personal thoughts are not saved"
         : showsProposal(this.state) ? selectionCountText(this.state, this.selection, counts) : phaseTitle,
     });
     footerCopy.createDiv({
       cls: "omd-enrichment-footer-note",
-      text: this.confirmDoneWithoutApply
-        ? "No suggestions were applied to this note. Mark it Reviewed anyway?"
+      text: this.confirmFinishWithDraft
+        ? "Save your thoughts before finishing, or keep editing. Unsaved drafts do not survive restarting Obsidian."
         : footerNote(this.state),
     });
     this.renderActions(footer.createDiv({ cls: "omd-enrichment-actions" }));
@@ -198,6 +205,41 @@ export class EnrichmentReviewView extends ItemView {
         focusTarget?.focus({ preventScroll: true });
       }, 0);
     }
+  }
+
+  markThoughtsSaved(draft: string): void {
+    this.thoughtsSaved = draft.replace(/\r\n/gu, "\n");
+    this.thoughtsDraft = this.thoughtsSaved;
+    this.confirmFinishWithDraft = false;
+    if (this.contentEl.isConnected) this.render();
+  }
+
+  private thoughtsDirty(): boolean {
+    return this.thoughtsSaved.trim() ? this.thoughtsDraft !== this.thoughtsSaved : Boolean(this.thoughtsDraft.trim());
+  }
+
+  private thoughtsEditable(): boolean {
+    return !!this.state && !["capability", "catalog", "generating", "applying", "finishing", "unavailable", "partial-failure"].includes(this.state.phase);
+  }
+
+  private renderThoughts(parent: HTMLElement): void {
+    if (!this.callbacks?.onSaveThoughts) return;
+    const section = parent.createDiv({ cls: "omd-enrichment-section" });
+    section.createEl("h3", { text: "In my own words" });
+    section.createEl("p", { text: "Your thoughts are separate from the source and AI suggestions. Saving them keeps the current review status." });
+    const textarea = section.createEl("textarea", { attr: { rows: "5", "aria-label": "My personal thoughts", dir: "auto" } });
+    textarea.dataset.omdFocusKey = "thoughts:draft";
+    textarea.value = this.thoughtsDraft;
+    textarea.readOnly = !this.thoughtsEditable();
+    textarea.addEventListener("input", () => {
+      this.thoughtsDraft = textarea.value;
+      this.callbacks?.onThoughtsChange?.(this.thoughtsDraft);
+      const button = this.contentEl.querySelector<HTMLButtonElement>('[data-omd-focus-key="action:Save my thoughts"]');
+      if (button) {
+        button.disabled = !this.thoughtsDirty();
+        button.setAttribute("aria-disabled", String(button.disabled));
+      }
+    });
   }
 
   private renderEmpty(): void {
@@ -570,18 +612,23 @@ export class EnrichmentReviewView extends ItemView {
     const callbacks = this.callbacks;
     if (!state || !callbacks) return;
     const phase = state.phase;
-    if (this.confirmDoneWithoutApply) {
-      this.button(parent, "Keep reviewing", false, () => {
-        this.confirmDoneWithoutApply = false;
+    if (this.confirmFinishWithDraft) {
+      this.button(parent, "Keep editing", false, () => {
+        this.confirmFinishWithDraft = false;
         this.focusNextRender = true;
         this.render();
       });
-      this.button(parent, "Mark reviewed anyway", true, () => callbacks.onDoneReviewing());
+      if (callbacks.onSaveThoughts) this.button(parent, "Save my thoughts", true, () => callbacks.onSaveThoughts!(this.thoughtsDraft));
       return;
     }
+    if (callbacks.onSaveThoughts && this.thoughtsEditable()) {
+      const save = this.button(parent, "Save my thoughts", false, () => callbacks.onSaveThoughts!(this.thoughtsDraft));
+      save.disabled = !this.thoughtsDirty();
+      save.setAttribute("aria-disabled", String(save.disabled));
+    }
     const doneReviewing = (): void | Promise<void> => {
-      if (state.hasAppliedSuggestions) return callbacks.onDoneReviewing();
-      this.confirmDoneWithoutApply = true;
+      if (!this.thoughtsDirty()) return callbacks.onDoneReviewing();
+      this.confirmFinishWithDraft = true;
       this.focusNextRender = true;
       this.render();
     };

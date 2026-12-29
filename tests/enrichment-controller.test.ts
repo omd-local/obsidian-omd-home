@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import ts from "typescript";
+import { createOrdinaryReviewHost } from "./helpers/ordinary-review-host.ts";
 import { describeEnrichmentFailure, mapOmdErrorKind } from "../src/enrichment/errors.ts";
 import {
   canApplyEnrichment,
@@ -63,31 +64,66 @@ test("Apply suggestions does not finish review", () => {
   assert.doesNotMatch(apply, /refreshInboxStatus\([^,]+, "reviewed"\)/u);
 });
 
-test("Done reviewing is the only controller action that writes Reviewed status", () => {
-  const done = extractMember(controllerSource, "private async doneReviewing(");
-  assert.match(done, /refreshInboxStatus\(file, "reviewed"\)/u);
-  assert.match(done, /getFileByPath\(active\.file\.path\)/u);
-  assert.match(done, /file !== active\.file/u, "a replacement file at the same path must not inherit the review decision");
-  assert.doesNotMatch(done, /active\.request|originalHash|originalContent|vault\.modify/u);
-  assert.equal(controllerSource.match(/refreshInboxStatus\(file, "reviewed"\)/gu)?.length, 1);
+test("Done reviewing changes only review status and rejects a replacement note", async () => {
+  const path = "Inbox/example.md";
+  const original = "---\nomd_home_status: inbox\nsource_url: https://example.test/article\n---\nAuthor text.\n";
+  const host = await createOrdinaryReviewHost({ [path]: original }, { allowReviewWrites: true });
+  try {
+    const controller = host.newController();
+    await controller.review(host.files.get(path)!);
+    assert.equal(await host.read(path), original, "opening review must not write");
+    assert.deepEqual(host.writes, []);
+    await host.view.callbacks!.onDoneReviewing();
+    assert.equal(controller.phase, "reviewed");
+    assert.equal(await host.read(path), original.replace("omd_home_status: inbox", "omd_home_status: reviewed"));
+    assert.deepEqual(host.writes, [path]);
+    assert.deepEqual(host.forbiddenCalls, [], "Done must not invoke frontmatter serialization, AI or Capture");
+
+    const reopened = host.newController();
+    await reopened.review(host.files.get(path)!);
+    const beforeReplacement = await host.read(path);
+    host.files.set(path, host.newFile(path));
+    await host.view.callbacks!.onDoneReviewing();
+    assert.equal(reopened.phase, "unavailable");
+    assert.equal(await host.read(path), beforeReplacement);
+    assert.deepEqual(host.writes, [path], "a replacement file must not inherit the review decision");
+  } finally {
+    await host.cleanup();
+  }
 });
 
-test("Done reviewing warns before finishing when no suggestions were applied", async () => {
+test("Done reviewing needs no AI or confirmation when personal thoughts are clean", async () => {
   const idle = emptyReviewState("Inbox/example.md", "local-model", "http://localhost:11434");
   assert.equal(idle.hasAppliedSuggestions, false);
-  assert.match(reviewViewSource, /No suggestions were applied/u);
-  assert.match(reviewViewSource, /Mark reviewed anyway/u);
-  assert.match(controllerSource, /hasAppliedSuggestions: result\.status === "applied"/u);
+  for (const thoughts of [{ draft: "", saved: "" }, { draft: " \n\t", saved: "" }, { draft: "My saved judgment", saved: "My saved judgment" }]) {
+    const rendered = renderActions(idle, undefined, { ...thoughts, editable: true });
+    const save = rendered.buttons.find((button) => button.label === "Save my thoughts")!;
+    assert.equal(save.disabled, true);
+    await rendered.buttons.find((button) => button.label === "Done reviewing")!.action();
+    assert.equal(rendered.done, 1);
+    assert.equal(rendered.confirmations, 0);
+    assert.equal(rendered.generates, 0);
+    assert.equal(rendered.saves, 0);
+  }
+});
 
-  const rendered = renderActions(idle);
-  await rendered.buttons[2]?.action();
-  assert.equal(rendered.confirmations, 1);
-  assert.equal(rendered.done, 0);
-
-  const confirmed = renderActions(idle, undefined, true);
-  assert.deepEqual(confirmed.buttons.map((button) => button.label), ["Keep reviewing", "Mark reviewed anyway"]);
-  await confirmed.buttons[1]?.action();
-  assert.equal(confirmed.done, 1);
+test("Done reviewing retains unsaved personal thoughts until Keep editing or Save", async () => {
+  const idle = emptyReviewState("Inbox/example.md", "", "");
+  for (const thoughts of [{ draft: "My unsaved judgment", saved: "" }, { draft: "", saved: "My saved judgment" }]) {
+    const rendered = renderActions(idle, undefined, { ...thoughts, editable: true });
+    await rendered.buttons.find((button) => button.label === "Done reviewing")!.action();
+    assert.equal(rendered.done, 0);
+    assert.equal(rendered.confirmations, 1);
+    assert.deepEqual(rendered.buttons.map((button) => button.label), ["Keep editing", "Save my thoughts"]);
+    await rendered.buttons[0].action();
+    assert.equal(rendered.done, 0);
+    assert.equal(rendered.draft(), thoughts.draft);
+    await rendered.buttons.find((button) => button.label === "Done reviewing")!.action();
+    await rendered.buttons.find((button) => button.label === "Save my thoughts")!.action();
+    assert.equal(rendered.saves, 1);
+    assert.equal(rendered.savedDraft, thoughts.draft);
+    assert.equal(rendered.done, 0, "saving thoughts and finishing review remain separate actions");
+  }
 });
 
 test("closing the pane clears transient review state without marking the note reviewed", () => {
@@ -102,8 +138,8 @@ test("review actions keep Apply suggestions separate from Done reviewing", async
   const idle = renderActions(emptyReviewState("Inbox/example.md", "local-model", "http://localhost:11434"));
   assert.deepEqual(idle.buttons.map((button) => button.label), ["Keep in Inbox", "Generate suggestions", "Done reviewing"]);
   await idle.buttons[2].action();
-  assert.equal(idle.done, 0);
-  assert.equal(idle.confirmations, 1);
+  assert.equal(idle.done, 1);
+  assert.equal(idle.confirmations, 0);
   assert.equal(idle.generates, 0);
 
   const review = renderActions({
@@ -120,6 +156,9 @@ test("review actions keep Apply suggestions separate from Done reviewing", async
   await review.buttons[1].action();
   assert.equal(review.applies, 1);
   assert.equal(review.done, 0);
+  await review.buttons[2].action();
+  assert.equal(review.done, 1);
+  assert.equal(review.applies, 1);
 });
 
 test("an edited summary can be applied by itself and stays opt-in", async () => {
@@ -227,7 +266,7 @@ test("generation uses a namespaced non-overlapping progress indicator", () => {
 function renderActions(
   state: EnrichmentReviewState,
   selection: EnrichmentSelection | undefined = undefined,
-  confirmDoneWithoutApply = false,
+  thoughts = { draft: "", saved: "", editable: false },
 ): {
   buttons: Array<{ label: string; action: () => void | Promise<void>; disabled: boolean }>;
   generates: number;
@@ -236,6 +275,9 @@ function renderActions(
   done: number;
   confirmations: number;
   openedPaths: string[];
+  saves: number;
+  savedDraft: string | null;
+  draft: () => string;
 } {
   const resolvedSelection = selection ?? {
     selectedIds: {},
@@ -244,17 +286,19 @@ function renderActions(
     summarySource: "",
   };
   const source = ts.createSourceFile("review-view.ts", reviewViewSource, ts.ScriptTarget.Latest, true);
-  const member = source.statements
-    .flatMap((node) => ts.isClassDeclaration(node) ? [...node.members] : [])
-    .find((node) => node.name?.getText(source) === "renderActions");
-  assert.ok(member, "The production review view must define renderActions");
+  const members = source.statements.flatMap((node) => ts.isClassDeclaration(node) ? [...node.members] : []);
+  const actualMethods = ["renderActions", "thoughtsDirty", "thoughtsEditable"].map((name) => {
+    const member = members.find((node) => node.name?.getText(source) === name);
+    assert.ok(member, `The production review view must define ${name}`);
+    return member.getText(source);
+  }).join("\n");
   const showsProposal = extractMember(reviewViewSource, "function showsProposal(");
-  const compiled = ts.transpileModule(`${showsProposal}\nclass Harness { ${member.getText(source)} }`, {
+  const compiled = ts.transpileModule(`${showsProposal}\nclass Harness { ${actualMethods} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
   const harness = new Function("canApplyEnrichment", "selectedSuggestions", `${compiled}\nreturn new Harness();`)(
     canApplyEnrichment, selectedSuggestions,
-  ) as { renderActions: (parent: unknown) => void };
+  ) as { renderActions: (parent: unknown) => void; thoughtsDraft: string };
   const result = {
     buttons: [] as Array<{ label: string; action: () => void | Promise<void>; disabled: boolean }>,
     generates: 0,
@@ -263,20 +307,30 @@ function renderActions(
     done: 0,
     confirmations: 0,
     openedPaths: [] as string[],
+    saves: 0,
+    savedDraft: null as string | null,
+    draft: () => harness.thoughtsDraft,
   };
   Object.assign(harness, {
     state,
     selection: resolvedSelection,
-    confirmDoneWithoutApply,
+    confirmFinishWithDraft: false,
+    thoughtsDraft: thoughts.draft,
+    thoughtsSaved: thoughts.saved,
     callbacks: {
       onGenerate() { result.generates += 1; },
       onCancelGeneration() { result.cancels += 1; },
       onApply() { result.applies += 1; },
       onDoneReviewing() { result.done += 1; },
       onOpenPath(path: string) { result.openedPaths.push(path); },
+      ...(thoughts.editable ? { onSaveThoughts(draft: string) { result.saves += 1; result.savedDraft = draft; } } : {}),
     },
     closeReview() {},
-    render() { result.confirmations += 1; },
+    render() {
+      result.confirmations += 1;
+      result.buttons.length = 0;
+      harness.renderActions({});
+    },
     button(_parent: unknown, label: string, _primary: boolean, action: () => void | Promise<void>) {
       const button = { label, action, disabled: false, setAttribute() {} };
       result.buttons.push(button);

@@ -19,6 +19,8 @@ import {
   EnrichmentReviewView,
   type EnrichmentApplyPayload,
 } from "./review-view.ts";
+import { readPersonalThoughts, savePersonalThoughts, markPersonalThoughtsReviewed, type PersonalThoughtsSnapshot, type PersonalThoughtsContext } from "./personal-thoughts.ts";
+import { createPersonalThoughtsStore } from "./personal-thoughts-store.ts";
 import { emptyReviewState, type EnrichmentReviewState } from "./workflow.ts";
 import { createWorkflowSnapshot } from "../local-ai-readiness.ts";
 
@@ -31,12 +33,21 @@ interface ActiveEnrichment {
   abortController: AbortController | null;
   request?: OmdEnrichRequest;
   catalogById?: ReadonlyMap<string, EnrichmentCandidate>;
+  thoughts: PersonalThoughtsSnapshot & { draft: string };
+  thoughtContext: PersonalThoughtsContext;
 }
 
 export class EnrichmentWorkflowController {
   private readonly plugin: OmdHomePlugin;
   private active: ActiveEnrichment | null = null;
   private nextToken = 0;
+  private readonly thoughtDrafts = new WeakMap<object, Map<TFile, PersonalThoughtsSnapshot & { draft: string }>>();
+
+  private draftsFor(vault: object): Map<TFile, PersonalThoughtsSnapshot & { draft: string }> {
+    let drafts = this.thoughtDrafts.get(vault);
+    if (!drafts) { drafts = new Map(); this.thoughtDrafts.set(vault, drafts); }
+    return drafts;
+  }
 
   constructor(plugin: OmdHomePlugin) {
     this.plugin = plugin;
@@ -96,6 +107,33 @@ export class EnrichmentWorkflowController {
       return;
     }
 
+    const vault = this.plugin.app.vault;
+    let thoughtContext: PersonalThoughtsContext;
+    let thoughts: PersonalThoughtsSnapshot & { draft: string };
+    try {
+      thoughtContext = {
+      vault, note: file,
+      isCurrent: () => this.plugin.app.vault === vault && vault.getFileByPath(file.path) === file,
+      store: createPersonalThoughtsStore(desktopVaultRoot(this.plugin.app), vault.configDir, this.plugin.manifest.id),
+      };
+      const saved = await readPersonalThoughts(file.path, createObsidianApplyServices(this.plugin.app), thoughtContext);
+      if (token !== this.nextToken) return;
+      const retained = this.draftsFor(vault).get(file);
+      thoughts = retained && retained.draft !== retained.saved
+        ? retained
+        : { ...saved, draft: saved.saved };
+    } catch (error) {
+      if (token === this.nextToken) {
+        const message = error instanceof Error ? error.message : "The note could not be opened safely.";
+        leaf.view.bindTarget({ ...state, phase: "unavailable", statusText: message }, {
+          onGenerate: () => undefined, onCancelGeneration: () => undefined,
+          onTranslateSummary: async () => "", onApply: () => undefined,
+          onDoneReviewing: () => undefined, onClose: () => undefined,
+        });
+        new Notice(message);
+      }
+      return;
+    }
     const active: ActiveEnrichment = {
       token,
       file,
@@ -103,6 +141,8 @@ export class EnrichmentWorkflowController {
       viewClosed: false,
       state,
       abortController: null,
+      thoughts,
+      thoughtContext,
     };
     active.view.bindTarget(state, {
       onGenerate: async () => await this.generate(active),
@@ -111,11 +151,16 @@ export class EnrichmentWorkflowController {
       onTranslateSummary: async (summary) => await this.translateSummaryToEnglish(active, summary),
       onApply: async (payload) => await this.apply(active, payload),
       onDoneReviewing: async () => await this.doneReviewing(active),
+      onThoughtsChange: (draft) => {
+        active.thoughts.draft = draft;
+        this.draftsFor(active.thoughtContext.vault).set(file, active.thoughts);
+      },
+      onSaveThoughts: async (draft) => await this.saveThoughts(active, draft),
       onClose: () => this.viewClosed(active),
       onOpenPath: async (path) => {
         await this.plugin.app.workspace.openLinkText(path, file.path, false);
       },
-    });
+    }, { draft: thoughts.draft, saved: thoughts.saved });
     this.active = active;
     this.setBusy(false);
     if (autoGenerate) await this.generate(active);
@@ -348,6 +393,34 @@ export class EnrichmentWorkflowController {
     }
   }
 
+  private async saveThoughts(active: ActiveEnrichment, draft: string): Promise<void> {
+    if (!this.isCurrent(active)) return;
+    if (this.plugin.captureActive || ["capability", "catalog", "generating", "applying", "finishing", "partial-failure"].includes(active.state.phase)) return;
+    const previousPhase = active.state.phase;
+    active.thoughts.draft = draft;
+    this.draftsFor(active.thoughtContext.vault).set(active.file, active.thoughts);
+    this.update(active, { phase: "applying", statusText: "Saving your personal thoughts. Review status stays the same." });
+    this.setBusy(true);
+    try {
+      if (this.plugin.app.vault !== active.thoughtContext.vault || this.plugin.app.vault.getFileByPath(active.file.path) !== active.file) throw new Error("The target note was replaced. Your draft was kept.");
+      const saved = await savePersonalThoughts(active.file.path, active.thoughts, draft, createObsidianApplyServices(this.plugin.app), active.thoughtContext);
+      if (!this.isCurrent(active)) return;
+      active.thoughts = { ...saved, draft: saved.saved };
+      this.draftsFor(active.thoughtContext.vault).set(active.file, active.thoughts);
+      active.view.markThoughtsSaved(saved.saved);
+      this.update(active, { phase: previousPhase, statusText: "Your personal thoughts were saved. Review status is unchanged." });
+    } catch (error) {
+      if (!this.isCurrent(active)) return;
+      this.update(active, { phase: "error", statusText: error instanceof Error ? error.message : "Could not save your thoughts. Your draft was kept.", canRetry: false });
+    } finally {
+      if (this.isCurrent(active)) {
+        this.setBusy(false);
+        this.plugin.refreshHomeViews();
+        if (active.viewClosed) this.active = null;
+      }
+    }
+  }
+
   private async doneReviewing(active: ActiveEnrichment): Promise<void> {
     if (!this.isCurrent(active)) return;
     if (active.state.phase === "capability" || active.state.phase === "catalog" || active.state.phase === "generating") {
@@ -355,6 +428,10 @@ export class EnrichmentWorkflowController {
       return;
     }
     if (active.state.phase === "applying" || active.state.phase === "finishing" || active.state.phase === "partial-failure") return;
+    if (this.plugin.captureActive) {
+      new Notice("Wait for the active OMD capture to finish, or cancel it first.");
+      return;
+    }
 
     this.update(active, {
       phase: "finishing",
@@ -363,26 +440,28 @@ export class EnrichmentWorkflowController {
     this.setBusy(true);
     try {
       const file = this.plugin.app.vault.getFileByPath(active.file.path);
-      if (!(file instanceof TFile) || file !== active.file) {
+      if (!(file instanceof TFile) || file !== active.file || !active.thoughtContext.isCurrent()) {
         this.update(active, {
           phase: "unavailable",
           statusText: "The target note was removed or replaced. It was not marked Reviewed.",
         });
         return;
       }
-      await this.plugin.refreshInboxStatus(file, "reviewed");
+      const reviewed = await markPersonalThoughtsReviewed(file.path, createObsidianApplyServices(this.plugin.app), active.thoughtContext);
       if (!this.isCurrent(active)) return;
+      active.thoughts = { ...reviewed, draft: active.thoughts.draft };
+      this.draftsFor(active.thoughtContext.vault).set(active.file, active.thoughts);
       this.update(active, {
         phase: "reviewed",
         statusText: "Review complete. The note is now marked Reviewed.",
       });
       this.plugin.clearEnrichmentIssue();
       new Notice("Review complete. The note is marked reviewed.");
-    } catch {
+    } catch (error) {
       if (!this.isCurrent(active)) return;
       this.update(active, {
         phase: "error",
-        statusText: "OMD Home could not mark this note Reviewed. Its content and Inbox status were left as they are.",
+        statusText: error instanceof Error ? error.message : "OMD Home could not confirm the Reviewed status. Your draft was kept; reopen the note before continuing.",
         canRetry: false,
       });
       new Notice("Could not mark this note reviewed. Try again from OMD inbox.");
