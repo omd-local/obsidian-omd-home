@@ -172,6 +172,7 @@ export async function resolveOmdExecutablePath(
 ): Promise<string> {
   const candidate = executable.trim();
   if (!candidate) throw missingExecutableError();
+  if (signal?.aborted) throw cancelledDiscoveryError();
   const pathApi = platform === "win32" ? win32 : posix;
   if (pathApi.isAbsolute(candidate)) return candidate;
   if (/[\\/]/u.test(candidate)) {
@@ -180,8 +181,6 @@ export async function resolveOmdExecutablePath(
       "A custom OMD executable path must be absolute.",
     );
   }
-  if (signal?.aborted) throw cancelledDiscoveryError();
-
   const locator = platform === "win32" ? "where.exe" : "which";
   try {
     const result = await execute(locator, [candidate], {
@@ -191,17 +190,28 @@ export async function resolveOmdExecutablePath(
       maxStdoutChars: 16_000,
       maxStderrChars: 16_000,
     });
-    if (result.code !== 0) throw missingExecutableError();
+    if (signal?.aborted) throw cancelledDiscoveryError();
+    if (result.code === 1) throw missingExecutableError();
+    if (result.code !== 0) throw executableLookupFailedError();
     const resolved = result.stdout
       .split(/\r?\n/u)
+      .filter((line) => ![...line].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127))
       .map((line) => line.trim().replace(/^"|"$/gu, ""))
       .find((line) => pathApi.isAbsolute(line));
-    if (!resolved) throw missingExecutableError();
+    if (!resolved) throw executableLookupFailedError();
     return resolved;
   } catch (error) {
+    if (signal?.aborted) throw cancelledDiscoveryError(error instanceof Error ? error : undefined);
     if (isEnrichmentError(error)) throw error;
     if (error instanceof Error && error.name === "AbortError") throw cancelledDiscoveryError(error);
-    throw missingExecutableError(error);
+    if (error instanceof Error && /^Process timed out after 5000ms$/u.test(error.message)) {
+      throw new OmdEnrichmentError(
+        "capability_timeout",
+        "The OMD executable lookup timed out after five seconds. Retry Check OMD setup.",
+        { cause: error },
+      );
+    }
+    throw executableLookupFailedError(error);
   }
 }
 
@@ -274,6 +284,14 @@ function missingExecutableError(cause?: unknown): OmdEnrichmentError {
   return new OmdEnrichmentError(
     "missing_executable",
     "The configured OMD executable could not be resolved to an absolute path.",
+    cause instanceof Error ? { cause } : undefined,
+  );
+}
+
+function executableLookupFailedError(cause?: unknown): OmdEnrichmentError {
+  return new OmdEnrichmentError(
+    "omd_failed",
+    "The OMD executable lookup could not be completed. Retry Check OMD setup; installation has not been verified.",
     cause instanceof Error ? { cause } : undefined,
   );
 }

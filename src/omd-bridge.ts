@@ -1373,7 +1373,11 @@ export async function spawnProcess(
         reject(stdinFailure);
         return;
       }
-      resolve({ stdout, stderr, code: code ?? 1 });
+      if (code === null) {
+        reject(new Error("Process ended without an exit code"));
+        return;
+      }
+      resolve({ stdout, stderr, code });
     });
     if (stdin !== undefined) child.stdin.end(stdin); else child.stdin.end();
   });
