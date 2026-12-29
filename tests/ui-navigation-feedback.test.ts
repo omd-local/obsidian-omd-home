@@ -33,6 +33,10 @@ class FakeElement {
 
   empty(): void { this.children = []; this.text = ""; }
 
+  contains(other: FakeElement): boolean {
+    return this === other || this.children.some((child) => child.contains(other));
+  }
+
   createDiv(options: ElementOptions = {}): FakeElement { return this.createEl("div", options); }
   createSpan(options: ElementOptions = {}): FakeElement { return this.createEl("span", options); }
 
@@ -70,7 +74,10 @@ function previewHarness(): Harness {
     results,
     resultPanel,
     commands: { commands: {}, executeCommandById: () => true },
-    app: { workspace: { openLinkText() {} } },
+    app: {
+      workspace: { openLinkText() {} },
+      vault: { getFileByPath: (path: string) => box.searchVault("").find((file: { path: string }) => file.path === path) ?? null },
+    },
     searchVault: () => [],
     createPinButton() {},
   });

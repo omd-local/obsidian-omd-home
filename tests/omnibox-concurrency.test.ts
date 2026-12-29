@@ -82,6 +82,7 @@ function omniboxHarness(looksCapturable: (query: string) => boolean = () => fals
   });
   Object.assign(box, {
     previewTimer: null,
+    vaultEvents: [],
     resultGeneration: 0,
     resultController: null,
     resultOutput: null,
@@ -93,6 +94,76 @@ function omniboxHarness(looksCapturable: (query: string) => boolean = () => fals
   });
   return box;
 }
+
+function livePreviewHarness() {
+  const timers = new Map<number, () => void>();
+  let nextTimer = 0;
+  let files = [{ path: "Inbox/needle.md", basename: "needle" }];
+  const opened: string[] = [];
+  const box = loadMethods("src/omnibox.ts", ["preview", "scheduleVaultPreview", "dispose"], {
+    window: {
+      setTimeout(callback: () => void) { timers.set(++nextTimer, callback); return nextTimer; },
+      clearTimeout(timer: number) { timers.delete(timer); },
+    },
+    looksCapturable: () => false,
+    registeredCommandRefs,
+    Notice: class {},
+  });
+  Object.assign(box, {
+    disposed: false,
+    previewTimer: null,
+    notePreviewQuery: null,
+    vaultEvents: [],
+    input: { value: "needle" },
+    rows: [] as Array<{ detail: string; action: () => void }>,
+    resultPanel: new FakeElement(),
+    results: new FakeElement(),
+    app: {
+      vault: { getFileByPath: (path: string) => files.find((file) => file.path === path) ?? null, offref() {} },
+      workspace: { openLinkText(path: string) { opened.push(path); } },
+    },
+    searchVault: () => files,
+    showRows(rows: Array<{ detail: string; action: () => void }>) {
+      this.rows = rows;
+      for (const row of rows) this.results.createDiv({ text: row.detail });
+    },
+    cancelPendingResult() {},
+  });
+  return { box, timers, opened, setFiles(next: typeof files) { files = next; } };
+}
+
+test("vault preview refresh preserves the query and coalesces changes without asking AI", async () => {
+  const host = livePreviewHarness();
+  await host.box.preview();
+  host.setFiles([{ path: "Archive/needle.md", basename: "needle" }]);
+  host.box.scheduleVaultPreview();
+  host.box.scheduleVaultPreview();
+  assert.deepEqual(host.box.results.visibleText(), [], "stale paths disappear before the refresh timer");
+  assert.equal(host.timers.size, 1);
+  for (const [timer, callback] of host.timers) { host.timers.delete(timer); callback(); }
+  assert.equal(host.box.input.value, "needle");
+  assert.deepEqual(host.box.results.visibleText(), ["Archive/needle.md"]);
+  host.box.scheduleVaultPreview();
+  host.box.dispose();
+  assert.equal(host.timers.size, 0);
+  assert.equal(host.box.notePreviewQuery, null);
+});
+
+test("a stale preview row cannot open a replacement note or a different query", async () => {
+  const host = livePreviewHarness();
+  await host.box.preview();
+  const stale = host.box.rows[0];
+  host.setFiles([{ path: "Inbox/needle.md", basename: "replacement" }]);
+  stale.action();
+  assert.deepEqual(host.opened, []);
+  await host.box.preview();
+  const current = host.box.rows[0];
+  current.action();
+  assert.deepEqual(host.opened, ["Inbox/needle.md"]);
+  host.box.input.value = "changed";
+  current.action();
+  assert.deepEqual(host.opened, ["Inbox/needle.md"]);
+});
 
 test("a second @ submission wins even when the first answer completes last", async () => {
   const first = deferred<void>();

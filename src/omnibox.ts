@@ -1,4 +1,4 @@
-import { Notice, setIcon, type App, type TFile } from "obsidian";
+import { Notice, setIcon, type App, type EventRef, type TFile } from "obsidian";
 import type OmdHomePlugin from "./main";
 import { captureRequestFromSettings } from "./capture-request.ts";
 import {
@@ -51,6 +51,8 @@ export class Omnibox {
   private resultController: AbortController | null = null;
   private resultOutput: HTMLElement | null = null;
   private disposed = false;
+  private readonly vaultEvents: EventRef[] = [];
+  private notePreviewQuery: string | null = null;
 
   constructor(
     app: App,
@@ -123,6 +125,13 @@ export class Omnibox {
       }
     });
     this.bindDropTarget(this.root);
+    const refreshPreview = () => this.scheduleVaultPreview();
+    this.vaultEvents.push(
+      this.app.vault.on("create", refreshPreview),
+      this.app.vault.on("delete", refreshPreview),
+      this.app.vault.on("rename", refreshPreview),
+      this.app.vault.on("modify", refreshPreview),
+    );
   }
 
   focus(): void { this.input?.focus(); }
@@ -134,6 +143,9 @@ export class Omnibox {
       window.clearTimeout(this.previewTimer);
       this.previewTimer = null;
     }
+    for (const event of this.vaultEvents) this.app.vault.offref(event);
+    this.vaultEvents.length = 0;
+    this.notePreviewQuery = null;
     this.cancelPendingResult();
   }
 
@@ -199,6 +211,19 @@ export class Omnibox {
     }, 80);
   }
 
+  private scheduleVaultPreview(): void {
+    const query = this.notePreviewQuery;
+    if (this.disposed || query === null || this.resultPanel.hidden || this.input.value.trim() !== query) return;
+    if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
+    // Remove stale paths immediately; event bursts share the ordinary preview delay.
+    this.results.empty();
+    this.previewTimer = window.setTimeout(() => {
+      this.previewTimer = null;
+      if (this.disposed || this.notePreviewQuery !== query || this.input.value.trim() !== query) return;
+      void this.preview();
+    }, 80);
+  }
+
   private async preview(): Promise<void> {
     const query = this.input.value.trim();
     if (!query || query.startsWith("+") || query.startsWith("@") || looksCapturable(query)) {
@@ -220,12 +245,20 @@ export class Omnibox {
       return;
     }
     const files = this.searchVault(query).slice(0, 7);
-    this.showRows(files.map((file) => ({
-      title: file.basename,
-      detail: file.path,
-      action: () => void this.app.workspace.openLinkText(file.path, "", false),
-      file,
-    })), "No matching notes", files.length
+    this.notePreviewQuery = query;
+    this.showRows(files.map((file) => {
+      const path = file.path;
+      return {
+        title: file.basename,
+        detail: path,
+        action: () => {
+          if (this.disposed || this.input.value.trim() !== query || file.path !== path
+            || this.app.vault.getFileByPath(path) !== file) return;
+          void this.app.workspace.openLinkText(path, "", false);
+        },
+        file,
+      };
+    }), "No matching notes", files.length
       ? "Choose a note to open it, or press Enter to ask your vault."
       : "Press Enter to ask your vault.");
   }
@@ -362,6 +395,7 @@ export class Omnibox {
       button.createSpan({ cls: "omd-result-title", text: row.title });
       button.createSpan({ cls: "omd-result-detail", text: row.detail });
       button.addEventListener("click", () => {
+        if (this.disposed || this.resultPanel.hidden || !this.results.contains(button)) return;
         this.setResultsVisible(false);
         row.action();
       });
@@ -395,6 +429,7 @@ export class Omnibox {
 
   private setResultsVisible(visible: boolean): void {
     if (!this.resultPanel) return;
+    if (!visible) this.notePreviewQuery = null;
     this.resultPanel.hidden = !visible;
     this.onResultVisibilityChange?.(visible);
   }
