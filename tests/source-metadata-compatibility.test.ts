@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 import { recordFromFrontmatter, serializeEventNote } from "../src/event-note.ts";
-import { emptyReviewState, type EnrichmentReviewState } from "../src/enrichment/workflow.ts";
 import { buildHomeNoteSnapshot, homeNoteDisplayTime, type HomeNoteFileLike } from "../src/home-note-list.ts";
 import { isOmdInboxNote, setOmdHomeStatusInMarkdown } from "../src/inbox.ts";
 import type { CalendarEventRecord } from "../src/model.ts";
 import { prepareRedditTextCapture } from "../src/reddit-capture.ts";
+import { createOrdinaryReviewHost } from "./helpers/ordinary-review-host.ts";
 
 const CAPTURED = "2026-12-06T09:30:32.625187Z";
 const NOW = Date.parse("2026-12-07T12:00:00Z");
@@ -137,64 +136,24 @@ test("calendar event, occurrence, external modification and sync instants remain
 });
 
 test("ordinary Review opens each intake note idle without starting Capture, URL fetching, model work or vault writes", async () => {
-  const opened: string[] = [];
-  const bound: EnrichmentReviewState[] = [];
-  const forbiddenCalls: string[] = [];
-  const forbidden = (name: string) => (): never => {
-    forbiddenCalls.push(name);
-    throw new Error(`Unexpected side effect: ${name}`);
-  };
-  class ReviewView {
-    bindTarget(state: EnrichmentReviewState): void { bound.push(state); }
+  const host = await createOrdinaryReviewHost(Object.fromEntries(routes.map((route) => [route.path, route.markdown])));
+  try {
+    // Fresh controllers keep these independent intake checks separate from pane
+    // switching and cancellation behavior, which workflow tests cover.
+    for (const route of routes) {
+      const controller = host.newController();
+      await controller.review(host.files.get(route.path)!);
+      assert.equal(controller.phase, "idle");
+      assert.equal(host.plugin.enrichmentActive, false);
+      assert.ok(host.reads.includes(route.path), "Review reads the existing note snapshot");
+      assert.ok(host.ledgerReads.includes(route.path), "Review checks saved ownership without creating a ledger");
+    }
+    assert.deepEqual(host.opened, routes.map((route) => route.path));
+    assert.deepEqual(host.bound.map((state) => state.phase), ["idle", "idle", "idle"]);
+    await host.assertReadOnly();
+  } finally {
+    await host.cleanup();
   }
-  const view = new ReviewView();
-  const plugin = {
-    settings: { localWritingModel: "", ollamaHost: "http://localhost:11434" },
-    captureActive: false,
-    enrichmentActive: false,
-    refreshHomeViews() {},
-    requireReadyOmdExecutable: forbidden("OMD process/readiness"),
-    runLocalAiGated: forbidden("AI gate"),
-    capture: forbidden("Capture"),
-    omdEnrichmentRunner: { run: forbidden("AI generation"), cancel: forbidden("AI cancellation") },
-    app: {
-      workspace: {
-        async openLinkText(path: string) { opened.push(path); },
-        async ensureSideLeaf() { return { view, async loadIfDeferred() {} }; },
-      },
-      vault: new Proxy({}, { get: (_, key) => forbidden(`vault.${String(key)}`) }),
-    },
-  };
-  const source = readFileSync(new URL("../src/enrichment/controller.ts", import.meta.url), "utf8");
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const dependencies: Record<string, unknown> = {
-    obsidian: { Notice: forbidden("unexpected notice"), TFile: class {} },
-    "./workflow.ts": { emptyReviewState },
-    "./review-view.ts": { ENRICHMENT_REVIEW_VIEW_TYPE: "omd-enrichment-review", EnrichmentReviewView: ReviewView },
-  };
-  const exports: Record<string, unknown> = {};
-  new Function("require", "exports", "fetch", compiled)(
-    (name: string) => dependencies[name] ?? new Proxy({}, { get: (_, key) => forbidden(`${name}:${String(key)}`) }),
-    exports,
-    forbidden("network fetch"),
-  );
-  const Controller = exports.EnrichmentWorkflowController as new (plugin: unknown) => {
-    review(file: { path: string; extension: string }): Promise<void>;
-    phase: string;
-  };
-  // Use a fresh controller for each independent ordinary Review; switching between
-  // active panes has separate cancellation behavior covered by workflow tests.
-  for (const route of routes) {
-    const controller = new Controller(plugin);
-    await controller.review({ path: route.path, extension: "md" });
-    assert.equal(controller.phase, "idle");
-    assert.equal(plugin.enrichmentActive, false);
-  }
-  assert.deepEqual(opened, routes.map((route) => route.path));
-  assert.deepEqual(bound.map((state) => state.phase), ["idle", "idle", "idle"]);
-  assert.deepEqual(forbiddenCalls, []);
 });
 
 function file(path: string): HomeNoteFileLike {
