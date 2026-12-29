@@ -60,12 +60,12 @@ export class OmdCapabilityService {
     }
     entry.waiters += 1;
     try {
-      return await waitForCapability(entry.promise, signal);
+      return await waitForCapability(entry.promise, signal, entry.controller.signal);
     } finally {
       entry.waiters -= 1;
       if (signal?.aborted && !entry.settled && entry.waiters === 0) {
         entry.controller.abort();
-        this.cache.delete(fingerprint);
+        if (this.cache.get(fingerprint) === entry) this.cache.delete(fingerprint);
       }
     }
   }
@@ -294,13 +294,16 @@ export class OmdCapabilityService {
   }
 }
 
-async function waitForCapability<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return await pending;
-  if (signal.aborted) throw cancelledCapabilityError();
+async function waitForCapability<T>(pending: Promise<T>, ...signals: Array<AbortSignal | undefined>): Promise<T> {
+  const activeSignals = signals.filter((signal): signal is AbortSignal => signal !== undefined);
+  if (activeSignals.length === 0) return await pending;
+  if (activeSignals.some((signal) => signal.aborted)) throw cancelledCapabilityError();
   return await new Promise<T>((resolve, reject) => {
     const abort = () => reject(cancelledCapabilityError());
-    signal.addEventListener("abort", abort, { once: true });
-    void pending.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+    for (const signal of activeSignals) signal.addEventListener("abort", abort, { once: true });
+    void pending.then(resolve, reject).finally(() => {
+      for (const signal of activeSignals) signal.removeEventListener("abort", abort);
+    });
   });
 }
 

@@ -17,7 +17,11 @@ export async function detectOllamaCli(
   run: (executable: string, args: string[], options: SpawnOptions) => Promise<SpawnResult>,
   environment = { platform: process.platform as string, home: homedir(), path: process.env.PATH ?? "" },
   executableExists: (path: string) => Promise<boolean> = async (path) => {
-    try { await access(path, constants.X_OK); return true; } catch { return false; }
+    try { await access(path, constants.X_OK); return true; } catch (error) {
+      const code = (error as NodeJS.ErrnoException | undefined)?.code;
+      if (code === "ENOENT" || code === "ENOTDIR") return false;
+      throw error;
+    }
   },
 ): Promise<OllamaCliState | undefined> {
   if (environment.platform !== "darwin") return undefined;
@@ -29,9 +33,15 @@ export async function detectOllamaCli(
     ...environment.path.split(":").filter((dir) => posix.isAbsolute(dir)).slice(0, 32).map((dir) => posix.join(dir, "ollama")),
   ];
   let probes = 0;
+  let checkUnavailable = false;
   for (const executable of new Set(candidates)) {
-    if ([...executable].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
-      || !await executableExists(executable)) continue;
+    if ([...executable].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) continue;
+    try {
+      if (!await executableExists(executable)) continue;
+    } catch {
+      checkUnavailable = true;
+      continue;
+    }
     if (++probes > 4) break;
     try {
       const result = await run(executable, ["--version"], {
@@ -54,6 +64,9 @@ export async function detectOllamaCli(
   return probes ? {
     state: "unavailable", executable: null,
     detail: "Ollama was found, but its command line could not run. Reopen Ollama.app in Applications. If it still fails, reinstall from the official download, then choose Check setup.",
+  } : checkUnavailable ? {
+    state: "unavailable", executable: null,
+    detail: "Ollama’s command line could not be checked. Check access to Ollama.app or its command, then choose Check setup. Installation has not been verified.",
   } : {
     state: "missing", executable: null,
     detail: "Ollama’s command line was not found. Move Ollama.app to Applications and open it. Allow command-line installation if asked, then choose Check setup.",
