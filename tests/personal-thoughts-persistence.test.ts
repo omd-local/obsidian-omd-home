@@ -64,6 +64,35 @@ test("failed receipt commit reports the partial note write without confirming ow
   assert.equal(await fixture.read(), written);
 });
 
+test("closed source comments cannot join separate characters into a false open boundary", async (t) => {
+  const original = "# Author\n<!<!-- harmless source comment -->--\n";
+  const fixture = await createFixture(t, original);
+  const session = fixture.session();
+  const initial = await readPersonalThoughts(notePath, session.services, session.context);
+  const saved = await savePersonalThoughts(notePath, initial, "My judgment", session.services, session.context);
+  assert.ok(saved.content.startsWith(original), "comment masking must never rewrite the source");
+  const reopened = fixture.session();
+  const restored = await readPersonalThoughts(notePath, reopened.services, reopened.context);
+  assert.equal(restored.saved, "My judgment");
+});
+
+test("source comments cannot conceal an unfinished comment or HTML region", async (t) => {
+  for (const original of [
+    "# Author\n<!-- unfinished\n",
+    "# Author\n<!-- closed -->\n<!-- unfinished\n",
+    "# Author\n<div><!-- closed comment -->\n",
+    "# Author\n<div><!-- closed comment --></span>\n",
+    "# Author\n<pre>\n</pre<!-- closed comment -->x>\n",
+    "# Author\n<pre<!-- closed comment -->x>\n",
+  ]) {
+    const fixture = await createFixture(t, original);
+    const session = fixture.session();
+    const initial = await readPersonalThoughts(notePath, session.services, session.context);
+    await assert.rejects(savePersonalThoughts(notePath, initial, "Unsafe draft", session.services, session.context), /source ends inside/u);
+    assert.equal(await fixture.read(), original, "unsafe boundaries must leave the source untouched");
+  }
+});
+
 async function createFixture(t: TestContext, original: string) {
   const root = await mkdtemp(join(tmpdir(), "omd-thoughts-persistence-"));
   t.after(async () => await rm(root, { recursive: true, force: true }));
