@@ -232,7 +232,11 @@ function assertSafeBoundary(prefix: string): void {
     else if (ai.pop() !== match[1]) failure();
   }
   if (ai.length) failure();
-  const html = masked.replace(/<!--[\s\S]*?-->/gu, "");
+  // Masking must neither join characters nor turn interrupted tag names into attributes.
+  const html = masked.replace(/<!--[\s\S]*?-->/gu, (_comment, offset: number) => {
+    if (/<\/?[a-z][a-z0-9-]*$/iu.test(masked.slice(0, offset))) failure();
+    return " ";
+  });
   if (html.includes("<!--")) failure();
   const voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
   const tags: string[] = [];
