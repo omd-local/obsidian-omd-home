@@ -188,7 +188,9 @@ test("omnibox answers reserve an owned surface and note rows stay left aligned",
 test("Home note surfaces and vault search results expose the shared pin action", () => {
   assert.match(extractMethodBody(homeSource, "private renderWorkflowNoteRow("), /this\.createPinButton\(actions, note\.file\)/u);
   assert.match(extractMethodBody(homeSource, "private renderFileList("), /this\.createPinButton\(row, file\)/u);
-  assert.match(omniboxSource, /action: \(\) => void this\.app\.workspace\.openLinkText\(file\.path,[\s\S]{0,100}file,/u);
+  assert.match(omniboxSource, /void this\.app\.workspace\.openLinkText\(path, "", false\);[\s\S]{0,100}file,/u);
+  assert.match(omniboxSource, /file\.path !== path/u);
+  assert.match(omniboxSource, /this\.app\.vault\.getFileByPath\(path\) !== file/u);
   assert.match(extractMethodBody(omniboxSource, "private showRows("), /if \(row\.file\) this\.createPinButton\(parent, row\.file\)/u);
   assert.match(mainSource, /onClick\(\(\) => void this\.toggleNotePinned\(file\.path\)\)/u);
   const pinButton = extractMethodBody(homeSource, "private createPinButton(");
