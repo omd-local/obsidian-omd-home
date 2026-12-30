@@ -27,6 +27,7 @@ interface OmniboxRow {
   title: string;
   detail: string;
   action: () => void;
+  currentPath?: () => string | null;
   file?: TFile;
 }
 
@@ -244,23 +245,50 @@ export class Omnibox {
         : "Try another command name after >.");
       return;
     }
-    const files = this.searchVault(query).slice(0, 7);
+    const matches = this.searchVault(query);
+    const files = matches.slice(0, 7);
     this.notePreviewQuery = query;
     this.showRows(files.map((file) => {
       const path = file.path;
+      const currentPath = () => !this.disposed && this.input.value.trim() === query
+        && file.path === path && this.app.vault.getFileByPath(path) === file ? path : null;
       return {
         title: file.basename,
         detail: path,
         action: () => {
-          if (this.disposed || this.input.value.trim() !== query || file.path !== path
-            || this.app.vault.getFileByPath(path) !== file) return;
+          if (currentPath() === null) return;
           void this.app.workspace.openLinkText(path, "", false);
         },
+        currentPath,
         file,
       };
     }), "No matching notes", files.length
-      ? "Choose a note to open it, or press Enter to ask your vault."
-      : "Press Enter to ask your vault.");
+      ? "Searches note titles and paths. Choose a note to open it, or press Enter to ask your vault."
+      : "Searches note titles and paths. Press Enter to ask your vault.", files.length
+        ? files.length < matches.length
+          ? `Showing ${files.length} of ${matches.length} title/path matches.`
+          : `Showing ${files.length} title/path match${files.length === 1 ? "" : "es"}.`
+        : undefined);
+    const contentSearch = this.results.createEl("button", {
+      cls: "omd-result-row",
+      type: "button",
+      text: "Search note contents",
+      attr: { title: "Open Obsidian search with this query. No AI is used." },
+    });
+    this.results.createDiv({ cls: "omd-result-detail", text: "Open Obsidian search. No AI is used." });
+    const searchStillCurrent = () => !this.disposed && !this.resultPanel.hidden
+      && this.results.contains(contentSearch) && this.notePreviewQuery === query && this.input.value.trim() === query;
+    contentSearch.addEventListener("click", () => {
+      if (contentSearch.disabled || !searchStillCurrent()) return;
+      contentSearch.disabled = true;
+      void this.plugin.openNoteContentSearch(query).then(() => {
+        if (searchStillCurrent()) this.setResultsVisible(false);
+      }).catch(() => {
+        if (searchStillCurrent()) new Notice("Could not open Obsidian search. Your query is still available; try again.");
+      }).finally(() => {
+        contentSearch.disabled = false;
+      });
+    });
   }
 
   private async execute(): Promise<void> {
@@ -377,14 +405,20 @@ export class Omnibox {
     new Notice("Saved to inbox");
   }
 
-  private showRows(rows: OmniboxRow[], emptyMessage: string, hint: string): void {
+  private showRows(rows: OmniboxRow[], emptyMessage: string, hint: string, statusText?: string): void {
     this.results.empty();
     this.setResultsVisible(true);
     if (!rows.length) {
       this.results.createDiv({
         cls: "omd-omnibox-empty",
         text: emptyMessage,
-        attr: { role: "status", "aria-live": "polite" },
+        attr: { role: "status", "aria-live": "polite", "aria-atomic": "true" },
+      });
+    } else if (statusText) {
+      this.results.createDiv({
+        cls: "omd-omnibox-status",
+        text: statusText,
+        attr: { role: "status", "aria-live": "polite", "aria-atomic": "true" },
       });
     }
     for (const row of rows) {
@@ -399,12 +433,12 @@ export class Omnibox {
         this.setResultsVisible(false);
         row.action();
       });
-      if (row.file) this.createPinButton(parent, row.file);
+      if (row.file) this.createPinButton(parent, row.file, row.currentPath);
     }
     this.results.createDiv({ cls: "omd-result-detail omd-omnibox-hint", text: hint });
   }
 
-  private createPinButton(parent: HTMLElement, file: TFile): void {
+  private createPinButton(parent: HTMLElement, file: TFile, currentPath?: () => string | null): void {
     const button = parent.createEl("button", { cls: "omd-pin-action", type: "button" });
     const syncState = (pinned: boolean) => {
       const label = pinned ? "Unpin" : "Pin";
@@ -417,13 +451,29 @@ export class Omnibox {
       button.createSpan({ text: label });
     };
     syncState(this.plugin.isNotePinned(file.path));
+    let pending = false;
     button.addEventListener("click", () => {
+      if (pending) return;
+      const path = currentPath?.();
+      const isCurrent = () => !this.disposed && !this.resultPanel.hidden
+        && this.results.contains(button) && path != null && currentPath?.() === path;
+      if (!isCurrent()) return;
+      pending = true;
       button.disabled = true;
-      void this.plugin.toggleNotePinned(file.path).then((pinned) => {
-        syncState(pinned);
-      }).finally(() => {
-        button.disabled = false;
-      });
+      void (async () => {
+        try {
+          const pinned = await this.plugin.toggleNotePinned(path!);
+          if (isCurrent()) syncState(pinned);
+        } catch {
+          if (isCurrent()) {
+            syncState(this.plugin.isNotePinned(path!));
+            new Notice("OMD Home could not save the pinned note. The current pin state may be temporary.");
+          }
+        } finally {
+          pending = false;
+          if (isCurrent()) button.disabled = false;
+        }
+      })();
     });
   }
 

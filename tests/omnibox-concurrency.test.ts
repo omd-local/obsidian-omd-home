@@ -35,6 +35,22 @@ class FakeElement {
   parent: FakeElement | null = null;
   children: FakeElement[] = [];
   text = "";
+  disabled = false;
+  listeners = new Map<string, EventListener>();
+
+  // The reachable preview now appends a real content-search button. Model its
+  // existing DOM boundary rather than bypassing that production action.
+  createEl(_tag: string, options: { text?: string } = {}): FakeElement {
+    return this.createDiv(options);
+  }
+
+  addEventListener(name: string, listener: EventListener): void {
+    this.listeners.set(name, listener);
+  }
+
+  contains(other: FakeElement): boolean {
+    return this === other || this.children.some((child) => child.contains(other));
+  }
 
   empty(): void {
     for (const child of this.children) child.parent = null;
@@ -142,7 +158,11 @@ test("vault preview refresh preserves the query and coalesces changes without as
   assert.equal(host.timers.size, 1);
   for (const [timer, callback] of host.timers) { host.timers.delete(timer); callback(); }
   assert.equal(host.box.input.value, "needle");
-  assert.deepEqual(host.box.results.visibleText(), ["Archive/needle.md"]);
+  assert.deepEqual(host.box.results.visibleText(), [
+    "Archive/needle.md",
+    "Search note contents",
+    "Open Obsidian search. No AI is used.",
+  ]);
   host.box.scheduleVaultPreview();
   host.box.dispose();
   assert.equal(host.timers.size, 0);

@@ -296,6 +296,7 @@ export default class OmdHomePlugin extends Plugin {
   private hostedAiController: AbortController | null = null;
   private hostedCredentialMutation: symbol | null = null;
   private unloaded = false;
+  private noteNavigationIntent: object | null = null;
   private firstUseGuideOpening = false;
   private calendarRefresh: Promise<CalendarSyncSummary> | null = null;
   private calendarRefreshQueued: Promise<CalendarSyncSummary> | null = null;
@@ -1471,6 +1472,18 @@ export default class OmdHomePlugin extends Plugin {
   async openTagSearch(tag: string): Promise<void> {
     const leaf = this.app.workspace.getLeaf("tab");
     await leaf.setViewState({ type: "search", active: true, state: { query: `tag:#${tag}` } });
+    await this.app.workspace.revealLeaf(leaf);
+  }
+
+  async openNoteContentSearch(query: string): Promise<void> {
+    const searchQuery = query.trim();
+    if (!searchQuery || this.unloaded) return;
+    const navigation = {};
+    this.noteNavigationIntent = navigation;
+    const leaf = this.app.workspace.getLeaf("tab");
+    if (this.unloaded || this.noteNavigationIntent !== navigation) return;
+    await leaf.setViewState({ type: "search", active: true, state: { query: searchQuery } });
+    if (this.unloaded || this.noteNavigationIntent !== navigation) return;
     await this.app.workspace.revealLeaf(leaf);
   }
 
@@ -4561,10 +4574,64 @@ export default class OmdHomePlugin extends Plugin {
       cls: "omd-answer-sources",
       attr: { role: "group", "aria-label": "Sources for this answer" },
     });
-    for (const hit of answer.evidence) {
-      const link = sources.createEl("button", { cls: "omd-source-link", type: "button", text: hit.path });
-      link.addEventListener("click", () => void this.app.workspace.openLinkText(hit.path, "", false));
+    if (answer.evidence.length) {
+      sources.createDiv({
+        cls: "omd-result-detail omd-source-note-fallback",
+        text: "Source links open notes only. Exact passage locations are unavailable for these results.",
+      });
     }
+    for (const hit of answer.evidence) {
+      const link = sources.createEl("button", {
+        cls: "omd-source-link",
+        type: "button",
+        text: hit.path,
+        attr: {
+          title: "Open source note; exact passage location unavailable",
+          "aria-label": `${hit.path}. Open source note; exact passage location unavailable`,
+        },
+      });
+      link.addEventListener("click", this.omdSourceOpener(hit.path, output, link));
+    }
+  }
+
+  private omdSourceOpener(path: string, output: HTMLElement, button: HTMLButtonElement): () => void {
+    const vault = this.app.vault;
+    const file = vault.getFileByPath(path);
+    const ownsButton = (): boolean => {
+      if (this.unloaded || !button.isConnected || !output.contains(button)) return false;
+      for (let element: HTMLElement | null = button; element; element = element.parentElement) {
+        if (element.hidden) return false;
+      }
+      return true;
+    };
+    const open = async (): Promise<void> => {
+      const previousNavigation = this.noteNavigationIntent;
+      let expectedNavigation = previousNavigation;
+      const isCurrent = (): boolean => ownsButton() && this.noteNavigationIntent === expectedNavigation;
+      if (!isCurrent()) return;
+      try {
+        const ownsFile = file && this.app.vault === vault && vault.getFileByPath(file.path) === file;
+        if (!isCurrent()) return;
+        if (!ownsFile) {
+          new Notice("This source note is no longer available. Search again to find its current source.");
+          return;
+        }
+        const leaf = this.app.workspace.getLeaf(false);
+        if (!isCurrent()) return;
+        const stillOwnsFile = this.app.vault === vault && vault.getFileByPath(file.path) === file;
+        if (!isCurrent()) return;
+        if (!stillOwnsFile) {
+          new Notice("This source note is no longer available. Search again to find its current source.");
+          return;
+        }
+        expectedNavigation = {};
+        this.noteNavigationIntent = expectedNavigation;
+        await leaf.openFile(file);
+      } catch {
+        if (isCurrent()) new Notice("Could not open this source note. Try again or search for the note.");
+      }
+    };
+    return () => void open();
   }
 
   private renderRetrievalDiagnostics(
