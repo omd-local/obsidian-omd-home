@@ -189,9 +189,10 @@ test("Home note surfaces and vault search results expose the shared pin action",
   assert.match(extractMethodBody(homeSource, "private renderWorkflowNoteRow("), /this\.createPinButton\(actions, note\.file\)/u);
   assert.match(extractMethodBody(homeSource, "private renderFileList("), /this\.createPinButton\(row, file\)/u);
   assert.match(omniboxSource, /void this\.app\.workspace\.openLinkText\(path, "", false\);[\s\S]{0,100}file,/u);
-  assert.match(omniboxSource, /file\.path !== path/u);
-  assert.match(omniboxSource, /this\.app\.vault\.getFileByPath\(path\) !== file/u);
-  assert.match(extractMethodBody(omniboxSource, "private showRows("), /if \(row\.file\) this\.createPinButton\(parent, row\.file\)/u);
+  const preview = extractMethodBody(omniboxSource, "private async preview(");
+  assert.match(preview, /const currentPath = \(\) => !this\.disposed && this\.input\.value\.trim\(\) === query\s*&& file\.path === path && this\.app\.vault\.getFileByPath\(path\) === file \? path : null;/u);
+  assert.match(preview, /action: \(\) => \{\s*if \(currentPath\(\) === null\) return;\s*void this\.app\.workspace\.openLinkText\(path, "", false\);/u);
+  assert.match(extractMethodBody(omniboxSource, "private showRows("), /if \(row\.file\) this\.createPinButton\(parent, row\.file, row\.currentPath\)/u);
   assert.match(mainSource, /onClick\(\(\) => void this\.toggleNotePinned\(file\.path\)\)/u);
   const pinButton = extractMethodBody(homeSource, "private createPinButton(");
   assert.match(pinButton, /"aria-label": `\$\{label\} \$\{file\.basename\}/u);
