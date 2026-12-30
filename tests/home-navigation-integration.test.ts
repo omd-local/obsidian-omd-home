@@ -1,0 +1,324 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import ts from "typescript";
+
+type Harness = Record<string, any>;
+
+const source = process.env.OMD_QA_SOURCE ?? resolve(import.meta.dirname, '..');
+const helperRequire = createRequire(import.meta.url);
+// Real production helpers and the complete Omnibox class execute below. Only
+// Obsidian DOM, TFile, timers and workspace boundaries are synthetic; no native
+// UI, indexing, note-body access or model behavior is claimed by these tests.
+const helperSource = process.env.OMD_QA_HELPERS_SOURCE ?? source;
+function loadHelper(name: string): Harness {
+  const module = { exports: {} as Harness };
+  const code = ts.transpileModule(readFileSync(resolve(helperSource, `src/${name}.ts`), 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  new Function('exports', 'module', 'require', code)(module.exports, module, (name: string) => {
+    assert.equal(name, 'node:os', 'only the existing helper builtin may load');
+    return helperRequire(name);
+  });
+  return module.exports;
+}
+const utils = loadHelper('omnibox-utils');
+const aiHelpers = { ...loadHelper('ai-answer'), ...loadHelper('ai-provider') };
+const main = ts.createSourceFile('main.ts', readFileSync(resolve(source, 'src/main.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+const mainClass = main.statements.find((node) => ts.isClassDeclaration(node) && node.name?.text === 'OmdHomePlugin');
+assert.ok(mainClass && ts.isClassDeclaration(mainClass));
+const methodNames = ['openNoteContentSearch', 'omdSourceOpener', 'renderAiAnswer'];
+const members = methodNames.map((name) => {
+  const member = mainClass.members.find((node) => node.name?.getText(main) === name);
+  assert.ok(member, `Missing production member ${name}`);
+  return member.getText(main);
+});
+const methodCode = ts.transpileModule(`class NavigationHarness { ${members.join('\n')} }`, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+}).outputText;
+const parsed = ts.createSourceFile('omnibox.ts', readFileSync(resolve(source, 'src/omnibox.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+const productionClass = parsed.statements.find((node) => ts.isClassDeclaration(node) && node.name?.text === 'Omnibox');
+assert.ok(productionClass, 'the actual Omnibox class must exist');
+const classCode = ts.transpileModule(productionClass.getText(parsed).replace(/^export\s+/u, ''), {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+}).outputText;
+
+class Element {
+  tag: string;
+  host: Harness;
+  parentElement: Element | null;
+  children: Element[];
+  attributes: Record<string, string>;
+  className: string;
+  text: string;
+  value: string;
+  hidden: boolean;
+  disabled: boolean;
+  listeners: Map<string, Array<(event: Harness) => unknown>>;
+  constructor(tag = 'div', options: Harness = {}, host: Harness) {
+    this.tag = tag; this.host = host; this.parentElement = null; this.children = [];
+    this.attributes = { ...(options.attr ?? {}) }; this.className = options.cls ?? '';
+    this.text = options.text ?? ''; this.value = ''; this.hidden = false; this.disabled = false;
+    this.listeners = new Map();
+  }
+  get isConnected(): boolean {
+    let root: Element = this;
+    while (root.parentElement) root = root.parentElement;
+    return this.host.connectedRoots.has(root);
+  }
+  get childElementCount() { return this.children.length; }
+  get textContent(): string { return this.text + this.children.map((n) => n.textContent).join(''); }
+  set textContent(text: string) { this.empty(); this.text = String(text); }
+  set innerHTML(_value: string) { assert.fail('rendering must use literal text, not HTML'); }
+  createEl(tag: string, options: Harness = {}) { return this.appendChild(new Element(tag, options, this.host)); }
+  createDiv(options: Harness = {}) { return this.createEl('div', options); }
+  createSpan(options: Harness = {}) { return this.createEl('span', options); }
+  appendChild(child: Element) { child.remove(); child.parentElement = this; this.children.push(child); return child; }
+  append(text: string) { const child = new Element('#text', { text: String(text) }, this.host); this.appendChild(child); }
+  empty() { for (const child of this.children) child.parentElement = null; this.children = []; this.text = ''; }
+  remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((n) => n !== this); this.parentElement = null; }
+  contains(other: Element): boolean { return this === other || this.children.some((n) => n.contains(other)); }
+  setAttribute(name: string, value: string) { this.attributes[name] = String(value); }
+  getAttribute(name: string) { return this.attributes[name] ?? null; }
+  removeAttribute(name: string) { delete this.attributes[name]; }
+  toggleClass(name: string, enabled: boolean) { const c = new Set(this.className.split(/\s+/u).filter(Boolean)); if (enabled) c.add(name); else c.delete(name); this.className = [...c].join(' '); }
+  addEventListener(name: string, action: (event: Harness) => unknown) { const list = this.listeners.get(name) ?? []; list.push(action); this.listeners.set(name, list); }
+  emit(name: string, event: Harness = {}) { for (const action of [...(this.listeners.get(name) ?? [])]) action({ preventDefault() {}, currentTarget: this, target: this, ...event }); }
+  focus() { this.host.focusCalls += 1; this.host.activeElement = this; }
+  setSelectionRange() {}
+  descendants(): Element[] { return this.children.flatMap((n) => [n, ...n.descendants()]); }
+  visible(): boolean { return !this.hidden && (!this.parentElement || this.parentElement.visible()); }
+}
+
+function file(path: string, mtime = 1) {
+  const basename = path.split('/').at(-1)!.replace(/\.md$/u, '');
+  return { path, basename, extension: 'md', stat: { mtime, ctime: 0, size: 0 } };
+}
+function matches(n: number) { return Array.from({ length: n }, (_, i) => file(`Inbox/needle ${i}.md`, i)); }
+function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
+  const h: Harness = { files: [...initial], timers: new Map(), events: new Map(), nextTimer: 0,
+    focusCalls: 0, activeElement: { sentinel: true }, reads: 0, bodyReads: 0,
+    asks: [], opened: [], pinned: new Set(), toggles: [], notices: [], commandsRun: [],
+    visibility: [], reentrantVisibility: null, connectedRoots: new Set(), navigations: [], reveals: [] };
+  const clock = {
+    setTimeout(callback: () => void) { const id = ++h.nextTimer; h.timers.set(id, callback); return id; },
+    clearTimeout(id: number) { h.timers.delete(id); },
+  };
+  const app: Harness = {
+    commands: { commands, executeCommandById(id: string) { h.commandsRun.push(id); return true; } },
+    vault: {
+      getMarkdownFiles() { h.reads += 1; return [...h.files]; },
+      getFileByPath(path: string) { return h.files.find((f: Harness) => f.path === path) ?? null; },
+      read() { h.bodyReads += 1; assert.fail('keyword preview must not read note bodies'); },
+      cachedRead() { h.bodyReads += 1; assert.fail('keyword preview must not read note bodies'); },
+      on(name: string, callback: () => void) { const ref = { name, callback }; const refs = h.events.get(name) ?? []; refs.push(ref); h.events.set(name, refs); return ref; },
+      offref(ref: Harness) { h.events.set(ref.name, (h.events.get(ref.name) ?? []).filter((item: Harness) => item !== ref)); },
+    },
+    workspace: { openLinkText(...args: unknown[]) { h.opened.push(args); } },
+  };
+  const mainDeps = { ...aiHelpers, Notice: class { constructor(message: string) { h.notices.push(message); } } };
+  const navigation = new Function(...Object.keys(mainDeps), `${methodCode}\nreturn new NavigationHarness();`)(...Object.values(mainDeps));
+  navigation.app = app;
+  navigation.unloaded = false;
+  navigation.noteNavigationIntent = null;
+  navigation.copyAiAnswer = () => assert.fail('copy is outside this integration');
+  navigation.renderRetrievalDiagnostics = () => {};
+  app.workspace.getLeaf = (kind: string | boolean) => ({
+    async setViewState(state: Harness) { h.navigations.push({ kind, state }); },
+    async openFile(file: Harness) { h.opened.push(file); },
+  });
+  app.workspace.revealLeaf = (leaf: Harness) => { h.reveals.push(leaf); };
+  h.navigation = navigation;
+  h.app = app;
+  const plugin: Harness = {
+    manifest: { id: 'omd-home' }, settings: {},
+    openNoteContentSearch: navigation.openNoteContentSearch.bind(navigation),
+    isNotePinned(path: string) { return h.pinned.has(path); },
+    async toggleNotePinned(path: string) { h.toggles.push(path); if (h.pinned.has(path)) h.pinned.delete(path); else h.pinned.add(path); return h.pinned.has(path); },
+    async askOmd(query: string, output: Element, signal: AbortSignal) { h.asks.push({ query, signal }); output.createDiv({ text: `answer:${query}` }); },
+    openCaptureModal() { assert.fail('preview must not start capture'); },
+    captureWithOmd() { assert.fail('preview must not capture'); },
+  };
+  const dependencies = { createDiv: (options: Harness) => new Element('div', options, h), window: clock,
+    Notice: class { constructor(message: string) { h.notices.push(message); } }, setIcon() {},
+    captureRequestFromSettings() { assert.fail('keyword tests must not construct capture requests'); }, ...utils };
+  const Omnibox = new Function(...Object.keys(dependencies), `${classCode}\nreturn Omnibox;`)(...Object.values(dependencies));
+  const box = new Omnibox(app, plugin, (visible: boolean) => { h.visibility.push(visible); h.reentrantVisibility?.(visible); });
+  box.render();
+  h.connectedRoots.add(box.root);
+  h.plugin = plugin; h.box = box; h.root = box.root; h.input = box.input; h.results = box.results; h.panel = box.resultPanel;
+  h.emitVault = (name: string) => { for (const ref of [...(h.events.get(name) ?? [])]) ref.callback(); };
+  h.flush = async () => {
+    let count = 0;
+    while (h.timers.size) { assert.ok(++count < 20, 'timers must settle'); const [id, callback] = h.timers.entries().next().value; h.timers.delete(id); callback(); }
+    await Promise.resolve(); await Promise.resolve();
+  };
+  h.query = async (value: string) => { h.input.value = value; h.input.emit('input'); await h.flush(); };
+  return h;
+}
+const byClass = (h: Harness, cls: string): Element[] => h.results.descendants().filter((n: Element) => n.className.split(/\s+/u).includes(cls));
+const rows = (h: Harness) => byClass(h, 'omd-result-row').filter((n) => n.textContent !== 'Search note contents');
+const bodySearch = (h: Harness) => {
+  const button = byClass(h, 'omd-result-row').find((n) => n.textContent === 'Search note contents');
+  assert.ok(button, 'the content-search action must exist');
+  return button;
+};
+const pins = (h: Harness) => byClass(h, 'omd-pin-action');
+const status = (h: Harness) => h.results.descendants().filter((n: Element) => n.getAttribute('role') === 'status' && n.visible());
+function countStatus(h: Harness, text: string) {
+  const nodes = status(h); assert.equal(nodes.length, 1, 'exactly one visible live status');
+  const node = nodes[0]; assert.equal(node.textContent, text); assert.equal(node.getAttribute('aria-live'), 'polite'); assert.equal(node.getAttribute('aria-atomic'), 'true');
+  assert.notEqual(node.tag, 'button'); assert.equal(node.descendants().filter((n: Element) => n.tag === 'button').length, 0, 'live count must not wrap result or pin buttons');
+  for (const button of h.results.descendants().filter((n: Element) => n.tag === 'button')) { assert.notEqual(button.getAttribute('role'), 'status'); assert.equal(button.getAttribute('aria-live'), null); }
+  assert.equal(h.panel.getAttribute('role'), null); assert.equal(h.results.getAttribute('aria-live'), null);
+}
+function deferred() {
+  let resolve!: (value?: unknown) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<unknown>((yes, no) => { resolve = (value) => yes(value); reject = no; });
+  return { promise, resolve, reject };
+}
+async function settle() { for (let i = 0; i < 8; i += 1) await Promise.resolve(); }
+async function fixture(n = 1) {
+  const h = harness(matches(n)); await h.query('needle'); return h;
+}
+
+
+function answer(h: Harness, evidence = [{ path: h.files[0]?.path ?? 'Inbox/source.md' }]) {
+  const output = new Element('div', {}, h);
+  h.connectedRoots.add(output);
+  h.navigation.renderAiAnswer(output, {
+    provider: 'ollama', model: 'synthetic-model', text: 'Synthetic answer', evidence,
+  }, 120, 'synthetic://offline');
+  return output;
+}
+const sourceButton = (output: Element) => {
+  const button = output.descendants().find((n) => n.className === 'omd-source-link');
+  assert.ok(button, 'the rendered answer source must exist');
+  return button;
+};
+
+test('capped title counts, note rows, Pin actions and the body-search action compose without body reads', async () => {
+  const h = await fixture(12);
+  countStatus(h, 'Showing 7 of 12 title/path matches.');
+  assert.equal(rows(h).length, 7); assert.equal(pins(h).length, 7);
+  assert.ok(bodySearch(h)); assert.equal(h.reads, 1);
+  assert.equal(bodySearch(h).getAttribute('title'), 'Open Obsidian search with this query. No AI is used.');
+  assert.equal(h.bodyReads, 0); assert.deepEqual(h.asks, []); assert.equal(h.focusCalls, 0);
+});
+
+test('empty and singular title previews retain one independent body-search action', async () => {
+  const h = harness([]); await h.query('needle');
+  countStatus(h, 'No matching notes'); assert.equal(rows(h).length, 0); assert.ok(bodySearch(h));
+  h.files.push(file('needle.md')); await h.query('needle');
+  countStatus(h, 'Showing 1 title/path match.'); assert.equal(rows(h).length, 1); assert.equal(pins(h).length, 1);
+});
+
+test('the actual content-search method opens one pending native search with the query, then hides the preview', async () => {
+  const h = await fixture(2); const gate = deferred(); let calls = 0;
+  h.app.workspace.getLeaf = (kind: string | boolean) => ({ setViewState(state: Harness) { calls += 1; h.navigations.push({ kind, state }); return gate.promise; } });
+  const button = bodySearch(h); button.emit('click'); button.emit('click');
+  assert.equal(calls, 1); assert.equal(button.disabled, true);
+  assert.deepEqual(h.navigations, [{ kind: 'tab', state: { type: 'search', active: true, state: { query: 'needle' } } }]);
+  gate.resolve(); await settle();
+  assert.equal(h.reveals.length, 1); assert.equal(h.panel.hidden, true); assert.equal(h.input.value, 'needle');
+  assert.equal(h.bodyReads, 0); assert.deepEqual(h.asks, []);
+});
+
+test('body-search rejection preserves the query and current count while allowing retry', async () => {
+  const h = await fixture(1);
+  h.app.workspace.getLeaf = () => ({ async setViewState() { throw new Error('synthetic workspace failure'); } });
+  const button = bodySearch(h); button.emit('click'); await settle();
+  assert.equal(button.disabled, false); assert.equal(h.panel.hidden, false); assert.equal(h.input.value, 'needle');
+  countStatus(h, 'Showing 1 title/path match.');
+  assert.deepEqual(h.notices, ['Could not open Obsidian search. Your query is still available; try again.']);
+});
+
+test('retained title, Pin and body-search callbacks all reject a changed query before refresh', async () => {
+  const h = await fixture(1); const row = rows(h)[0]; const pin = pins(h)[0]; const search = bodySearch(h);
+  h.input.value = 'different'; row.emit('click'); pin.emit('click'); search.emit('click'); await settle();
+  assert.deepEqual(h.opened, []); assert.deepEqual(h.toggles, []); assert.deepEqual(h.navigations, []);
+});
+
+test('a later source-note action suppresses reveal from an older pending body search', async () => {
+  const h = await fixture(1); const gate = deferred();
+  h.app.workspace.getLeaf = (kind: string | boolean) => kind === 'tab'
+    ? { setViewState() { return gate.promise; } }
+    : { async openFile(file: Harness) { h.opened.push(file); } };
+  bodySearch(h).emit('click'); const output = answer(h); sourceButton(output).emit('click'); await settle();
+  gate.resolve(); await settle();
+  assert.deepEqual(h.opened, [h.files[0]]); assert.deepEqual(h.reveals, []);
+});
+
+test('workspace reentry into a newer body search cancels the older source-note opening', async () => {
+  const h = await fixture(1); let reentered = false;
+  h.app.workspace.getLeaf = (kind: string | boolean) => {
+    if (kind === false && !reentered) { reentered = true; void h.navigation.openNoteContentSearch('newer query'); }
+    return { async setViewState(state: Harness) { h.navigations.push(state); }, async openFile(file: Harness) { h.opened.push(file); } };
+  };
+  sourceButton(answer(h)).emit('click'); await settle();
+  assert.deepEqual(h.opened, []); assert.equal(h.navigations[0].state.query, 'newer query'); assert.equal(h.reveals.length, 1);
+});
+
+test('the reached answer renderer states note-only navigation and omits fallback text without evidence', async () => {
+  const h = await fixture(1); const output = answer(h); const button = sourceButton(output);
+  assert.match(output.textContent, /Source links open notes only\. Exact passage locations are unavailable for these results\./u);
+  assert.equal(button.textContent, h.files[0].path);
+  assert.equal(button.getAttribute('title'), 'Open source note; exact passage location unavailable');
+  assert.equal(button.getAttribute('aria-label'), `${h.files[0].path}. Open source note; exact passage location unavailable`);
+  assert.doesNotMatch(answer(h, []).textContent, /Exact passage locations/u);
+});
+
+test('hidden ancestor ownership blocks a retained source callback while renamed original identity remains usable', async () => {
+  const h = await fixture(1); const output = answer(h); const button = sourceButton(output);
+  const owner = new Element('div', {}, h); h.connectedRoots.add(owner); owner.appendChild(output); owner.hidden = true;
+  button.emit('click'); await settle(); assert.deepEqual(h.opened, []); assert.deepEqual(h.notices, []);
+  owner.hidden = false; h.files[0].path = 'Renamed/needle.md'; button.emit('click'); await settle();
+  assert.deepEqual(h.opened, [h.files[0]]);
+});
+
+test('same-path replacement refuses source and Pin actions without changing another row', async () => {
+  const h = await fixture(2); const old = h.files.find((f: Harness) => f.path === 'Inbox/needle 1.md');
+  const output = answer(h, [{ path: old.path }]); const stalePin = pins(h)[0];
+  h.files = h.files.map((f: Harness) => f === old ? file(old.path, 5) : f);
+  stalePin.emit('click'); sourceButton(output).emit('click'); await settle();
+  assert.deepEqual(h.toggles, []); assert.deepEqual(h.opened, []);
+  assert.deepEqual(h.notices, ['This source note is no longer available. Search again to find its current source.']);
+  pins(h)[1].emit('click'); await settle(); assert.equal(h.toggles.length, 1);
+});
+
+test('pending Pin settlement cannot rewrite a replaced preview or interfere with its body-search action', async () => {
+  const h = await fixture(2); const gate = deferred(); h.plugin.toggleNotePinned = () => gate.promise;
+  const oldPin = pins(h)[0]; oldPin.emit('click'); assert.equal(oldPin.disabled, true);
+  await h.query('needle'); const newPin = pins(h)[0]; const search = bodySearch(h);
+  const before = { text: oldPin.textContent, pressed: oldPin.getAttribute('aria-pressed'), disabled: oldPin.disabled };
+  gate.resolve(true); await settle();
+  assert.deepEqual({ text: oldPin.textContent, pressed: oldPin.getAttribute('aria-pressed'), disabled: oldPin.disabled }, before);
+  assert.equal(newPin.disabled, false); assert.equal(newPin.getAttribute('aria-pressed'), 'false'); assert.equal(search.disabled, false);
+  countStatus(h, 'Showing 2 title/path matches.');
+});
+
+test('failed Pin persistence reports the current state while count and independent body search remain available', async () => {
+  const h = await fixture(1); const path = h.files[0].path;
+  h.plugin.toggleNotePinned = () => { h.pinned.add(path); throw new Error('synthetic persistence failure'); };
+  const pin = pins(h)[0]; pin.emit('click'); await settle();
+  assert.equal(pin.textContent, 'Unpin'); assert.equal(pin.disabled, false); assert.equal(bodySearch(h).disabled, false);
+  countStatus(h, 'Showing 1 title/path match.');
+  assert.deepEqual(h.notices, ['OMD Home could not save the pinned note. The current pin state may be temporary.']);
+});
+
+for (const boundary of [1, 2]) test(`identity lookup ${boundary} reentry preserves the newer body search and retires source notices`, async () => {
+  const h = await fixture(1); const output = answer(h); const button = sourceButton(output);
+  const lookup = h.app.vault.getFileByPath.bind(h.app.vault); let calls = 0;
+  h.app.vault.getFileByPath = (path: string) => {
+    calls += 1;
+    if (calls === boundary) void h.navigation.openNoteContentSearch(`newer lookup ${boundary}`);
+    return lookup(path);
+  };
+  button.emit('click'); await settle();
+  assert.deepEqual(h.opened, []); assert.deepEqual(h.notices, []);
+  assert.equal(h.navigations[0].state.state.query, `newer lookup ${boundary}`);
+  assert.equal(h.reveals.length, 1);
+});
