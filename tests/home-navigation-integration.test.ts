@@ -194,6 +194,57 @@ function answer(h: Harness, evidence = [{ path: h.files[0]?.path ?? 'Inbox/sourc
   }, 120, 'synthetic://offline');
   return output;
 }
+
+test('grouped Ask evidence labels two notes as one original source and keeps both real navigation callbacks', async () => {
+  const paths = ['A/Clip.md', 'B/Clip.md'];
+  const h = harness(paths.map((path) => file(path)));
+  const evidence = paths.map((path) => ({ path, title: 'Clip', score: 1, evidence: path, source_group: 'g1' }));
+  const output = answer(h, evidence);
+  assert.match(output.textContent, /2 notes · 1 source/u);
+  const buttons = output.descendants().filter((n) => n.className === 'omd-source-link');
+  assert.deepEqual(buttons.map((button) => button.textContent), paths);
+  for (const button of buttons) { button.emit('click'); await settle(); }
+  assert.deepEqual(h.opened, h.files);
+  assert.match(output.textContent, /Source links open notes only/u);
+});
+
+test('legacy ungrouped Ask evidence retains the independent source count', async () => {
+  const paths = ['A/Clip.md', 'B/Clip.md'];
+  const h = harness(paths.map((path) => file(path)));
+  const output = answer(h, paths.map((path) => ({ path })));
+  assert.match(output.textContent, /2 sources/u);
+  assert.doesNotMatch(output.textContent, /2 notes · 1 source/u);
+});
+
+test('grouped citation keeps original file identity through rename and refuses a same-name replacement', async () => {
+  const original = file('A/Clip.md');
+  const other = file('B/Clip.md');
+  const h = harness([original, other]);
+  const output = answer(h, [original, other].map(({ path }) => ({ path, source_group: 'g1' })));
+  const buttons = output.descendants().filter((n) => n.className === 'omd-source-link');
+  original.path = 'Moved/Clip.md';
+  h.files.push(file('A/Clip.md'));
+  buttons[0].emit('click'); await settle();
+  assert.deepEqual(h.opened, [original], 'rename may follow only the captured original identity');
+  h.files = h.files.filter((candidate: Harness) => candidate !== original);
+  h.files.push(file('Moved/Clip.md'));
+  buttons[0].emit('click'); await settle();
+  assert.deepEqual(h.opened, [original], 'neither old-path nor moved-path replacements may open');
+  assert.deepEqual(h.notices, ['This source note is no longer available. Search again to find its current source.']);
+});
+
+test('grouped citation rechecks identity after workspace getLeaf reentry', async () => {
+  const original = file('A/Clip.md');
+  const h = harness([original, file('B/Clip.md')]);
+  const output = answer(h, h.files.map(({ path }: Harness) => ({ path, source_group: 'g1' })));
+  h.app.workspace.getLeaf = () => {
+    h.files = h.files.map((candidate: Harness) => candidate === original ? file(original.path) : candidate);
+    return { async openFile(item: Harness) { h.opened.push(item); } };
+  };
+  sourceButton(output).emit('click'); await settle();
+  assert.deepEqual(h.opened, []);
+  assert.deepEqual(h.notices, ['This source note is no longer available. Search again to find its current source.']);
+});
 const sourceButton = (output: Element) => {
   const button = output.descendants().find((n) => n.className === 'omd-source-link');
   assert.ok(button, 'the rendered answer source must exist');

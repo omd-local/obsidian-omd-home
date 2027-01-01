@@ -26,7 +26,7 @@ import {
   selectedAiModel,
 } from "./ai-provider.ts";
 import {
-  answerSourceCount,
+  answerEvidenceLabel,
   formatAiAnswerForClipboard,
   formatAnswerElapsedTime,
   scopedAiAnswerText,
@@ -4547,8 +4547,7 @@ export default class OmdHomePlugin extends Plugin {
     const provider = isStoredAiProvider(answer.provider) ? aiProviderLabel(answer.provider) : answer.provider;
     header.createSpan({ text: `${provider} / ${answer.model}` });
     const actions = header.createDiv({ cls: "omd-answer-actions" });
-    const sourceCount = answerSourceCount(answer);
-    actions.createSpan({ text: `${sourceCount} ${sourceCount === 1 ? "source" : "sources"}` });
+    actions.createSpan({ text: answerEvidenceLabel(answer) });
     if (answer.retrieval_mode) {
       const retrievalLabel = answer.retrieval_mode === "hybrid" ? "Keyword + semantic search" : "Keyword search";
       actions.createSpan({
