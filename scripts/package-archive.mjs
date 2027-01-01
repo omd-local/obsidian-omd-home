@@ -1,18 +1,49 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024;
 
-// A filename alone must never exempt an unreviewed file from the public allowlist.
-export function isAppleDoubleSidecar(path, info = lstatSync(path)) {
-  const name = basename(path);
-  if (!name.startsWith("._") || info.isSymbolicLink() || !info.isFile() || info.size < 38 || info.size > 1024 * 1024) return false;
+function sameFile(left, right) {
+  return ["dev", "ino", "mode", "size", "mtimeMs", "ctimeMs"].every(key => left[key] === right[key]);
+}
+
+function readRegularFile(path, maxBytes, expected) {
+  if (!constants.O_NOFOLLOW) throw new Error("Packaging requires no-follow file descriptors.");
+  let descriptor;
   try {
+    descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch (error) {
+    if (error.code === "ELOOP") throw new Error("Archive member must not be a symlink.", { cause: error });
+    throw error;
+  }
+  try {
+    const info = fstatSync(descriptor);
+    if (!info.isFile() || info.size > maxBytes || (expected && !sameFile(info, expected))) {
+      throw new Error("Archive file changed or is not a bounded regular file.");
+    }
+    const data = readFileSync(descriptor);
+    const after = fstatSync(descriptor);
+    const current = lstatSync(path);
+    if (data.length !== info.size || !sameFile(info, after) || !current.isFile() || !sameFile(info, current)) {
+      throw new Error("Archive file changed while being read.");
+    }
+    return { data, info };
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+// A filename alone must never exempt an unreviewed file from the public allowlist.
+export function isAppleDoubleSidecar(path, expected) {
+  const name = basename(path);
+  if (!name.startsWith("._")) return false;
+  try {
+    const { data } = readRegularFile(path, 1024 * 1024, expected);
+    if (data.length < 38) return false;
     const original = lstatSync(join(dirname(path), name.slice(2)));
     if (original.isSymbolicLink() || (!original.isFile() && !original.isDirectory())) return false;
-    const data = readFileSync(path);
     if (data.readUInt32BE(0) !== 0x00051607 || data.readUInt32BE(4) !== 0x00020000) return false;
     const count = data.readUInt16BE(24);
     const tableEnd = 26 + count * 12;
@@ -70,19 +101,21 @@ export function reviewedTar(root, members, prefix) {
       const parts = file.split("/");
       for (const [position, part] of parts.entries()) {
         path = join(path, part);
-        const info = lstatSync(path);
-        if (info.isSymbolicLink()) throw new Error(`Archive member must not be a symlink: ${file}`);
-        if (position < parts.length - 1 ? !info.isDirectory() : !info.isFile()) throw new Error(`Archive member must be a regular file: ${file}`);
-        if (position === parts.length - 1) bytes += info.size;
+        if (position < parts.length - 1) {
+          const info = lstatSync(path);
+          if (info.isSymbolicLink()) throw new Error(`Archive member must not be a symlink: ${file}`);
+          if (!info.isDirectory()) throw new Error(`Archive member parent must be a directory: ${file}`);
+        }
       }
-      if (bytes > MAX_ARCHIVE_BYTES - 1024 * 1024) throw new Error("Reviewed archive exceeds the packaging size limit.");
-      const hash = git(["hash-object", "-w", "--stdin"], { input: readFileSync(path) }).trim();
+      const { data, info } = readRegularFile(path, MAX_ARCHIVE_BYTES - 1024 * 1024 - bytes);
+      bytes += info.size;
+      const hash = git(["hash-object", "-w", "--stdin"], { input: data }).trim();
       index.push(`${mode} ${hash}\t${file}\0`);
     }
     git(["update-index", "-z", "--index-info"], { input: index.join("") });
     const tree = git(["write-tree"]).trim();
     return git(["-c", "tar.umask=0022", "archive", "--format=tar", `--prefix=${prefix}/`, tree], { encoding: null });
   } finally {
-    rmSync(repository, { recursive: true, force: true });
+    rmSync(repository, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
   }
 }
