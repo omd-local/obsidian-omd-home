@@ -12,7 +12,7 @@ Follow **prepare a vault → install the plugin → install the OMD backend → 
 in sections **1 → 2 → 4–6**. Skip section 3 unless you choose manual installation.
 Transcription, AI, and Apple Calendar are optional additions afterward.
 
-This guide pairs **OMD Home 0.2.9** with the separately installed **OMD CLI 0.3.0b6 beta**
+This guide pairs **OMD Home 0.2.9** with the separately installed **OMD CLI 0.3.0b7 beta**
 for basic Capture and optional DeepSeek. The plugin provides the Obsidian interface;
 the backend converts sources. Installing the plugin does not install the backend
 or models. OMD's separate browser UI is deferred and is not needed for Home.
@@ -155,7 +155,7 @@ References: [Obsidian's settings directory](https://obsidian.md/help/data-storag
 <a id="install-backend"></a>
 
 **Capture needs a separately installed local OMD CLI.** Home, existing notes and Markdown calendar events work before it is installed.
-Use [OMD **0.3.0b6**](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) for both Capture and optional DeepSeek.
+Use [OMD **0.3.0b7**](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b7) for both Capture and optional DeepSeek.
 Follow the [backend macOS CLI guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md).
 Start with [OMD Companion](companion-install.md), or use the Homebrew and
 [Python wheel alternatives](#python-wheel) below for an existing CLI environment.
@@ -163,7 +163,7 @@ Homebrew and its Python/conversion dependencies may require current Command Line
 the Python core wheel does not install those dependencies or require a native app.
 
 Follow [OMD Companion](companion-install.md), choose **Capture + Calendar**, then
-return to section 4B to check OMD. A compatible existing engine skips installation.
+return to section 4B to check OMD. A compatible existing engine skips installation. If it reuses an older version and you want to use this guide’s b7 pairing, follow the upgrade steps below.
 If Homebrew is not installed, that optional Capture route stops and links its
 official setup; the offline **Calendar only** choice does not require it.
 If you complete that route, skip the manual CLI installation in 4A.
@@ -205,7 +205,7 @@ omd doctor
 omd capabilities --json
 ```
 
-Confirm **0.3.0b6**, protocol **1**, and `build_revision` matching the [published source revision](first-install-beta.md#engine-release-provenance) for the paired test. Optional missing models,
+Confirm **0.3.0b7**, protocol **1**, and `build_revision` matching the [published source revision](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b7/build-info.json) for the current recommended pair. The Home 0.2.9 release bridge with b7 passed local HTML/PDF capture checks on 2027-01-01; earlier b6 verification records refer to their original build. Optional missing models,
 OCR or transcription tools in `doctor` do not make every basic feature unavailable;
 follow the requirements for the feature you are testing. If no `omd` executable is
 available, complete installation before trying Capture. Upgrade an existing Homebrew installation with:
@@ -231,19 +231,19 @@ if Python is missing, download and finish the installer from
 [python.org for macOS](https://www.python.org/downloads/macos/), open a new Terminal,
 and check again. Use Python 3.10+ for the core, or 3.11+ for optional Pillow 13 tools.
 
-1. Download the [OMD 0.3.0b6 wheel](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b6/omd-0.3.0b6-py3-none-any.whl), [SHA256SUMS](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b6/SHA256SUMS), and [build-info.json](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b6/build-info.json) from the same [Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b6) into one folder. In Terminal, type `cd `, drag that folder from Finder, then press Return. Run `shasum -a 256 omd-0.3.0b6-py3-none-any.whl build-info.json` and compare both full hashes with their entries in `SHA256SUMS`; stop if either differs. Record `source_revision` from `build-info.json`. These checks establish file consistency, not a signed installer.
+1. Download the [OMD 0.3.0b7 wheel](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b7/omd-0.3.0b7-py3-none-any.whl), [SHA256SUMS](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b7/SHA256SUMS), and [build-info.json](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b7/build-info.json) from the same [Release](https://github.com/omd-local/markdown-everything/releases/tag/v0.3.0b7) into one folder. In Terminal, type `cd `, drag that folder from Finder, then press Return. Run `shasum -a 256 omd-0.3.0b7-py3-none-any.whl build-info.json` and compare both full hashes with their entries in `SHA256SUMS`; stop if either differs. Record `source_revision` from `build-info.json`. These checks establish file consistency, not a signed installer.
 2. Create a dedicated environment and install the downloaded wheel:
 
    ```bash
-   python3 -m venv "$HOME/.local/share/omd/b6"
-   "$HOME/.local/share/omd/b6/bin/python" -m pip install ./omd-0.3.0b6-py3-none-any.whl
-   "$HOME/.local/share/omd/b6/bin/omd" --version
-   "$HOME/.local/share/omd/b6/bin/omd" capabilities --json
-   "$HOME/.local/share/omd/b6/bin/omd" doctor
+   python3 -m venv "$HOME/.local/share/omd/b7"
+   "$HOME/.local/share/omd/b7/bin/python" -m pip install ./omd-0.3.0b7-py3-none-any.whl
+   "$HOME/.local/share/omd/b7/bin/omd" --version
+   "$HOME/.local/share/omd/b7/bin/omd" capabilities --json
+   "$HOME/.local/share/omd/b7/bin/omd" doctor
    ```
 
-   If that directory already exists, choose a new directory and replace every path consistently; preserve the working environment for rollback. Confirm **0.3.0b6**, protocol **1**, and `build_revision` matching the [published source revision](first-install-beta.md#engine-release-provenance).
-3. Continue to section 4B using this environment's absolute `bin/omd` path. The wheel contains core CLI code, not Python, converters, OCR, transcription or models. For common PDF/Office/web converters, use the command in the [engine wheel guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md#install-the-release-wheel-in-an-isolated-environment), with this environment's `bin/python -m pip` path. Install only what your sources need and rerun this environment's `omd doctor`; do not use `sudo pip`.
+   If that directory already exists, choose a new directory and replace every path consistently; preserve the working environment for rollback. Confirm **0.3.0b7**, protocol **1**, and `build_revision` matching the [published source revision](https://github.com/omd-local/markdown-everything/releases/download/v0.3.0b7/build-info.json).
+3. Continue to section 4B using this environment's absolute `bin/omd` path. The wheel contains core CLI code, not Python, converters, OCR, transcription or models. For common PDF/Office/web converters, use the command in the [engine wheel guide](https://github.com/omd-local/markdown-everything/blob/main/docs/macos-engine.md#install-the-release-wheel-in-an-isolated-environment), with this environment's `bin/python -m pip` path. Install only what your sources need and rerun this environment's `omd doctor`; do not use `sudo pip`. The b7 wheel route uses the explicitly pinned patched Pillow source backport for optional document tools. Follow its [installation and verification policy](https://github.com/omd-local/markdown-everything/blob/main/docs/pillow-backport.md), including the documented raw scanner exception and backport review expiry; use the exact verified source asset.
 
 ### 4B. Connect from Obsidian
 
@@ -341,7 +341,7 @@ command -v mlx_whisper
 
 It should print the program path. Already installed? Use this check and continue with the model check below. Video URL capture also needs `yt-dlp` (`brew install yt-dlp`); it is unnecessary for a local recording. See the official [pipx installation guide](https://pipx.pypa.io/latest/how-to/install-pipx.html) and [Homebrew Python formula](https://formulae.brew.sh/formula/python@3.12).
 
-**Install the model separately in Terminal before using audio Capture.** OMD b6's default Apple Silicon model is `mlx-community/whisper-large-v3-turbo`. Installing the Whisper program does not install its model. This optional download needs network access, disk space and time; it does not require Ollama or a cloud AI account.
+**Install the model separately in Terminal before using audio Capture.** This Apple Silicon setup uses `mlx-community/whisper-large-v3-turbo`; install the exact model your OMD configuration selects. Installing the Whisper program does not install its model. This optional download needs network access, disk space and time; it does not require Ollama or a cloud AI account.
 
 1. Choose a **10–30 second local recording** you have permission to use. In Finder, select the file and press **⌥⌘C** to copy its full path.
 2. Replace `/absolute/path/to/short-recording.m4a` below with that path, retaining the quotes. Run the complete command in Terminal, outside Obsidian:
@@ -387,7 +387,7 @@ Cloud answers need a separate account or developer API access and may incur char
 |---|---|
 | **Ollama Cloud** | Follow the [official Cloud guide](https://docs.ollama.com/cloud) for `ollama signin` and a cloud model. Select Ollama Cloud under AI answers, Check setup, and a model. Ollama local-only mode must be off. |
 | **OpenAI API / Anthropic API** | Select the provider under AI answers, paste a real developer API key into **Developer key**, and select **Save & check** to store it in macOS Keychain and check access; then select a model. ChatGPT / Claude subscriptions do not include API credit. |
-| **DeepSeek API** | Use the same OMD 0.3.0b6 backend installed in section 4. Follow [the checks below](#deepseek-candidate) to configure a key, enable **Allow DeepSeek API answers**, run **Check setup**, and approve each request preview. |
+| **DeepSeek API** | Use the same OMD 0.3.0b7 backend installed in section 4. Follow [the checks below](#deepseek-candidate) to configure a key, enable **Allow DeepSeek API answers**, run **Check setup**, and approve each request preview. |
 
 After enabling the selected provider's **Allow … answers**, inspect each question's destination, model, and bounded evidence excerpts before explicitly approving it. Cancel sends nothing; no other provider is chosen automatically. Only the question and approved excerpts are sent, and retrieval stays local. Writing, link/tag proposals, and embeddings still use local Ollama.
 
@@ -395,9 +395,9 @@ After enabling the selected provider's **Allow … answers**, inspect each quest
 
 ### 9A. Optional: set up DeepSeek API
 
-Use the same **OMD 0.3.0b6** backend from section 4; no second engine installation is needed.
+Use the same **OMD 0.3.0b7** backend from section 4; no second engine installation is needed.
 
-1. Under **Settings → OMD Home → Capture and processing**, select **Check again**. Confirm Home uses b6. To inspect the disclosure directly, run that same executable's `capabilities --json` in Terminal and check `hosted_ai_disclosure.providers.deepseek.status` is `ready`. Missing, unverified or expired disclosures still block setup and requests; readiness does not establish key or model access. The review is dated 2026-11-18 and expires 2027-02-16.
+1. Under **Settings → OMD Home → Capture and processing**, select **Check again**. Confirm Home uses b7, or the compatible engine you intentionally selected. To inspect the disclosure directly, run that same executable's `capabilities --json` in Terminal and check `hosted_ai_disclosure.providers.deepseek.status` is `ready`. Missing, unverified or expired disclosures still block setup and requests; readiness does not establish key or model access. The b7 disclosure review is dated 2026-11-18 and expires 2027-02-16; verify the actual capability response for later builds.
 2. Open **AI answers**, choose **DeepSeek API**, enable **Allow DeepSeek API answers**, and use **Developer key → Save & check**. Select a model actually returned for your account and run **Check setup**. Access to `deepseek-flash` or `deepseek-v4-pro` is not guaranteed for every account.
 3. Ask about one test note. In **Send selected excerpts?**, check the provider, model, `api.deepseek.com`, excerpts and **Data handling**. Choose **Cancel** to check that nothing is sent. Submit again and choose **Send and answer** in the fresh preview; the answer should retain citations. No Vault evidence is sent before approval or when disclosure/key/model checks fail.
 

@@ -244,7 +244,9 @@ test("a newly paired plugin and helper use the same source instead of instructio
 test("Calendar setup guides compare package metadata without pinning an earlier candidate", () => {
   const download = readFileSync("docs/calendar-helper-download.md", "utf8");
   assert.doesNotMatch(download, /\b[a-f0-9]{40}\b|\/actions\/runs\/\d+/iu);
-  for (const file of ["README.md", "README.zh-CN.md", "docs/first-install-beta.md", "docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
+  assert.match(readFileSync("README.md", "utf8"), /docs\/home-reference\.md#apple-calendar-setup/u);
+  assert.match(readFileSync("README.zh-CN.md", "utf8"), /docs\/home-reference\.zh-CN\.md#apple-日历设置/u);
+  for (const file of ["docs/home-reference.md", "docs/home-reference.zh-CN.md", "docs/first-install-beta.md", "docs/getting-started-mac.md", "docs/getting-started-mac.en.md"]) {
     const paragraph = readFileSync(file, "utf8").split(/\n\s*\n/u).find(text => text.includes("calendar-helper-download.md"));
     assert.ok(paragraph, file);
     assert.match(paragraph, /source_commit/u, file);
