@@ -33,12 +33,29 @@ test("Companion validates universal signing and safety capabilities before prepa
   const setup = fixture(t);
   validateCompanionBinary(setup.binaryPath, setup.run);
   assert.deepEqual(setup.calls.map(call => call.args), [
-    [setup.binaryPath, "-verify_arch", "arm64", "x86_64"],
+    [setup.binaryPath, "-verify_arch", "arm64"],
+    [setup.binaryPath, "-verify_arch", "x86_64"],
     ["--verify", "--strict", setup.binaryPath],
     ["version", "--capabilities"],
   ]);
   assert.throws(() => validateCompanionBinary(setup.binaryPath, (command: string) => command === setup.binaryPath ? JSON.stringify({ ok: true, version: 3 }) : ""), /safety/u);
 });
+
+for (const architecture of ["arm64", "x86_64"]) {
+  test(`Companion rejects a failed ${architecture} verification before signing or capability checks`, (t) => {
+    const setup = fixture(t);
+    const calls: { command: string; args: string[] }[] = [];
+    const run = (command: string, args: string[]) => {
+      calls.push({ command, args });
+      if (command === "/usr/bin/lipo" && args.includes(architecture)) throw new Error(`Missing ${architecture}`);
+      return command === setup.binaryPath ? JSON.stringify(capabilities) : "";
+    };
+    assert.throws(() => validateCompanionBinary(setup.binaryPath, run), new RegExp(`Missing ${architecture}`, "u"));
+    const checked = architecture === "arm64" ? ["arm64"] : ["arm64", "x86_64"];
+    assert.deepEqual(calls, checked.map(value => ({ command: "/usr/bin/lipo", args: [setup.binaryPath, "-verify_arch", value] })));
+    assert.equal(existsSync(setup.outputDir), false);
+  });
+}
 
 test("Companion packaging preserves public archive metadata on macOS and rejects unsupported platforms", (t) => {
   const setup = fixture(t);

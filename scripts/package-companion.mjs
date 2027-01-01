@@ -25,7 +25,9 @@ export function validateCompanionBinary(binaryPath, execute = run) {
   if (!file.isFile() || file.isSymbolicLink() || !(file.mode & 0o111) || file.size > 100 * 1024 * 1024) {
     throw new Error("Companion requires a regular executable file, not a symlink.");
   }
-  execute("/usr/bin/lipo", [binaryPath, "-verify_arch", "arm64", "x86_64"]);
+  for (const architecture of ["arm64", "x86_64"]) {
+    execute("/usr/bin/lipo", [binaryPath, "-verify_arch", architecture]);
+  }
   execute("/usr/bin/codesign", ["--verify", "--strict", binaryPath]);
   const capabilities = JSON.parse(execute(binaryPath, ["version", "--capabilities"]));
   if (capabilities.ok !== true || capabilities.version !== 3 || capabilities.companionVersion !== VERSION

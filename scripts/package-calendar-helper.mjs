@@ -248,7 +248,9 @@ export function buildAndPackage(sourceDir, expectedCommit, outputDir) {
     });
     const executable = join(scratch, "omd-eventkit");
     run("/usr/bin/lipo", ["-create", ...slices, "-output", executable]);
-    run("/usr/bin/lipo", [executable, "-verify_arch", "arm64", "x86_64"]);
+    for (const architecture of ["arm64", "x86_64"]) {
+      run("/usr/bin/lipo", [executable, "-verify_arch", architecture]);
+    }
     chmodSync(executable, 0o755);
     run("/usr/bin/codesign", ["--force", "--sign", "-", "--entitlements", join(packageDir, "omd-eventkit.entitlements"), executable]);
     run("/usr/bin/codesign", ["--verify", "--strict", executable]);
