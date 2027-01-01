@@ -120,7 +120,7 @@ export class EnrichmentWorkflowController {
       };
       const saved = await readPersonalThoughts(file.path, createObsidianApplyServices(this.plugin.app), thoughtContext);
       if (token !== this.nextToken) return;
-      const frontmatter = getFrontMatterInfo(saved.content);
+      const frontmatter = getFrontMatterInfo(saved.content.replace(/^\uFEFF/u, ""));
       if (frontmatter.exists) {
         const parsed: unknown = parseYaml(frontmatter.frontmatter);
         state.reviewStatus = parsed && typeof parsed === "object" && !Array.isArray(parsed)

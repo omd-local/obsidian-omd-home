@@ -92,14 +92,24 @@ export async function buildEnrichmentRequest(
   }
 
   const safeTarget = safeFiles.find((file) => file.path === targetFile.path);
-  if (!safeTarget) {
+  if (!safeTarget || safeTarget !== targetFile) {
     throw new EnrichmentError("invalid_request", "The selected note is not eligible for enrichment.");
   }
 
   const files = safeFiles.map((file) => metadataRecord(app, file, incoming.get(file.path) ?? []));
   const targetMetadata = files.find((entry) => entry.path === targetFile.path)!;
-  await requireMatchingPathBinding(vaultPath, safeTarget.path, pathBindings.get(safeTarget.path));
-  const target = { ...targetMetadata, content: await app.vault.cachedRead(safeTarget) };
+  const targetPath = safeTarget.path;
+  const rawAdapter = adapter as { read?: (path: string) => Promise<string> };
+  if (typeof rawAdapter.read !== "function") throw new EnrichmentError("vault_required", "OMD enrichment requires raw desktop note reads.");
+  await requireMatchingPathBinding(vaultPath, targetPath, pathBindings.get(targetPath));
+  // The cache strips a leading BOM. The proposal must hash the same raw text
+  // that the later compare-and-write receives from the desktop adapter.
+  const content = await rawAdapter.read(targetPath);
+  await requireMatchingPathBinding(vaultPath, targetPath, pathBindings.get(targetPath));
+  if (safeTarget.path !== targetPath || !app.vault.getMarkdownFiles().includes(safeTarget)) {
+    throw new EnrichmentError("invalid_request", "The selected note changed during enrichment setup. Try again.");
+  }
+  const target = { ...targetMetadata, content };
   const vaultTags = files.flatMap((file) => file.tags);
 
   const catalog = buildEnrichmentCatalog({

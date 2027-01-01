@@ -153,6 +153,59 @@ test("the production controller saves thoughts, applies a proposal, finishes and
   } finally { await host.cleanup(); }
 });
 
+test("BOM and CRLF survive the production read, Save, Apply, Done and reopened receipt", async () => {
+  for (const [bom, newline] of [["\uFEFF", "\r\n"], ["\uFEFF", "\n"], ["", "\r\n"]]) {
+    const path = "Inbox/byte-preservation.md";
+    const body = `Original source bytes.${newline}Second source line.${newline}`;
+    const original = `${bom}---${newline}omd_home_status: inbox${newline}---${newline}${body}`;
+    const host = await createOrdinaryReviewHost({ [path]: original }, { allowReviewWrites: true, allowThoughtWrites: true });
+    try {
+      const controller = host.newController();
+      await controller.review(host.files.get(path)!);
+      assert.equal(host.view.state?.reviewStatus, "inbox", "BOM is omitted only from the parser input, never the snapshot");
+      await host.view.callbacks!.onSaveThoughts("My first line\nMy second line");
+      assert.equal(controller.phase, "idle", host.view.state?.statusText);
+      const saved = await host.read(path);
+      assert.ok(saved.startsWith(original), "the initial source must remain byte-for-byte identical");
+      const personal = saved.slice(saved.indexOf("<!-- omd:personal-thoughts:start -->"));
+      await host.stageProposal(controller, path, "Accepted summary.");
+      await host.view.callbacks!.onApply({ state: host.view.state!, selectedSuggestions: [], selection: { selectedIds: {}, includeSummary: true, summaryDraft: "Accepted summary.", summarySource: "Accepted summary.", manualTags: ["verified"] } });
+      assert.equal(controller.phase, "applied", host.view.state?.statusText);
+      await host.view.callbacks!.onDoneReviewing();
+      assert.equal(controller.phase, "reviewed", host.view.state?.statusText);
+      const written = await host.read(path);
+      assert.ok(written.includes(body), "Apply and Done must keep the exact source body bytes");
+      assert.ok(written.endsWith(personal), "Apply and Done must keep the exact personal block bytes");
+      assert.equal(written.startsWith("\uFEFF"), Boolean(bom));
+      if (newline === "\r\n") assert.doesNotMatch(written, /(?<!\r)\n/u);
+      host.files.set(path, host.newFile(path));
+      const reopened = host.newController();
+      await reopened.review(host.files.get(path)!);
+      assert.equal(reopened.phase, "idle", host.view.state?.statusText);
+      assert.equal(host.view.state?.reviewStatus, "reviewed");
+    } finally { await host.cleanup(); }
+  }
+});
+
+test("BOM or newline-only external changes still fail the full snapshot comparison", async () => {
+  for (const change of [(text: string) => text.replace(/^\uFEFF/u, ""), (text: string) => text.replace(/\r\n/gu, "\n")]) {
+    const path = "Inbox/external-byte-change.md";
+    const original = "\uFEFF---\r\nomd_home_status: inbox\r\n---\r\nOriginal source.\r\n";
+    const host = await createOrdinaryReviewHost({ [path]: original }, { allowReviewWrites: true, allowThoughtWrites: true });
+    try {
+      const controller = host.newController();
+      await controller.review(host.files.get(path)!);
+      const external = change(original);
+      await host.write(path, external);
+      await host.view.callbacks!.onSaveThoughts("My retained draft");
+      assert.equal(controller.phase, "error");
+      assert.match(host.view.state?.statusText ?? "", /note changed/u);
+      assert.equal(await host.read(path), external);
+      assert.ok(!(await host.read(path)).includes("<!-- omd:personal-thoughts:start -->"));
+    } finally { await host.cleanup(); }
+  }
+});
+
 test("renaming an opened note cannot transfer its Apply receipt to a same-content replacement", async () => {
   const path = "Inbox/original.md";
   const original = "---\nomd_home_status: inbox\n---\nOriginal source bytes.\n";

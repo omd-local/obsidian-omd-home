@@ -60,6 +60,10 @@ export async function createOrdinaryReviewHost(
   };
   class FileSystemAdapter {
     getBasePath(): string { return root; }
+    async read(path: string): Promise<string> {
+      reads.push(path);
+      return await readFile(join(root, path), "utf8");
+    }
   }
   class Notice {
     constructor(message: string) {
@@ -102,7 +106,7 @@ export async function createOrdinaryReviewHost(
         getFileByPath(path: string) { return files.get(path) ?? null; },
         async read(file: FixtureFile) {
           reads.push(file.path);
-          return await readFile(join(root, file.path), "utf8");
+          return (await readFile(join(root, file.path), "utf8")).replace(/^\uFEFF/u, "");
         },
         async process(file: FixtureFile, update: (content: string) => string) {
           if (!allowReviewWrites) forbidden("vault.process")();
@@ -120,7 +124,7 @@ export async function createOrdinaryReviewHost(
   const obsidian = {
     Notice, TFile: FixtureFile, FileSystemAdapter,
     getFrontMatterInfo(content: string) {
-      const match = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)(?:\r?\n|$)/u.exec(content);
+      const match = /^---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)(?:\r?\n|$)/u.exec(content);
       return { exists: Boolean(match), frontmatter: match?.[1] ?? "", contentStart: match?.[0].length ?? 0 };
     },
     parseYaml(frontmatter: string) {

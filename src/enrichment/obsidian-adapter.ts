@@ -83,7 +83,14 @@ export function createObsidianApplyServices(
   return {
     resolveMarkdown: bind,
     validate,
-    read: async (bound) => await app.vault.read(await requireValid(bound)),
+    read: async (bound) => {
+      await requireValid(bound);
+      // Vault.read strips a leading BOM, but Vault.process compares raw text.
+      // Keep the same byte representation for snapshots, hashes and receipts.
+      const content = await app.vault.adapter.read(bound.path);
+      await requireValid(bound);
+      return content;
+    },
     process: async (bound, update) => {
       await app.vault.process(await requireValid(bound), update);
       return await rebindAfterOwnedWrite(bound);
@@ -104,14 +111,15 @@ export function createObsidianApplyServices(
 
 /** Prepare Obsidian's YAML update without a second, unobserved note write. */
 export function prepareObsidianFrontMatter(content: string, update: (frontmatter: Record<string, unknown>) => void): string {
-  const info = getFrontMatterInfo(content);
+  const bom = content.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const source = content.slice(bom.length);
+  const info = getFrontMatterInfo(source);
   const parsed: unknown = info.exists && info.frontmatter.trim() ? parseYaml(info.frontmatter) : {};
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("The existing frontmatter is not a property mapping. No suggestions were written.");
   const properties = parsed as Record<string, unknown>;
   update(properties);
   const newline = content.includes("\r\n") ? "\r\n" : "\n";
   const yaml = stringifyYaml(properties).replace(/\r\n|\r|\n/gu, newline);
-  const bom = content.startsWith("\uFEFF") ? "\uFEFF" : "";
   return bom + "---" + newline + yaml + (yaml.endsWith(newline) ? "" : newline) + "---" + newline
-    + (info.exists ? content.slice(info.contentStart) : content.slice(bom.length));
+    + (info.exists ? source.slice(info.contentStart) : source);
 }

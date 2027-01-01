@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { buildEnrichmentCatalog, buildEnrichmentRequest } from "../src/enrichment/catalog.ts";
+import { sha256HexUtf8 } from "../src/enrichment/contract.ts";
 import type { EnrichmentFileRecord } from "../src/enrichment/catalog.ts";
 
 test("catalog excludes unrelated notes and incidental function-word matches", () => {
@@ -127,7 +128,7 @@ test("request catalog retains resolved extensionless wikilinks and backlinks", a
     }
     const app = {
       vault: {
-        adapter: { getBasePath: () => root },
+        adapter: { getBasePath: () => root, read: async (relative: string) => await readFile(path.join(root, relative), "utf8") },
         getMarkdownFiles: () => files,
         cachedRead: async () => "Embeddings describe vectors.",
       },
@@ -146,6 +147,33 @@ test("request catalog retains resolved extensionless wikilinks and backlinks", a
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("generated target snapshots retain raw BOM and CRLF instead of the normalized cache", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "omd-catalog-raw-"));
+  try {
+    const target = { path: "Source.md", basename: "Source" };
+    const original = "\uFEFF---\r\nomd_home_status: inbox\r\n---\r\nOriginal source.\r\n";
+    await writeFile(path.join(root, target.path), original);
+    const app = {
+      vault: {
+        adapter: { getBasePath: () => root, read: async (relative: string) => await readFile(path.join(root, relative), "utf8") },
+        getMarkdownFiles: () => [target],
+        cachedRead: async () => original.replace(/^\uFEFF/u, ""),
+      },
+      metadataCache: { resolvedLinks: {}, getFileCache: () => null },
+    };
+    const { request } = await buildEnrichmentRequest(app, target, "local-model", "http://localhost:11434");
+    assert.equal(request.note.content, original);
+    assert.equal(request.note.content_sha256, sha256HexUtf8(original));
+    app.vault.adapter.read = async (relative: string) => {
+      const content = await readFile(path.join(root, relative), "utf8");
+      await writeFile(path.join(root, "replacement.md"), content);
+      await rename(path.join(root, "replacement.md"), path.join(root, relative));
+      return content;
+    };
+    await assert.rejects(buildEnrichmentRequest(app, target, "local-model", "http://localhost:11434"), /changed during enrichment setup/u);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 function note(path: string, basename: string, overrides: Partial<EnrichmentFileRecord> = {}): EnrichmentFileRecord {

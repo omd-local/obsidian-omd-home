@@ -42,6 +42,33 @@ test("an external identity change before Apply remains a conflict", async () => 
   assert.equal(harness.processCalls, 0);
 });
 
+test("the Apply snapshot preserves a BOM and CRLF that Vault.read strips", async () => {
+  const original = "\uFEFF---\r\nomd_home_status: inbox\r\n---\r\nSource bytes.\r\n";
+  const harness = createAdapterHarness(original);
+  const services = harness.createServices();
+  const bound = await services.resolveMarkdown("Inbox/target.md");
+  assert.ok(bound);
+  const snapshot = await services.read(bound);
+  assert.equal(snapshot, original);
+  const next = original + "\r\nMy words.\r\n";
+  const written = await services.process(bound, (current) => {
+    assert.equal(current, snapshot, "read and process must compare the same raw representation");
+    return next;
+  });
+  assert.equal(await services.read(written), next);
+  assert.equal(harness.content, next);
+});
+
+test("a raw snapshot read rejects an identity replacement during its await", async () => {
+  const harness = createAdapterHarness("\uFEFF# Source\r\n");
+  const services = harness.createServices();
+  const bound = await services.resolveMarkdown("Inbox/target.md");
+  assert.ok(bound);
+  harness.onRawRead(() => harness.replaceIdentity());
+  await assert.rejects(services.read(bound), /changed after its filesystem path was validated/u);
+  assert.equal(harness.processCalls, 0);
+});
+
 test("prepared frontmatter uses parsed offsets while preserving body, BOM and line endings", () => {
   const harness = createAdapterHarness();
   for (const newline of ["\n", "\r\n"]) for (const bom of ["", "\uFEFF"]) for (const closer of ["---", "..."]) {
@@ -50,6 +77,7 @@ test("prepared frontmatter uses parsed offsets while preserving body, BOM and li
     const prepared = harness.prepareFrontMatter(original, (properties) => { properties.tags = ["verified"]; });
     assert.ok(prepared.startsWith(bom + "---" + newline));
     assert.ok(prepared.endsWith(body), "formatting may never serialize note body or personal bytes");
+    assert.equal(prepared.split(/\r?\n/u).filter((line) => line.replace(/^\uFEFF/u, "") === "---").length, 2, "the original BOM must not cause a second frontmatter block");
     assert.ok(prepared.includes("omd_home_status: reviewed" + newline));
     assert.ok(prepared.includes("tags: [verified]" + newline));
     assert.equal(prepared.includes("\uFEFF"), Boolean(bom));
@@ -80,16 +108,23 @@ interface AdapterServices {
   processFrontMatter(file: FileRef, update: (frontmatter: Record<string, unknown>) => void): Promise<void>;
 }
 
-function createAdapterHarness(): {
+function createAdapterHarness(original = "# Target\n"): {
   createServices(): AdapterServices;
   prepareFrontMatter(content: string, update: (properties: Record<string, unknown>) => void): string;
   replaceIdentity(): void;
+  onRawRead(effect: () => void): void;
   readonly content: string;
   readonly frontmatter: Record<string, unknown>;
   readonly processCalls: number;
 } {
   class FakeFileSystemAdapter {
     getBasePath(): string { return "/vault"; }
+    async read(path: string): Promise<string> {
+      assert.equal(path, "Inbox/target.md");
+      const raw = content;
+      rawReadEffect?.();
+      return raw;
+    }
   }
   class FakeTFile {
     readonly path: string;
@@ -111,7 +146,8 @@ function createAdapterHarness(): {
 
   let inode = 41;
   let currentFile = new FakeTFile("Inbox/target.md", "target");
-  let content = "# Target\n";
+  let content = original;
+  let rawReadEffect: (() => void) | undefined;
   let frontmatter: Record<string, unknown> = {};
   let processCalls = 0;
   const replaceIdentity = (): void => {
@@ -127,7 +163,7 @@ function createAdapterHarness(): {
       },
       async read(file: InstanceType<typeof FakeTFile>) {
         assert.equal(file, currentFile);
-        return content;
+        return content.replace(/^\uFEFF/u, "");
       },
       async process(file: InstanceType<typeof FakeTFile>, update: (current: string) => string) {
         assert.equal(file, currentFile);
@@ -162,7 +198,7 @@ function createAdapterHarness(): {
     if (specifier === "obsidian") return {
       FileSystemAdapter: FakeFileSystemAdapter, TFile: FakeTFile,
       getFrontMatterInfo(content: string) {
-        const match = /^\uFEFF?---\r?\n([\s\S]*?)(?:\r?\n)?(?:---|\.\.\.)(?:\r?\n|$)/u.exec(content);
+        const match = /^---\r?\n([\s\S]*?)(?:\r?\n)?(?:---|\.\.\.)(?:\r?\n|$)/u.exec(content);
         return { exists: Boolean(match), frontmatter: match?.[1] ?? "", contentStart: match?.[0].length ?? 0 };
       },
       parseYaml(frontmatter: string): unknown {
@@ -207,6 +243,7 @@ function createAdapterHarness(): {
     createServices: () => exports.createObsidianApplyServices(app, "/vault"),
     prepareFrontMatter: exports.prepareObsidianFrontMatter,
     replaceIdentity,
+    onRawRead: (effect) => { rawReadEffect = effect; },
     get content() { return content; },
     get frontmatter() { return frontmatter; },
     get processCalls() { return processCalls; },
