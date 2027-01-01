@@ -5,6 +5,8 @@ import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { isAppleDoubleSidecar, reviewedTar } from "./package-archive.mjs";
 
 const ARCHIVE = "omd-calendar-helper-macos-universal.tar.gz";
 const PACKAGING_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -54,6 +56,7 @@ function qaKitFiles() {
       const info = lstatSync(path);
       const file = relative(root, path).replaceAll("\\", "/");
       if (info.isSymbolicLink()) throw new Error(`QA kit must not contain symlinks: ${file}`);
+      if (isAppleDoubleSidecar(path, info)) continue;
       if (info.isDirectory() && ["tools", "fixtures"].includes(file)) visit(path);
       else if (info.isFile() && /^(?:(?:Start Calendar QA|Prepare N09[AB])\.command|tools\/(?:n05-future|n05-external-snapshot|n09-prepare|calendar-native-drop-response)\.sh|tools\/n08-serve\.py|fixtures\/(?:boundaries|recurrence|future-external|read-only|scope-b)\.ics)$/u.test(file)) {
         files.push({ file: `calendar-qa/${file}`, source: path });
@@ -208,21 +211,20 @@ export function packageHelper({ sourceDir, sourceCommit, binaryPath, outputDir, 
     const bundle = join(temporary, "omd-calendar-helper");
     mkdirSync(bundle);
     copyFileSync(binaryPath, join(bundle, "omd-eventkit"));
-    chmodSync(join(bundle, "omd-eventkit"), 0o755);
     copyFileSync(join(sourceDir, "LICENSE"), join(bundle, "LICENSE"));
     writeFileSync(join(bundle, "build-info.json"), JSON.stringify(info, null, 2) + "\n");
     writeFileSync(join(bundle, "INSTALL.md"), installationGuide(info));
     for (const { file, source } of qaFiles) {
       mkdirSync(dirname(join(bundle, file)), { recursive: true });
       copyFileSync(source, join(bundle, file));
-      chmodSync(join(bundle, file), /\.(?:command|sh)$/u.test(file) ? 0o755 : 0o644);
     }
     const files = ["omd-eventkit", "build-info.json", "INSTALL.md", "LICENSE", ...qaFiles.map(({ file }) => file)];
     writeFileSync(join(bundle, "SHA256SUMS"), files.map(file => `${sha256(join(bundle, file))}  ${file}\n`).join(""));
     const archivePath = join(resolve(outputDir), ARCHIVE);
-    run("tar", ["-czf", archivePath, "-C", temporary, "omd-calendar-helper"], {
-      env: { ...process.env, COPYFILE_DISABLE: "1" },
-    });
+    const members = [...files, "SHA256SUMS"].map(file => ({ file,
+      mode: file === "omd-eventkit" || /\.(?:command|sh)$/u.test(file) ? "100755" : "100644",
+    }));
+    writeFileSync(archivePath, gzipSync(reviewedTar(bundle, members, "omd-calendar-helper")));
     writeFileSync(join(outputDir, "SHA256SUMS"), `${sha256(archivePath)}  ${ARCHIVE}\n`);
     return info;
   } finally {

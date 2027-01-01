@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateSourceIdentity } from "./package-calendar-helper.mjs";
+import { reviewedTar } from "./package-archive.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ARCHIVE = "OMD-Companion-macOS.zip";
@@ -84,6 +85,7 @@ export function packageCompanion({ sourceDir, sourceCommit, binaryPath, outputDi
     throw new Error("Companion output must be an empty directory so unrelated files cannot enter an artifact.");
   }
   validateCompanionBinary(binaryPath, execute);
+  if (process.platform !== "darwin") throw new Error("Package Companion on macOS with its BSD tar ZIP writer.");
   const manifest = {
     schema_version: 1,
     companion_version: VERSION,
@@ -108,11 +110,9 @@ export function packageCompanion({ sourceDir, sourceCommit, binaryPath, outputDi
     const bundle = join(staging, "OMD Companion");
     mkdirSync(bundle);
     copyFileSync(binaryPath, join(bundle, "omd-eventkit"));
-    chmodSync(join(bundle, "omd-eventkit"), 0o755);
     const installer = join(ROOT, "scripts/companion/Install OMD Companion.command");
     if (!lstatSync(installer).isFile() || lstatSync(installer).isSymbolicLink()) throw new Error("The installer must be a regular source file.");
     copyFileSync(installer, join(bundle, "Install OMD Companion.command"));
-    chmodSync(join(bundle, "Install OMD Companion.command"), 0o755);
     const license = join(sourceDir, "LICENSE");
     if (!lstatSync(license).isFile() || lstatSync(license).isSymbolicLink()) throw new Error("The license must be a regular source file.");
     copyFileSync(license, join(bundle, "LICENSE"));
@@ -123,7 +123,13 @@ export function packageCompanion({ sourceDir, sourceCommit, binaryPath, outputDi
     mkdirSync(outputDir, { recursive: true });
     const archive = resolve(outputDir, ARCHIVE);
     rmSync(archive, { force: true });
-    execFileSync("zip", ["-q", "-r", "-X", archive, "OMD Companion"], { cwd: staging, timeout: 30_000 });
+    const members = [...files, "SHA256SUMS"].map(file => ({ file,
+      mode: file === "omd-eventkit" || file.endsWith(".command") ? "100755" : "100644",
+    }));
+    // Convert archive-to-archive: extraction onto ExFAT would lose these modes.
+    writeFileSync(archive, execFileSync("/usr/bin/tar", ["-cf", "-", "--format=zip", "@-"], {
+      input: reviewedTar(bundle, members, "OMD Companion"), timeout: 30_000, maxBuffer: 128 * 1024 * 1024,
+    }));
     writeFileSync(join(outputDir, "SHA256SUMS"), `${sha256(archive)}  ${ARCHIVE}\n`);
     writeFileSync(join(outputDir, "build-info.json"), JSON.stringify(info, null, 2) + "\n");
     return info;

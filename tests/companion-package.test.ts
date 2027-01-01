@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { packageCompanion, validateCompanionBinary } from "../scripts/package-companion.mjs";
+import { zipEntries } from "./helpers/archive-entries.ts";
 
 const capabilities = { ok: true, version: 3, companionVersion: "1.0.0", calendarSafetyContract: 1, scopedExistingUpdates: true };
 
@@ -39,14 +40,30 @@ test("Companion validates universal signing and safety capabilities before prepa
   assert.throws(() => validateCompanionBinary(setup.binaryPath, (command: string) => command === setup.binaryPath ? JSON.stringify({ ok: true, version: 3 }) : ""), /safety/u);
 });
 
-test("the public package preserves executable permissions and excludes QA material", (t) => {
+test("Companion packaging preserves public archive metadata on macOS and rejects unsupported platforms", (t) => {
   const setup = fixture(t);
+  if (process.platform !== "darwin") {
+    assert.throws(() => packageCompanion(setup), /macOS.*BSD tar/u);
+    assert.equal(existsSync(setup.outputDir), false);
+    t.diagnostic("The ZIP writer requires macOS BSD tar; the macOS CI job verifies the positive archive contract.");
+    return;
+  }
   const info = packageCompanion(setup);
   assert.equal(info.source_commit, setup.sourceCommit);
   assert.equal(info.calendar_safety_contract, 1);
   assert.equal(info.helper_sha256, createHash("sha256").update(readFileSync(setup.binaryPath)).digest("hex"));
   assert.equal(info.notarized, false);
   const archive = join(setup.outputDir, "OMD-Companion-macOS.zip");
+  const entries = zipEntries(readFileSync(archive));
+  assert.equal(new Set(entries.map(entry => entry.name)).size, entries.length);
+  assert.deepEqual(entries.map(entry => entry.name).sort(), [
+    "OMD Companion/", "OMD Companion/omd-eventkit", "OMD Companion/companion.json",
+    "OMD Companion/Install OMD Companion.command", "OMD Companion/LICENSE", "OMD Companion/README.md", "OMD Companion/SHA256SUMS",
+  ].sort());
+  for (const entry of entries) {
+    assert.equal(entry.system, 3, entry.name);
+    assert.equal(entry.mode, entry.name.endsWith("/") || /(?:\/omd-eventkit|\.command)$/u.test(entry.name) ? 0o755 : 0o644, entry.name);
+  }
   const files = execFileSync("unzip", ["-Z1", archive], { encoding: "utf8" });
   for (const file of ["omd-eventkit", "companion.json", "Install OMD Companion.command", "LICENSE", "README.md", "SHA256SUMS"]) assert.ok(files.includes(`OMD Companion/${file}`));
   assert.doesNotMatch(files, /calendar-qa|N09|\.ics|private|build-info/u);
@@ -59,6 +76,10 @@ test("the public package preserves executable permissions and excludes QA materi
   }, null, 2) + "\n");
   const checksums = readFileSync(join(extracted, "OMD Companion", "SHA256SUMS"), "utf8");
   assert.equal(checksums.trim().split("\n").length, 5);
+  for (const line of checksums.trim().split("\n")) {
+    const [expected, file] = line.split("  ");
+    assert.equal(createHash("sha256").update(readFileSync(join(extracted, "OMD Companion", file!))).digest("hex"), expected);
+  }
   assert.match(readFileSync(join(setup.outputDir, "SHA256SUMS"), "utf8"), /^[0-9a-f]{64}  OMD-Companion-macOS\.zip\n$/u);
 });
 

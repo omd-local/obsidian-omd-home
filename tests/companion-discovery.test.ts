@@ -103,8 +103,18 @@ test("changed or nonexecutable shared binaries are not treated as already instal
   fs.writeFileSync(f.helper, "changed after initial discovery");
   assert.equal(discoverCalendarHelper(f.environment).status, "incompatible");
   f.install();
-  fs.chmodSync(f.helper, 0o644);
-  assert.equal(discoverCalendarHelper(f.environment).available, false);
+  const denied: string[] = [];
+  assert.equal(discoverCalendarHelper({ ...f.environment, fileSystem: {
+    ...fs,
+    accessSync: (path, mode) => {
+      if (String(path) === f.helper && mode === fs.constants.X_OK) {
+        denied.push(String(path));
+        throw Object.assign(new Error("Synthetic execution permission denied"), { code: "EACCES" });
+      }
+      fs.accessSync(path, mode);
+    },
+  } }).available, false);
+  assert.deepEqual(denied, [f.helper], "the production X_OK denial must be checked on every filesystem");
 });
 
 test("pointing an override at the shared component cannot bypass its identity verification", (t) => {
