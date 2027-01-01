@@ -1,17 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import ts from "typescript";
+import type { EnrichmentApplyPayload } from "../../src/enrichment/review-view.ts";
 import * as errors from "../../src/enrichment/errors.ts";
 import * as pathSafety from "../../src/enrichment/path-safety.ts";
 import * as personalThoughts from "../../src/enrichment/personal-thoughts.ts";
 import { createPersonalThoughtsStore } from "../../src/enrichment/personal-thoughts-store.ts";
 import { emptyReviewState, type EnrichmentReviewState } from "../../src/enrichment/workflow.ts";
+import { sha256HexUtf8 } from "../../src/enrichment/contract.ts";
+import { omdHomeStatus } from "../../src/inbox.ts";
 
 interface ReviewCallbacks {
   onDoneReviewing(): void | Promise<void>;
+  onSaveThoughts(draft: string): void | Promise<void>;
+  onApply(payload: EnrichmentApplyPayload): void | Promise<void>;
 }
 
 interface Controller {
@@ -21,7 +26,7 @@ interface Controller {
 
 class FixtureFile {
   readonly extension = "md";
-  readonly path: string;
+  path: string;
   constructor(path: string) { this.path = path; }
 }
 
@@ -29,7 +34,7 @@ class FixtureFile {
 // adapter are production code. Only the Obsidian host and sidebar are synthetic.
 export async function createOrdinaryReviewHost(
   notes: Record<string, string>,
-  { allowReviewWrites = false } = {},
+  { allowReviewWrites = false, allowThoughtWrites = false } = {},
 ) {
   const root = await mkdtemp(join(tmpdir(), "omd-ordinary-review-"));
   const configDir = ".obsidian";
@@ -70,11 +75,14 @@ export async function createOrdinaryReviewHost(
       bound.push(state);
     }
     updateState(state: EnrichmentReviewState): void { this.state = state; }
+    markThoughtsSaved(_draft: string): void {}
   }
   const view = new ReviewView();
   const plugin = {
     manifest: { id: pluginId },
     settings: { localWritingModel: "", ollamaHost: "http://localhost:11434" },
+    processingEvents: [],
+    reportEnrichmentIssue() {},
     captureActive: false,
     enrichmentActive: false,
     refreshHomeViews() {},
@@ -109,7 +117,24 @@ export async function createOrdinaryReviewHost(
       fileManager: { processFrontMatter: forbidden("processFrontMatter") },
     },
   };
-  const obsidian = { Notice, TFile: FixtureFile, FileSystemAdapter };
+  const obsidian = {
+    Notice, TFile: FixtureFile, FileSystemAdapter,
+    getFrontMatterInfo(content: string) {
+      const match = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)(?:\r?\n|$)/u.exec(content);
+      return { exists: Boolean(match), frontmatter: match?.[1] ?? "", contentStart: match?.[0].length ?? 0 };
+    },
+    parseYaml(frontmatter: string) {
+      return Object.fromEntries(frontmatter.split(/\r?\n/u).filter(Boolean).map((line) => {
+        const colon = line.indexOf(":");
+        const key = line.slice(0, colon);
+        const value = line.slice(colon + 1).trim();
+        return [key, key === "tags" ? value.slice(1, -1).split(", ") : value];
+      }));
+    },
+    stringifyYaml(properties: Record<string, unknown>) {
+      return Object.entries(properties).map(([key, value]) => `${key}: ${Array.isArray(value) ? `[${value.join(", ")}]` : String(value)}`).join("\n") + "\n";
+    },
+  };
   const apply = loadSource("../../src/enrichment/obsidian-adapter.ts", {
     obsidian,
     "./errors.ts": errors,
@@ -118,6 +143,8 @@ export async function createOrdinaryReviewHost(
   const exported = loadSource("../../src/enrichment/controller.ts", {
     obsidian,
     "./workflow.ts": { emptyReviewState },
+    "./errors.ts": errors,
+    "../inbox.ts": { omdHomeStatus },
     "./review-view.ts": { ENRICHMENT_REVIEW_VIEW_TYPE: "omd-enrichment-review", EnrichmentReviewView: ReviewView },
     "./obsidian-adapter.ts": apply,
     "./personal-thoughts.ts": personalThoughts,
@@ -126,16 +153,30 @@ export async function createOrdinaryReviewHost(
         const store = createPersonalThoughtsStore(vaultRoot, config, id);
         return {
           async read(path: string) { ledgerReads.push(path); return await store.read(path); },
-          write: forbidden("ownership ledger.write"),
+          write: allowThoughtWrites ? store.write : forbidden("ownership ledger.write"),
         };
       },
     },
   });
   const Controller = exported.EnrichmentWorkflowController as new (plugin: unknown) => Controller;
   return {
-    root, files, opened, bound, forbiddenCalls, reads, writes, ledgerReads, view, plugin,
+    root, ledger, files, opened, bound, forbiddenCalls, reads, writes, ledgerReads, view, plugin,
+    write: async (path: string, content: string) => await writeFile(join(root, path), content),
+    async rename(from: string, to: string) {
+      const file = files.get(from)!;
+      await rename(join(root, from), join(root, to));
+      files.delete(from); file.path = to; files.set(to, file);
+    },
     newFile: (path: string) => new FixtureFile(path),
     newController: () => new Controller(plugin),
+    async stageProposal(controller: Controller, path: string, summary: string) {
+      const content = await readFile(join(root, path), "utf8");
+      const active = (controller as unknown as { active: { request: unknown; catalogById: unknown; state: EnrichmentReviewState } }).active;
+      active.request = { note: { path, content, content_sha256: sha256HexUtf8(content) } };
+      active.catalogById = new Map();
+      active.state = { ...active.state, phase: "review", summary };
+      view.updateState(active.state);
+    },
     read: async (path: string) => await readFile(join(root, path), "utf8"),
     async assertReadOnly() {
       assert.deepEqual(forbiddenCalls, []);

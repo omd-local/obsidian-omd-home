@@ -1,5 +1,8 @@
 import {
   FileSystemAdapter,
+  getFrontMatterInfo,
+  parseYaml,
+  stringifyYaml,
   TFile,
   type App,
 } from "obsidian";
@@ -97,4 +100,18 @@ export function createObsidianApplyServices(
       display && display !== bound.file.basename ? display : undefined,
     ),
   };
+}
+
+/** Prepare Obsidian's YAML update without a second, unobserved note write. */
+export function prepareObsidianFrontMatter(content: string, update: (frontmatter: Record<string, unknown>) => void): string {
+  const info = getFrontMatterInfo(content);
+  const parsed: unknown = info.exists && info.frontmatter.trim() ? parseYaml(info.frontmatter) : {};
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("The existing frontmatter is not a property mapping. No suggestions were written.");
+  const properties = parsed as Record<string, unknown>;
+  update(properties);
+  const newline = content.includes("\r\n") ? "\r\n" : "\n";
+  const yaml = stringifyYaml(properties).replace(/\r\n|\r|\n/gu, newline);
+  const bom = content.startsWith("\uFEFF") ? "\uFEFF" : "";
+  return bom + "---" + newline + yaml + (yaml.endsWith(newline) ? "" : newline) + "---" + newline
+    + (info.exists ? content.slice(info.contentStart) : content.slice(bom.length));
 }

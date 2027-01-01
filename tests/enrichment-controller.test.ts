@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdir, rm } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
@@ -105,6 +106,99 @@ test("Done reviewing needs no AI or confirmation when personal thoughts are clea
     assert.equal(rendered.generates, 0);
     assert.equal(rendered.saves, 0);
   }
+});
+
+test("reopening review restores the saved note status without writing or using AI", async () => {
+  for (const [status, expected] of [["reviewed", "reviewed"], ["inbox", "inbox"], ["unknown", null]] as const) {
+    const path = "Inbox/reopened.md";
+    const original = `---\nomd_home_status: ${status}\n---\nAuthor paragraph.\n`;
+    const host = await createOrdinaryReviewHost({ [path]: original });
+    try {
+      await host.newController().review(host.files.get(path)!);
+      assert.equal(host.view.state?.reviewStatus, expected);
+      assert.equal(host.view.state?.phase, "idle", "saved status must not replace the review workflow phase");
+      await host.assertReadOnly();
+    } finally { await host.cleanup(); }
+  }
+});
+
+test("the production controller saves thoughts, applies a proposal, finishes and reopens safely", async () => {
+  const path = "Inbox/accepted-ai.md";
+  const original = "---\nomd_home_status: inbox\n---\nOriginal source bytes.\n";
+  const host = await createOrdinaryReviewHost({ [path]: original }, { allowReviewWrites: true, allowThoughtWrites: true });
+  try {
+    const controller = host.newController();
+    await controller.review(host.files.get(path)!);
+    await host.view.callbacks!.onSaveThoughts("My personal judgment");
+    assert.equal(controller.phase, "idle");
+    await host.stageProposal(controller, path, "Accepted AI summary.");
+    await host.view.callbacks!.onApply({
+      state: host.view.state!, selectedSuggestions: [],
+      selection: { selectedIds: {}, includeSummary: true, summaryDraft: "Accepted AI summary.", summarySource: "Accepted AI summary.", manualTags: ["verified"] },
+    });
+    assert.equal(controller.phase, "applied", host.view.state?.statusText);
+    assert.equal(host.view.state?.hasAppliedSuggestions, true);
+    await host.view.callbacks!.onDoneReviewing();
+    assert.equal(controller.phase, "reviewed", host.view.state?.statusText);
+    const written = await host.read(path);
+    assert.ok(written.includes("Original source bytes."));
+    assert.ok(written.includes("My personal judgment"));
+    assert.ok(written.indexOf("Accepted AI summary.") < written.indexOf("<!-- omd:personal-thoughts:start -->"));
+    host.files.set(path, host.newFile(path));
+    const reopened = host.newController();
+    await reopened.review(host.files.get(path)!);
+    assert.equal(reopened.phase, "idle", host.view.state?.statusText);
+    assert.equal(host.view.state?.reviewStatus, "reviewed");
+    assert.deepEqual(host.forbiddenCalls, [], "the protected Apply uses one ordinary note write, not an opaque frontmatter write or AI process");
+  } finally { await host.cleanup(); }
+});
+
+test("renaming an opened note cannot transfer its Apply receipt to a same-content replacement", async () => {
+  const path = "Inbox/original.md";
+  const original = "---\nomd_home_status: inbox\n---\nOriginal source bytes.\n";
+  const host = await createOrdinaryReviewHost({ [path]: original }, { allowReviewWrites: true, allowThoughtWrites: true });
+  try {
+    const controller = host.newController();
+    await controller.review(host.files.get(path)!);
+    await host.view.callbacks!.onSaveThoughts("My judgment");
+    const saved = await host.read(path);
+    await host.stageProposal(controller, path, "Selected AI summary.");
+    await host.rename(path, "Inbox/renamed.md");
+    await host.write(path, saved);
+    host.files.set(path, host.newFile(path));
+    const writesBefore = host.writes.length;
+    await host.view.callbacks!.onApply({ state: host.view.state!, selectedSuggestions: [], selection: { selectedIds: {}, includeSummary: true, summaryDraft: "Selected AI summary.", summarySource: "Selected AI summary." } });
+    assert.equal(await host.read(path), saved, "replacement A must not inherit the receipt of renamed B");
+    assert.equal(await host.read("Inbox/renamed.md"), saved);
+    assert.equal(host.writes.length, writesBefore);
+    assert.notEqual(controller.phase, "applied");
+  } finally { await host.cleanup(); }
+});
+
+test("saving after an ownership-ledger error clears the stale failure state", async () => {
+  const path = "Inbox/recovered.md";
+  const original = "---\nomd_home_status: inbox\n---\nOriginal source.\n";
+  const host = await createOrdinaryReviewHost({ [path]: original }, { allowReviewWrites: true, allowThoughtWrites: true });
+  try {
+    const controller = host.newController();
+    await controller.review(host.files.get(path)!);
+    await mkdir(host.ledger);
+    await host.view.callbacks!.onSaveThoughts("My preserved draft");
+    assert.equal(controller.phase, "error");
+    assert.equal(await host.read(path), original);
+    await rm(host.ledger, { recursive: true });
+    await host.view.callbacks!.onSaveThoughts("My preserved draft");
+    assert.equal(controller.phase, "idle", host.view.state?.statusText);
+    assert.ok((await host.read(path)).includes("My preserved draft"));
+  } finally { await host.cleanup(); }
+});
+
+test("an already reviewed note offers Close review rather than Keep in Inbox", () => {
+  const state = { ...emptyReviewState("Inbox/reopened.md", "", ""), reviewStatus: "reviewed" as const };
+  const rendered = renderActions(state);
+  assert.ok(rendered.buttons.some((button) => button.label === "Close review"));
+  assert.ok(!rendered.buttons.some((button) => button.label === "Keep in Inbox"));
+  assert.ok(rendered.buttons.some((button) => button.label === "Generate suggestions"));
 });
 
 test("Done reviewing retains unsaved personal thoughts until Keep editing or Save", async () => {
@@ -228,6 +322,14 @@ test("an apply error with a retained proposal keeps Copy summary and Open note r
   assert.deepEqual(rendered.openedPaths, ["Inbox/example.md"]);
   assert.match(reviewViewSource, /if \(showsProposal\(this\.state\)\) this\.renderProposal\(scroll\)/u);
   assert.match(reviewViewSource, /Nothing was written\. Copy the summary or open the note, then generate again\./u);
+});
+
+test("a failure after accepted suggestions does not deny the earlier successful write", () => {
+  const compiled = ts.transpileModule(extractMember(reviewViewSource, "function footerNote("), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const footer = new Function("showsProposal", `${compiled}; return footerNote;`)(() => true) as (state: EnrichmentReviewState) => string;
+  const text = footer({ ...emptyReviewState("Inbox/source.md", "", ""), phase: "error", hasAppliedSuggestions: true, summary: "Saved earlier" });
+  assert.match(text, /saved/iu);
+  assert.doesNotMatch(text, /nothing was written|no proposal changes/iu);
 });
 
 test("a retained proposal without summary does not offer a misleading copy instruction", () => {

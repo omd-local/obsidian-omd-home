@@ -1,4 +1,5 @@
 import { validateManagedSummaryText } from "./managed-block.ts";
+import type { OmdHomeStatus } from "../inbox.ts";
 
 export type EnrichmentPhase =
   | "idle" | "capability" | "catalog" | "generating" | "review" | "applying"
@@ -31,6 +32,7 @@ export interface EnrichmentReviewState {
   concepts: EnrichmentSuggestion[];
   warnings: string[];
   hasAppliedSuggestions: boolean;
+  reviewStatus?: OmdHomeStatus | null;
   statusText?: string;
   detailText?: string;
   canRetry?: boolean;
@@ -60,14 +62,14 @@ export function describeEnrichmentPhase(phase: EnrichmentPhase): EnrichmentPhase
     case "generating": return phaseCopy("Generating proposal", "The local model is preparing links and tags for review.", "busy");
     case "review": return phaseCopy("Review suggestions", "Choose a summary, links, or tags to add, or finish without them.", "idle", false, true);
     case "applying": return phaseCopy("Applying suggestions", "Rechecking the note before writing your selection.", "busy");
-    case "applied": return phaseCopy("Suggestions applied", "The selected note changes were saved. The note remains in Inbox.", "success");
+    case "applied": return phaseCopy("Suggestions applied", "The selected note changes were saved. Review status is unchanged.", "success");
     case "finishing": return phaseCopy("Finishing review", "Marking this note as reviewed without changing its body.", "busy");
     case "reviewed": return phaseCopy("Review complete", "This note is marked Reviewed.", "success", true);
-    case "error": return phaseCopy("Could not finish", "No proposal changes were applied.", "danger", true);
+    case "error": return phaseCopy("Could not finish", "Review did not finish. Inspect the note before continuing.", "danger", true);
     case "cancelled": return phaseCopy("Generation cancelled", "No suggestions were applied. You can still finish the review or generate again.", "warning");
     case "conflict": return phaseCopy("Note changed", "This proposal is stale. Generate again from the current note before applying.", "warning", true);
     case "unavailable": return phaseCopy("Note unavailable", "The target note or one of its candidates can no longer be read safely.", "warning", true);
-    case "partial-failure": return phaseCopy("Apply incomplete", "Some selected content may be present, but the note's Properties were not finalized.", "danger", true);
+    case "partial-failure": return phaseCopy("Apply incomplete", "Some selected content may be present. Inspect the note before continuing.", "danger", true);
     case "idle": return phaseCopy("Review note", "Read the note, generate optional suggestions, then choose Done reviewing.", "idle");
   }
 }
@@ -219,6 +221,7 @@ export function emptyReviewState(targetPath: string, model: string, endpoint: st
     concepts: [],
     warnings: [],
     hasAppliedSuggestions: false,
+    reviewStatus: null,
   };
 }
 

@@ -1,4 +1,5 @@
-import type { ApplyServices } from "./apply.ts";
+import { applyEnrichmentSelection, type ApplyEnrichmentPlan, type ApplyEnrichmentResult, type ApplyServices } from "./apply.ts";
+import { sha256HexUtf8 } from "./contract.ts";
 import { maskFencedMarkdown } from "../markdown-structure.ts";
 import { personalThoughtsFingerprint, type PersonalThoughtsStore } from "./personal-thoughts-store.ts";
 import { setOmdHomeStatusInMarkdown } from "../inbox.ts";
@@ -115,6 +116,65 @@ export async function markPersonalThoughtsReviewed<FileRef>(
     await commitOwnedRegion({ path, prefix: ownershipPrefix(next.slice(0, start)), block: next.slice(start, end), suffix: next.slice(end) }, written, next, services, context);
   }
   return { content: next, saved: original.saved };
+}
+
+export async function applyEnrichmentWithPersonalThoughts<FileRef>(
+  plan: ApplyEnrichmentPlan,
+  services: ApplyServices<FileRef>,
+  context: PersonalThoughtsContext,
+  prepareFrontMatter: (content: string, update: (frontmatter: Record<string, unknown>) => void) => string,
+): Promise<{ result: ApplyEnrichmentResult; snapshot?: PersonalThoughtsSnapshot }> {
+  if ((services.contentHash ?? sha256HexUtf8)(plan.originalContent) !== plan.originalHash) throw new Error("The proposal snapshot hash is invalid. No suggestions were written.");
+  const original = await readPersonalThoughts(plan.targetPath, services, context);
+  if (original.content !== plan.originalContent) {
+    return { result: { status: "conflict", changedBody: false, message: "The note changed after the proposal was generated. Generate again before applying." } };
+  }
+  const range = thoughtsRange(original.content, plan.targetPath, context);
+  if (!range) return { result: await applyEnrichmentSelection(plan, services) };
+  // The old receipt proves this exact boundary before any suggestion is prepared.
+  // Only the source prefix participates in Apply; personal bytes stay at the end.
+  const file = await services.resolveMarkdown(plan.targetPath);
+  if (!file || !validContext(context) || !(await services.validate(file))) throw new Error("The target note is unavailable. No suggestions were written.");
+  const prefix = original.content.slice(0, range.start);
+  const block = original.content.slice(range.start, range.end);
+  const suffix = original.content.slice(range.end);
+  let prepared = prefix;
+  const result = await applyEnrichmentSelection({
+    ...plan, originalContent: prefix, originalHash: (services.contentHash ?? sha256HexUtf8)(prefix),
+  }, {
+    ...services,
+    read: async () => prepared,
+    process: async (target, update) => { prepared = update(prepared); return target; },
+    processFrontMatter: async (_target, update) => { prepared = prepareFrontMatter(prepared, update); },
+  });
+  if (result.status !== "applied") return { result };
+  if (prepared.includes(START) || prepared.includes(END)) throw new Error("The selected suggestions contain a reserved personal marker. No suggestions were written.");
+  assertSafeBoundary(prepared);
+  const next = prepared + block + suffix;
+  // Never re-read arbitrary post-Apply text and bless its markers. This exact
+  // prepared value is the only content that can receive the successor receipt.
+  let written: FileRef;
+  let writePrepared = false;
+  try {
+    written = await services.process(file, (current) => {
+      if (!validContext(context) || current !== original.content) throw new Error("The note changed before Apply could save. No suggestions were written.");
+      writePrepared = true;
+      return next;
+    });
+  } catch (error) {
+    if (!writePrepared) return { result: { status: "conflict", changedBody: false, message: "The note changed before Apply could save. No suggestions were written; generate again from the current note." } };
+    // The host may fail after committing bytes. Be conservative about the result.
+    return { result: { status: "partial-failure", changedBody: true, message: error instanceof Error ? error.message + " Inspect the note before continuing; Apply could not confirm the write." : "Apply could not confirm the write. Inspect the note before continuing." } };
+  }
+  try {
+    if (!validContext(context) || !(await services.validate(written)) || await services.read(written) !== next || !validContext(context)) {
+      throw new Error("The note changed while the selected suggestions were being checked. Ownership was not confirmed.");
+    }
+    await commitOwnedRegion({ path: plan.targetPath, prefix: ownershipPrefix(prepared), block, suffix }, written, next, services, context);
+  } catch (error) {
+    return { result: { status: "partial-failure", changedBody: true, message: "The selected suggestions were written. " + (error instanceof Error ? error.message : "Their ownership receipt could not be confirmed. Inspect the note before continuing.") } };
+  }
+  return { result, snapshot: { content: next, saved: original.saved } };
 }
 
 function splitFrontmatter(content: string): { frontmatter: string; body: string } {
