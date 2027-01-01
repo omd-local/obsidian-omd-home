@@ -1,4 +1,4 @@
-import { getFrontMatterInfo, Modal, type App, type EventRef, type TFile } from "obsidian";
+import { getFrontMatterInfo, Modal, TFolder, type App, type EventRef, type TAbstractFile, type TFile } from "obsidian";
 import { BodySearchController, type BodySearchState } from "./note-content-search-model.ts";
 
 export interface NoteContentSearchActions {
@@ -58,7 +58,11 @@ export class NoteContentSearchModal extends Modal {
     });
     input.addEventListener("input", () => this.controller?.setQuery(input.value));
     this.retryButton.addEventListener("click", () => this.controller?.retry());
-    const invalidate = () => this.controller?.invalidate();
+    const invalidate = (file: TAbstractFile, oldPath?: string) => {
+      if (file instanceof TFolder || /\.md$/iu.test(file.path) || (oldPath !== undefined && /\.md$/iu.test(oldPath))) {
+        this.controller?.invalidate();
+      }
+    };
     this.vaultEvents.push(
       this.app.vault.on("create", invalidate),
       this.app.vault.on("modify", invalidate),

@@ -12,7 +12,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function harness(contents: Record<string, string>) {
+function harness(contents: Record<string, string>, options: Partial<ConstructorParameters<typeof BodySearchController>[2]> = {}) {
   const files = new Map<string, TFile>();
   const bodies = new Map<TFile, string>();
   const states: BodySearchState[] = [];
@@ -37,6 +37,7 @@ function harness(contents: Record<string, string>) {
   const controller = new BodySearchController(vault, (state) => states.push(state), {
     debounceMs: 0, yieldControl: async () => {},
     schedule(callback, delay) { const timer = setTimeout(callback, delay); return () => clearTimeout(timer); },
+    ...options,
   });
   return { files, bodies, vault, states, controller, add, setRead: (fn: typeof intercept) => { intercept = fn; },
     get reads() { return reads; }, get maxReads() { return maxReads; },
@@ -50,6 +51,14 @@ async function settle(h: ReturnType<typeof harness>, kind: BodySearchState["kind
     if (h.state?.kind === kind) return h.state;
   }
   assert.fail(`Did not reach ${kind}: ${JSON.stringify(h.state)}`);
+}
+
+async function waitUntil(predicate: () => boolean, message: string) {
+  for (let i = 0; i < 100; i += 1) {
+    if (predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
+  assert.fail(message);
 }
 
 test("count and displayed paths share one snapshot after rename and move", async () => {
@@ -138,6 +147,58 @@ test("read failures retain an explicit incomplete result and retry can recover",
   h.setRead(null); h.controller.retry(); await settle(h); assert.equal(h.state.results.length, 2); h.controller.dispose();
 });
 
+test("identical trimmed queries keep queued, running and ready work while explicit retry still reads again", async () => {
+  const h = harness({ "A.md": "needle" }); const pending = deferred<string>();
+  h.setRead(() => pending.promise);
+  try {
+    h.controller.setQuery("needle"); const queued = h.state;
+    h.controller.setQuery("  needle  ");
+    assert.equal(h.state, queued, "Equivalent input must not replace queued work");
+    await waitUntil(() => h.reads === 1, "The queued search did not start");
+    h.controller.setQuery("needle "); assert.equal(h.state, queued, "Equivalent input must not cancel in-flight reads");
+    pending.resolve("needle"); await settle(h); const ready = h.state; const reads = h.reads;
+    h.controller.setQuery(" needle");
+    assert.equal(h.state, ready); assert.equal(h.controller.isCurrent(ready), true);
+    await new Promise((resolve) => setTimeout(resolve, 5)); assert.equal(h.reads, reads);
+    h.controller.retry(); assert.equal(h.state.kind, "indexing"); await settle(h);
+    assert.equal(h.reads, reads + 1);
+  } finally { pending.resolve("needle"); h.controller.dispose(); }
+});
+
+test("cached reads yield in bounded batches instead of scheduling one yield per file", async () => {
+  let yields = 0;
+  const h = harness(Object.fromEntries(Array.from({ length: 128 }, (_, index) => [`${index}.md`, "needle"])), {
+    now: () => 0,
+    async yieldControl() { yields += 1; await new Promise((resolve) => setTimeout(resolve, 0)); },
+  });
+  try {
+    h.controller.setQuery("needle"); await settle(h);
+    assert.equal(h.state.totalFiles, 128); assert.equal(h.state.results.length, 128);
+    assert.ok(yields > 0, "A hot cached scan must still let the event loop run");
+    assert.ok(yields <= 16, `A cached batch must not pay for ${yields} per-file yields`);
+    assert.ok(h.maxReads <= 4);
+  } finally { h.controller.dispose(); }
+});
+
+test("elapsed work yields before the file batch limit and disposal cancels a paused scan", async () => {
+  const paused = deferred<void>(); let clock = 0; let bodies = 0; let firstYieldAfterBodies = 0; let yields = 0;
+  const h = harness(Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`${index}.md`, "needle"])), {
+    now: () => clock,
+    bodyText(markdown) { bodies += 1; clock += 5; return noteBody(markdown); },
+    async yieldControl() { yields += 1; if (!firstYieldAfterBodies) firstYieldAfterBodies = bodies; await paused.promise; },
+  });
+  try {
+    h.controller.setQuery("needle");
+    await waitUntil(() => yields > 0, "Elapsed work did not yield before completing the scan");
+    assert.ok(firstYieldAfterBodies <= 3, "Expensive bodies must yield before a full file batch");
+    assert.ok(h.reads < 12, "A pending shared yield must pause the remaining file queue");
+    const reads = h.reads; const published = h.states.length;
+    h.controller.dispose(); paused.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(h.reads, reads); assert.equal(h.states.length, published); assert.ok(h.maxReads <= 4);
+  } finally { h.controller.dispose(); paused.resolve(); }
+});
+
 test("blank query reads nothing and disposal prevents late publication", async () => {
   const h = harness({ "A.md": "needle" }); h.controller.setQuery("  "); assert.equal(h.reads, 0); assert.equal(h.state.kind, "idle");
   const pending = deferred<string>(); h.setRead(() => pending.promise); h.controller.setQuery("needle");
@@ -146,7 +207,7 @@ test("blank query reads nothing and disposal prevents late publication", async (
   assert.equal(h.states.length, count); h.controller.invalidate(); assert.equal(h.states.length, count);
 });
 
-type TestListener = () => unknown;
+type TestListener = (...args: unknown[]) => unknown;
 class Element {
   readonly tag: string;
   readonly className: string;
@@ -187,6 +248,10 @@ function modalHarness(contents: Record<string, string>) {
   let lookupHook: (() => void) | null = null;
   let closed = 0;
   let frontmatterReads = 0;
+  class TFolder {
+    readonly path: string;
+    constructor(path: string) { this.path = path; }
+  }
   const app = { vault: {
     ...h.vault,
     getFileByPath(path: string) { lookupHook?.(); return h.vault.getFileByPath(path); },
@@ -217,7 +282,7 @@ function modalHarness(contents: Record<string, string>) {
   };
   new Function("exports", "require", "window", code)(module.exports, (name: string) => {
     if (name === "obsidian") return {
-      Modal,
+      Modal, TFolder,
       getFrontMatterInfo(text: string) {
         frontmatterReads += 1;
         const body = noteBody(text);
@@ -241,7 +306,10 @@ function modalHarness(contents: Record<string, string>) {
     get frontmatterReads() { return frontmatterReads; }, get closed() { return closed; },
     setOpenResult(value: boolean) { openResult = value; }, setOpenHook(fn: typeof openHook) { openHook = fn; },
     setLookupHook(fn: typeof lookupHook) { lookupHook = fn; },
-    emitVault(name: string) { for (const event of events.get(name) ?? []) event.callback(); },
+    folder(path: string) { return new TFolder(path); },
+    emitVault(name: string, file: unknown = h.files.values().next().value, oldPath?: string) {
+      for (const event of events.get(name) ?? []) event.callback(file, oldPath);
+    },
   };
 }
 
@@ -272,6 +340,43 @@ test("actual Modal invalidates retained rows on events and ignores hidden or obs
   h.setLookupHook(() => { h.setLookupHook(null); h.input.value = "different"; h.input.emit("input"); });
   h.buttons[0].emit("click"); await modalReady(h, /No notes/u);
   assert.equal(h.opened.length, 0); h.modal.close();
+});
+
+test("actual Modal ignores attachment changes without clearing verified rows or rereading notes", async () => {
+  const h = modalHarness({ "A.md": "needle" });
+  try {
+    await modalReady(h); const row = h.buttons[0]; const status = h.status.text; const reads = h.reads;
+    for (const name of ["create", "modify", "delete"]) h.emitVault(name, { path: "Attachments/photo.png" });
+    h.emitVault("rename", { path: "Attachments/renamed.jpg" }, "Attachments/photo.png");
+    assert.equal(h.status.text, status); assert.equal(h.buttons[0], row);
+    await new Promise((resolve) => setTimeout(resolve, 5)); assert.equal(h.reads, reads);
+  } finally { h.modal.close(); }
+});
+
+test("actual Modal retains rename invalidation when either the current or old path is Markdown", async () => {
+  const h = modalHarness({ "A.md": "needle" });
+  try {
+    await modalReady(h); const file = h.files.get("A.md")!;
+    h.files.delete("A.md"); file.path = "A.txt"; h.emitVault("rename", file, "A.md");
+    assert.match(h.status.text, /Updating/u); assert.equal(h.buttons.length, 0);
+    await modalReady(h, /No notes/u);
+    file.path = "B.md"; h.files.set(file.path, file); h.emitVault("rename", file, "A.txt");
+    await modalReady(h); assert.equal(h.buttons[0].text, "B.md");
+  } finally { h.modal.close(); }
+});
+
+test("actual Modal retains folder create, delete and rename invalidation for Markdown descendants", async () => {
+  const h = modalHarness({ "Notes/A.md": "needle" });
+  try {
+    await modalReady(h);
+    h.add("Added/B.md", "needle"); h.emitVault("create", h.folder("Added"));
+    await modalReady(h); assert.match(h.status.text, /Showing 2 of 2/u);
+    h.files.delete("Added/B.md"); h.emitVault("delete", h.folder("Added"));
+    await modalReady(h); assert.match(h.status.text, /Showing 1 of 1/u);
+    const file = h.files.get("Notes/A.md")!; h.files.delete(file.path); file.path = "Moved/A.md"; h.files.set(file.path, file);
+    h.emitVault("rename", h.folder("Moved"), "Notes");
+    await modalReady(h); assert.equal(h.buttons[0].text, "Moved/A.md");
+  } finally { h.modal.close(); }
 });
 
 test("actual Modal keeps canceled opens alive and closes successful opens without restoring the prior selection", async () => {
