@@ -23,7 +23,7 @@ OMD Home 0.2.9 · Obsidian 桌面版 1.11.4+ · Capture 需要独立安装的 [O
 | In 2025, domestic gold mine production was estimated to be 160 tons… | In 2025, domestic gold mine production was estimated to be 160 tons… |
 | Gold, Mineral Commodity Summaries 2026 | `usgs-gold-2026.md` · `source_type: pdf` · `omd_home_status: inbox` |
 
-<sub>真实采集摘录，Home 0.2.9 + Engine 0.3.0b6，2026-12-27。完整笔记中保留了本地来源路径；表格仍需审阅。</sub>
+<sub>真实采集摘录，Home 0.2.9 + Engine 0.3.0b7，2027-01-01。完整笔记保留本地来源路径。引用前请核对提取的排版。</sub>
 
 <a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="Obsidian 中的 OMD Home，展示近期日程、采集操作与 Inbox 中待审阅的 Markdown 笔记" width="960"></a>
 

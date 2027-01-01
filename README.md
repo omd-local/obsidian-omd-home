@@ -23,7 +23,7 @@ From a real capture of [USGS Gold, 2026](https://pubs.usgs.gov/periodicals/mcs20
 | In 2025, domestic gold mine production was estimated to be 160 tons… | In 2025, domestic gold mine production was estimated to be 160 tons… |
 | Gold, Mineral Commodity Summaries 2026 | `usgs-gold-2026.md` · `source_type: pdf` · `omd_home_status: inbox` |
 
-<sub>Selected real capture excerpt, Home 0.2.9 + Engine 0.3.0b6, 2026-12-27. The full note records the local source path; table formatting still needs review.</sub>
+<sub>Selected real capture excerpt, Home 0.2.9 + Engine 0.3.0b7, 2027-01-01. The full note records the local source path. Review the extracted formatting before quoting it.</sub>
 
 <a href="docs/assets/omd-home-preview.png"><img src="docs/assets/omd-home-preview.png" alt="OMD Home in Obsidian with upcoming events, capture controls and Markdown notes awaiting review in Inbox" width="960"></a>
 
