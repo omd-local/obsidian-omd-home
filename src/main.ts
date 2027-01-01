@@ -34,6 +34,7 @@ import {
 import { HOME_VIEW_TYPE, OmdHomeView } from "./home-view";
 import { OmdSetupModal } from "./omd-setup-modal";
 import { NoteContentSearchModal } from "./note-content-search.ts";
+import { NativeSearchRecovery } from "./native-search-recovery.ts";
 import { SetupGuideModal } from "./setup-guide-modal.ts";
 import { renderCapturedSourceTimes } from "./captured-time-display.ts";
 import { CALENDAR_VIEW_TYPE, OmdCalendarView, setCalendarModalActionGuard } from "./calendar-view";
@@ -288,6 +289,7 @@ export default class OmdHomePlugin extends Plugin {
   private hostedCredentialHydrationActionToken: number | null = null;
   private readonly captureModals = new Set<CaptureModal>();
   private readonly noteContentSearchModals = new Set<NoteContentSearchModal>();
+  private nativeSearchRecovery: NativeSearchRecovery | null = null;
   private readonly cloudAnswerConsentModals = new Set<CloudAnswerConsentModal>();
   private readonly markdownFormattingModals = new Set<MarkdownFormattingModal>();
   private readonly transcriptRepairModals = new Set<TranscriptRepairModal>();
@@ -475,6 +477,8 @@ export default class OmdHomePlugin extends Plugin {
     }));
 
     this.app.workspace.onLayoutReady(() => {
+      if (this.unloaded) return;
+      this.nativeSearchRecovery = new NativeSearchRecovery(this.app, { isUnloaded: () => this.unloaded });
       void this.checkOllamaCli();
       void this.refreshCalendarEvents().catch((error) => {
         this.recordIssue("calendar", error);
@@ -502,6 +506,8 @@ export default class OmdHomePlugin extends Plugin {
 
   onunload(): void {
     this.unloaded = true;
+    this.nativeSearchRecovery?.dispose();
+    this.nativeSearchRecovery = null;
     this.calendarLifecycleGeneration += 1;
     this.localAiActionToken += 1;
     this.omdCapabilityGeneration += 1;

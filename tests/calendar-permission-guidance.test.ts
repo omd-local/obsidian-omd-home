@@ -3,6 +3,18 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 
+class NativeSearchRecoveryStub {
+  readonly app: unknown;
+  readonly isUnloaded: () => boolean;
+
+  constructor(app: unknown, options: { isUnloaded: () => boolean }) {
+    this.app = app;
+    this.isUnloaded = options.isUnloaded;
+  }
+
+  dispose() {}
+}
+
 function readSource(name: string): ts.SourceFile {
   return ts.createSourceFile(name, readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8"), ts.ScriptTarget.Latest, true);
 }
@@ -28,14 +40,16 @@ function loadLayoutReady(platform: { isMacOS: boolean }): (this: Record<string, 
   const compiled = ts.transpileModule(`function run() { return (${callback.getText(source)})(); }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
-  return new Function("Platform", "isHostedApiProvider", "Notice", `${compiled}; return run;`)(
-    platform, () => false, class {},
+  return new Function("Platform", "isHostedApiProvider", "Notice", "NativeSearchRecovery", `${compiled}; return run;`)(
+    platform, () => false, class {}, NativeSearchRecoveryStub,
   );
 }
 
 async function runStartup(options: { isMacOS: boolean; selectedCalendarIds: string[]; helperAvailable: boolean }): Promise<boolean[]> {
   const refreshCalls: boolean[] = [];
   const plugin = {
+    app: {},
+    nativeSearchRecovery: null as NativeSearchRecoveryStub | null,
     settings: { aiProvider: "ollama", selectedCalendarIds: options.selectedCalendarIds },
     unloaded: false,
     checkOllamaCli() {},
@@ -51,6 +65,9 @@ async function runStartup(options: { isMacOS: boolean; selectedCalendarIds: stri
     scheduleMarkdownViewActions() {},
   };
   loadLayoutReady({ isMacOS: options.isMacOS }).call(plugin);
+  assert.ok(plugin.nativeSearchRecovery instanceof NativeSearchRecoveryStub);
+  assert.equal(plugin.nativeSearchRecovery.app, plugin.app);
+  assert.equal(plugin.nativeSearchRecovery.isUnloaded(), false);
   for (let index = 0; index < 8; index += 1) await Promise.resolve();
   return refreshCalls;
 }

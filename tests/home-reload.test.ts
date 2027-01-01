@@ -41,7 +41,7 @@ function makeLeaf(type: string, view: unknown = {
 function loadHarness(): Harness {
   const file = ts.createSourceFile("main.ts", readFileSync("src/main.ts", "utf8"), ts.ScriptTarget.Latest, true);
   const members = file.statements.flatMap((node) => ts.isClassDeclaration(node) ? [...node.members] : []);
-  const names = ["homeViewRecovery", "homeViewOpening", "restoreHomeViews", "openHome"];
+  const names = ["homeViewRecovery", "homeViewOpening", "nativeSearchRecovery", "restoreHomeViews", "openHome", "onunload"];
   const selected = names.flatMap((name) => {
     const member = members.find((node) => node.name?.getText(file) === name);
     if (name === "openHome") assert.ok(member, "Missing production openHome");
@@ -204,13 +204,13 @@ test("recovery errors release the shared task so the existing tab can be retried
   assert.equal(leaf.view instanceof HomeView, true);
 });
 
-test("layout-ready restores saved Home tabs even when automatic opening is disabled", async () => {
+test("layout-ready restores saved Home tabs and owns Search recovery until unload", async () => {
   const plugin = loadHarness();
   const leaf = makeLeaf(HOME_VIEW_TYPE);
   const ws = workspace([leaf]);
   let initialWorkspaceAttempts = 0;
   Object.assign(plugin, {
-    app: { workspace: ws }, settings: { openOnLaunch: false },
+    app: { workspace: ws }, settings: { openOnLaunch: false }, unloaded: false,
     checkOllamaCli() {}, refreshCalendarEvents: async () => {}, recordIssue() {}, refreshOpenViews() {},
     checkEnrichmentCapability() {}, ensureLocalAiCatalog() {}, scheduleMarkdownViewActions() {},
     async openInitialWorkspace() { initialWorkspaceAttempts += 1; },
@@ -229,16 +229,60 @@ test("layout-ready restores saved Home tabs even when automatic opening is disab
   const compiled = ts.transpileModule(`function run() { return (${callback.getText(source)})(); }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
-  const run = new Function("Platform", "isHostedApiProvider", "Notice", `${compiled}; return run;`)(
-    { isMacOS: false }, () => false, class {},
+  const recoveries: NativeSearchRecoveryStub[] = [];
+  class NativeSearchRecoveryStub {
+    readonly app: unknown;
+    readonly isUnloaded: () => boolean;
+    disposeCalls = 0;
+    unloadedWhenDisposed = false;
+
+    constructor(app: unknown, options: { isUnloaded: () => boolean }) {
+      this.app = app;
+      this.isUnloaded = options.isUnloaded;
+      recoveries.push(this);
+    }
+
+    dispose() {
+      this.disposeCalls += 1;
+      this.unloadedWhenDisposed = this.isUnloaded();
+    }
+  }
+  const run = new Function("Platform", "isHostedApiProvider", "Notice", "NativeSearchRecovery", `${compiled}; return run;`)(
+    { isMacOS: false }, () => false, class {}, NativeSearchRecoveryStub,
   );
 
+  assert.equal(plugin.nativeSearchRecovery, null, "Recovery must wait for layout-ready");
   run.call(plugin);
   for (let i = 0; i < 8; i += 1) await Promise.resolve();
 
   assert.equal(leaf.view instanceof HomeView, true);
   assert.equal(initialWorkspaceAttempts, 1);
   assert.equal(ws.newLeaves, 0);
+  assert.equal(recoveries.length, 1);
+  const recovery = recoveries[0];
+  assert.equal(plugin.nativeSearchRecovery, recovery);
+  assert.equal(recovery.app, plugin.app);
+  assert.equal(recovery.isUnloaded(), false);
+
+  // Exercise the real unload method with its other services idle, rather than
+  // replacing the production lifecycle with a Search-specific cleanup mock.
+  Object.assign(plugin, {
+    calendarLifecycleGeneration: 0, localAiActionToken: 0, omdCapabilityGeneration: 0,
+    invalidateCloudAnswerConsent() {}, cancelHostedAiAction() {},
+    captureModals: new Set(), markdownFormattingModals: new Set(),
+    markdownViewActionGeneration: 0, calendarRefreshTimer: null,
+    calendarWriteOverrides: new Map(), localAiControllers: new Set(),
+    omdCapabilityService: { dispose() {} }, omdEnrichmentRunner: { dispose() {} },
+    localAiSummaries: new Map(),
+  });
+  plugin.onunload();
+  assert.equal(recovery.disposeCalls, 1);
+  assert.equal(recovery.unloadedWhenDisposed, true);
+  assert.equal(plugin.nativeSearchRecovery, null);
+
+  run.call(plugin);
+  assert.equal(recoveries.length, 1, "A late layout-ready callback cannot restart recovery after unload");
+  assert.equal(initialWorkspaceAttempts, 1);
 });
 
 test("legacy placeholder is removed beside existing live Home without replacing or unpinning live tabs", async () => {
