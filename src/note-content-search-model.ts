@@ -27,6 +27,9 @@ interface SnapshotFile {
   readonly size: number;
 }
 
+const WORK_SLICE_MS = 8;
+const FILES_PER_SLICE = 32;
+
 /** Only an opening, terminated YAML block is metadata. Markdown headings remain body text. */
 export function noteBody(markdown: string): string {
   const opening = /^\uFEFF?---[\t ]*\r?\n/u.exec(markdown);
@@ -69,6 +72,7 @@ export class BodySearchController {
   private readonly publish: (state: BodySearchState) => void;
   private readonly debounceMs: number;
   private readonly yieldControl: () => Promise<void>;
+  private readonly now: () => number;
   private readonly bodyText: (markdown: string) => string;
   private readonly scheduleTask: (callback: () => void, delay: number) => () => void;
   private generation = 0;
@@ -87,12 +91,14 @@ export class BodySearchController {
       yieldControl: () => Promise<void>;
       debounceMs?: number;
       bodyText?: (markdown: string) => string;
+      now?: () => number;
     },
   ) {
     this.vault = vault;
     this.publish = publish;
     this.debounceMs = options.debounceMs ?? 100;
     this.yieldControl = options.yieldControl;
+    this.now = options.now ?? Date.now;
     this.bodyText = options.bodyText ?? noteBody;
     this.scheduleTask = options.schedule;
   }
@@ -103,7 +109,9 @@ export class BodySearchController {
 
   setQuery(value: string): void {
     if (this.disposed) return;
-    this.query = value.trim();
+    const query = value.trim();
+    if (this.current && query === this.query) return;
+    this.query = query;
     this.request("indexing");
   }
 
@@ -162,6 +170,22 @@ export class BodySearchController {
       let failedFiles = 0;
       let next = 0;
       let invalid = false;
+      let sliceStarted = this.now();
+      let processed = 0;
+      let yielding: Promise<void> | null = null;
+      const yieldIfNeeded = () => {
+        processed += 1;
+        if (!yielding && (processed >= FILES_PER_SLICE || this.now() - sliceStarted >= WORK_SLICE_MS)) {
+          // All four workers share this pause; a hot cache must neither create
+          // one timer per file nor run without giving the UI a turn.
+          yielding = this.yieldControl().then(() => {
+            processed = 0;
+            sliceStarted = this.now();
+            yielding = null;
+          });
+        }
+        return yielding;
+      };
       const needle = query.toLowerCase();
       const worker = async () => {
         while (current() && !invalid && next < files.length) {
@@ -177,8 +201,8 @@ export class BodySearchController {
             if (!current()) return;
             failedFiles += 1;
           }
-          // Yield between reads; at most four reads can be active across generations.
-          await this.yieldControl();
+          const pause = yieldIfNeeded();
+          if (pause) await pause;
         }
       };
       await Promise.all(Array.from({ length: Math.min(4, files.length) }, worker));
