@@ -161,7 +161,7 @@ test("vault preview refresh preserves the query and coalesces changes without as
   assert.deepEqual(host.box.results.visibleText(), [
     "Archive/needle.md",
     "Search note contents",
-    "Open Obsidian search. No AI is used.",
+    "Search Markdown bodies locally. No AI is used.",
   ]);
   host.box.scheduleVaultPreview();
   host.box.dispose();

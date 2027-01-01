@@ -273,9 +273,9 @@ export class Omnibox {
       cls: "omd-result-row",
       type: "button",
       text: "Search note contents",
-      attr: { title: "Open Obsidian search with this query. No AI is used." },
+      attr: { title: "Search literal text in Markdown bodies locally. No AI is used." },
     });
-    this.results.createDiv({ cls: "omd-result-detail", text: "Open Obsidian search. No AI is used." });
+    this.results.createDiv({ cls: "omd-result-detail", text: "Search Markdown bodies locally. No AI is used." });
     const searchStillCurrent = () => !this.disposed && !this.resultPanel.hidden
       && this.results.contains(contentSearch) && this.notePreviewQuery === query && this.input.value.trim() === query;
     contentSearch.addEventListener("click", () => {
@@ -284,7 +284,7 @@ export class Omnibox {
       void this.plugin.openNoteContentSearch(query).then(() => {
         if (searchStillCurrent()) this.setResultsVisible(false);
       }).catch(() => {
-        if (searchStillCurrent()) new Notice("Could not open Obsidian search. Your query is still available; try again.");
+        if (searchStillCurrent()) new Notice("Could not open note-content search. Your query is still available; try again.");
       }).finally(() => {
         contentSearch.disabled = false;
       });
