@@ -10,6 +10,7 @@ import {
   type CaptureRequest,
 } from "./capture-request.ts";
 import type { OmdSearchHit } from "./model";
+import { answerEvidenceLabel } from "./ai-answer.ts";
 import { redditPageTextInputError } from "./reddit-capture.ts";
 import { renderSocialCaptureGuideLinks } from "./social-capture-guide.ts";
 import {
@@ -759,7 +760,7 @@ export class CloudAnswerConsentModal extends Modal {
     new Setting(this.contentEl).setName("Destination").setDesc(this.preview.destination_domain);
     new Setting(this.contentEl)
       .setName("Selected evidence")
-      .setDesc(`${this.preview.evidence.length} ${this.preview.evidence.length === 1 ? "source" : "sources"}`);
+      .setDesc(answerEvidenceLabel(this.preview));
     new Setting(this.contentEl)
       .setName("Estimated input")
       .setDesc(`${this.preview.estimated_input_tokens} tokens from ${this.preview.character_count} characters`);

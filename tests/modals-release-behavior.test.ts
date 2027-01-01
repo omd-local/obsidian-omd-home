@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import * as capture from "../src/capture-request.ts";
+import { answerEvidenceLabel } from "../src/ai-answer.ts";
 import { omdCaptureArgs } from "../src/omd-events.ts";
 import * as omniboxUtils from "../src/omnibox-utils.ts";
 import * as redditCapture from "../src/reddit-capture.ts";
@@ -65,11 +66,12 @@ function loadModals() {
   class Setting {
     settingEl: ElementMock;
     name = "";
+    description = "";
     controls: Harness[] = [];
     constructor(parent: ElementMock) { this.settingEl = parent.createDiv(); settings.push(this); }
     setClass(value: string) { this.settingEl.addClass(value); return this; }
     setName(value: string) { this.name = value; return this; }
-    setDesc(_value: string) { return this; }
+    setDesc(value: string) { this.description = value; return this; }
     setHeading() { return this; }
     control(kind: string, configure: (value: Harness) => void) {
       const element = new ElementMock(kind);
@@ -103,7 +105,7 @@ function loadModals() {
   }).outputText;
   const dependencies = {
     Modal, Setting, Notice: class { constructor(value: string) { notices.push(value); } },
-    ...capture, ...omniboxUtils, ...redditCapture, renderSocialCaptureGuideLinks,
+    ...capture, ...omniboxUtils, ...redditCapture, renderSocialCaptureGuideLinks, answerEvidenceLabel,
     window: {
       setTimeout(callback: () => void) { const id = timers.size + 1; timers.set(id, callback); return id; },
       clearTimeout(id: number) { timers.delete(id); },
@@ -736,6 +738,21 @@ test("cloud consent shows exact excerpt whitespace and opens only the vetted pol
   assert.ok(rendered.includes(harness.excerpt));
   harness.button("Open policy").click();
   assert.deepEqual(harness.openedUrls, ["https://openai.com/policies/privacy-policy/"]);
+});
+
+test("cloud consent distinguishes two transmitted notes from one original source", () => {
+  const harness = loadModals();
+  const paths = ["A/Clip.md", "B/Clip.md"];
+  const modal = new harness.CloudAnswerConsentModal({}, {
+    question: "Which details?", provider: "OpenAI", model: "fixture", destination_domain: "api.openai.com",
+    estimated_input_tokens: 10, character_count: 14, data_handling_summary: "Synthetic policy.",
+    policy_url: "https://openai.com/policies/privacy-policy/",
+    evidence: paths.map((path) => ({ path, title: "Clip", evidence: path, source_group: "g1" })),
+  }) as Harness;
+  modal.open();
+  assert.equal(harness.settings.find((setting) => setting.name === "Selected evidence")?.description, "2 notes · 1 source");
+  const rendered = modal.contentEl.descendants().map((node: ElementMock) => node.textContent);
+  for (const path of paths) assert.ok(rendered.includes(path), `the consent keeps ${path}`);
 });
 
 

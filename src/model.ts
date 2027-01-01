@@ -75,6 +75,8 @@ export interface OmdSearchHit {
   title: string;
   score: number;
   evidence: string;
+  /** Opaque identifier valid only within a single retrieval result. */
+  source_group?: string;
 }
 
 export interface ExternalCalendarDescriptor {
