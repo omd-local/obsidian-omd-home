@@ -101,7 +101,7 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
   const h: Harness = { files: [...initial], timers: new Map(), events: new Map(), nextTimer: 0,
     focusCalls: 0, activeElement: { sentinel: true }, reads: 0, bodyReads: 0,
     asks: [], opened: [], pinned: new Set(), toggles: [], notices: [], commandsRun: [],
-    visibility: [], reentrantVisibility: null, connectedRoots: new Set(), navigations: [], reveals: [] };
+    visibility: [], reentrantVisibility: null, connectedRoots: new Set(), navigations: [], reveals: [], searches: [] };
   const clock = {
     setTimeout(callback: () => void) { const id = ++h.nextTimer; h.timers.set(id, callback); return id; },
     clearTimeout(id: number) { h.timers.delete(id); },
@@ -118,11 +118,17 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
     },
     workspace: { openLinkText(...args: unknown[]) { h.opened.push(args); } },
   };
-  const mainDeps = { ...aiHelpers, Notice: class { constructor(message: string) { h.notices.push(message); } } };
+  const mainDeps = { ...aiHelpers, NoteContentSearchModal: class {
+    query: string; actions: Harness; opened = false;
+    constructor(_app: Harness, query: string, actions: Harness) { this.query = query; this.actions = actions; h.searches.push(this); }
+    open() { this.opened = true; h.onSearchOpen?.(this); }
+    close() { this.opened = false; this.actions.closed?.(); }
+  }, Notice: class { constructor(message: string) { h.notices.push(message); } } };
   const navigation = new Function(...Object.keys(mainDeps), `${methodCode}\nreturn new NavigationHarness();`)(...Object.values(mainDeps));
   navigation.app = app;
   navigation.unloaded = false;
   navigation.noteNavigationIntent = null;
+  navigation.noteContentSearchModals = new Set();
   navigation.copyAiAnswer = () => assert.fail('copy is outside this integration');
   navigation.renderRetrievalDiagnostics = () => {};
   app.workspace.getLeaf = (kind: string | boolean) => ({
@@ -256,7 +262,7 @@ test('capped title counts, note rows, Pin actions and the body-search action com
   countStatus(h, 'Showing 7 of 12 title/path matches.');
   assert.equal(rows(h).length, 7); assert.equal(pins(h).length, 7);
   assert.ok(bodySearch(h)); assert.equal(h.reads, 1);
-  assert.equal(bodySearch(h).getAttribute('title'), 'Open Obsidian search with this query. No AI is used.');
+  assert.equal(bodySearch(h).getAttribute('title'), 'Search literal text in Markdown bodies locally. No AI is used.');
   assert.equal(h.bodyReads, 0); assert.deepEqual(h.asks, []); assert.equal(h.focusCalls, 0);
 });
 
@@ -267,24 +273,25 @@ test('empty and singular title previews retain one independent body-search actio
   countStatus(h, 'Showing 1 title/path match.'); assert.equal(rows(h).length, 1); assert.equal(pins(h).length, 1);
 });
 
-test('the actual content-search method opens one pending native search with the query, then hides the preview', async () => {
-  const h = await fixture(2); const gate = deferred(); let calls = 0;
-  h.app.workspace.getLeaf = (kind: string | boolean) => ({ setViewState(state: Harness) { calls += 1; h.navigations.push({ kind, state }); return gate.promise; } });
-  const button = bodySearch(h); button.emit('click'); button.emit('click');
-  assert.equal(calls, 1); assert.equal(button.disabled, true);
-  assert.deepEqual(h.navigations, [{ kind: 'tab', state: { type: 'search', active: true, state: { query: 'needle' } } }]);
-  gate.resolve(); await settle();
-  assert.equal(h.reveals.length, 1); assert.equal(h.panel.hidden, true); assert.equal(h.input.value, 'needle');
+test('the actual content-search method opens a local search without changing the active leaf', async () => {
+  const h = await fixture(2); const button = bodySearch(h);
+  button.emit('click'); button.emit('click');
+  assert.equal(h.searches.length, 1); assert.equal(button.disabled, true);
+  assert.equal(h.searches[0].query, 'needle'); assert.equal(h.searches[0].opened, true);
+  await settle();
+  assert.equal(h.panel.hidden, true); assert.equal(h.input.value, 'needle');
+  assert.deepEqual(h.navigations, []); assert.deepEqual(h.reveals, []);
   assert.equal(h.bodyReads, 0); assert.deepEqual(h.asks, []);
+  h.searches[0].close(); assert.equal(h.navigation.noteContentSearchModals.size, 0);
 });
 
-test('body-search rejection preserves the query and current count while allowing retry', async () => {
-  const h = await fixture(1);
-  h.app.workspace.getLeaf = () => ({ async setViewState() { throw new Error('synthetic workspace failure'); } });
+test('local search launch failure preserves the query and title count while allowing retry', async () => {
+  const h = await fixture(1); h.onSearchOpen = () => { throw new Error('synthetic modal failure'); };
   const button = bodySearch(h); button.emit('click'); await settle();
   assert.equal(button.disabled, false); assert.equal(h.panel.hidden, false); assert.equal(h.input.value, 'needle');
   countStatus(h, 'Showing 1 title/path match.');
-  assert.deepEqual(h.notices, ['Could not open Obsidian search. Your query is still available; try again.']);
+  assert.deepEqual(h.notices, ['Could not open note-content search. Your query is still available; try again.']);
+  assert.equal(h.navigation.noteContentSearchModals.size, 0);
 });
 
 test('retained title, Pin and body-search callbacks all reject a changed query before refresh', async () => {
@@ -293,24 +300,44 @@ test('retained title, Pin and body-search callbacks all reject a changed query b
   assert.deepEqual(h.opened, []); assert.deepEqual(h.toggles, []); assert.deepEqual(h.navigations, []);
 });
 
-test('a later source-note action suppresses reveal from an older pending body search', async () => {
-  const h = await fixture(1); const gate = deferred();
-  h.app.workspace.getLeaf = (kind: string | boolean) => kind === 'tab'
-    ? { setViewState() { return gate.promise; } }
-    : { async openFile(file: Harness) { h.opened.push(file); } };
-  bodySearch(h).emit('click'); const output = answer(h); sourceButton(output).emit('click'); await settle();
-  gate.resolve(); await settle();
-  assert.deepEqual(h.opened, [h.files[0]]); assert.deepEqual(h.reveals, []);
+test('a local result opens a current note in a new tab and refuses a replaced identity', async () => {
+  const h = await fixture(1); bodySearch(h).emit('click'); await settle();
+  const search = h.searches[0]; const note = h.files[0];
+  await search.actions.openNote(note, note.path, () => true);
+  assert.deepEqual(h.opened, [note]);
+  h.files = [file(note.path, 5)];
+  await search.actions.openNote(note, note.path, () => true);
+  assert.deepEqual(h.opened, [note]);
 });
 
-test('workspace reentry into a newer body search cancels the older source-note opening', async () => {
+test('local result rechecks query ownership after workspace reentry', async () => {
+  const h = await fixture(1); bodySearch(h).emit('click'); await settle();
+  const search = h.searches[0]; const note = h.files[0]; let current = true;
+  h.app.workspace.getLeaf = () => {
+    current = false;
+    return { async openFile(file: Harness) { h.opened.push(file); } };
+  };
+  assert.equal(await search.actions.openNote(note, note.path, () => current), false);
+  assert.deepEqual(h.opened, []);
+});
+
+test('hidden or retired local result and unloaded plugin cannot navigate', async () => {
+  const h = await fixture(1); bodySearch(h).emit('click'); await settle();
+  const search = h.searches[0]; const note = h.files[0];
+  await search.actions.openNote(note, note.path, () => false);
+  h.navigation.unloaded = true;
+  await search.actions.openNote(note, note.path, () => true);
+  assert.deepEqual(h.opened, []);
+});
+
+test('a newer local search cancels an older source-note opening during workspace reentry', async () => {
   const h = await fixture(1); let reentered = false;
-  h.app.workspace.getLeaf = (kind: string | boolean) => {
-    if (kind === false && !reentered) { reentered = true; void h.navigation.openNoteContentSearch('newer query'); }
-    return { async setViewState(state: Harness) { h.navigations.push(state); }, async openFile(file: Harness) { h.opened.push(file); } };
+  h.app.workspace.getLeaf = () => {
+    if (!reentered) { reentered = true; void h.navigation.openNoteContentSearch('newer query'); }
+    return { async openFile(note: Harness) { h.opened.push(note); } };
   };
   sourceButton(answer(h)).emit('click'); await settle();
-  assert.deepEqual(h.opened, []); assert.equal(h.navigations[0].state.query, 'newer query'); assert.equal(h.reveals.length, 1);
+  assert.deepEqual(h.opened, []); assert.equal(h.searches[0].query, 'newer query');
 });
 
 test('the reached answer renderer states note-only navigation and omits fallback text without evidence', async () => {
@@ -370,6 +397,6 @@ for (const boundary of [1, 2]) test(`identity lookup ${boundary} reentry preserv
   };
   button.emit('click'); await settle();
   assert.deepEqual(h.opened, []); assert.deepEqual(h.notices, []);
-  assert.equal(h.navigations[0].state.state.query, `newer lookup ${boundary}`);
-  assert.equal(h.reveals.length, 1);
+  assert.equal(h.searches[0].query, `newer lookup ${boundary}`);
+  assert.deepEqual(h.reveals, []);
 });

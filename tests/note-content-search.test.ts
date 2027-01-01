@@ -1,0 +1,305 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { TFile } from "obsidian";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import ts from "typescript";
+import { BodySearchController, noteBody, type BodySearchState } from "../src/note-content-search-model.ts";
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((yes) => { resolve = yes; });
+  return { promise, resolve };
+}
+
+function harness(contents: Record<string, string>) {
+  const files = new Map<string, TFile>();
+  const bodies = new Map<TFile, string>();
+  const states: BodySearchState[] = [];
+  let reads = 0;
+  let activeReads = 0;
+  let maxReads = 0;
+  let intercept: ((file: TFile) => Promise<string>) | null = null;
+  function add(path: string, text: string) {
+    const file = { path, basename: path.replace(/^.*\//u, "").replace(/\.md$/u, ""), stat: { mtime: 1, size: text.length } } as TFile;
+    files.set(path, file); bodies.set(file, text); return file;
+  }
+  for (const [path, text] of Object.entries(contents)) add(path, text);
+  const vault = {
+    getMarkdownFiles: () => [...files.values()],
+    getFileByPath: (path: string) => files.get(path) ?? null,
+    async cachedRead(file: TFile) {
+      reads += 1; activeReads += 1; maxReads = Math.max(maxReads, activeReads);
+      try { return intercept ? await intercept(file) : bodies.get(file)!; }
+      finally { activeReads -= 1; }
+    },
+  };
+  const controller = new BodySearchController(vault, (state) => states.push(state), {
+    debounceMs: 0, yieldControl: async () => {},
+    schedule(callback, delay) { const timer = setTimeout(callback, delay); return () => clearTimeout(timer); },
+  });
+  return { files, bodies, vault, states, controller, add, setRead: (fn: typeof intercept) => { intercept = fn; },
+    get reads() { return reads; }, get maxReads() { return maxReads; },
+    get state() { return states.at(-1)!; },
+  };
+}
+
+async function settle(h: ReturnType<typeof harness>, kind: BodySearchState["kind"] = "ready") {
+  for (let i = 0; i < 100; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    if (h.state?.kind === kind) return h.state;
+  }
+  assert.fail(`Did not reach ${kind}: ${JSON.stringify(h.state)}`);
+}
+
+test("count and displayed paths share one snapshot after rename and move", async () => {
+  const h = harness({ "Inbox/A.md": "Orchid station", "Reviewed/B.md": "Orchid station" });
+  h.controller.setQuery("Orchid station"); await settle(h);
+  assert.equal(h.state.results.length, 2);
+  for (const file of [...h.files.values()]) {
+    h.files.delete(file.path); file.path = `Filed/${file.basename}-renamed.md`; file.stat.mtime += 1; h.files.set(file.path, file);
+  }
+  h.controller.invalidate();
+  assert.equal(h.state.kind, "updating"); assert.deepEqual(h.state.results, []);
+  const updated = await settle(h);
+  assert.equal(updated.results.length, 2);
+  assert.deepEqual(updated.results.map((hit) => hit.path), ["Filed/A-renamed.md", "Filed/B-renamed.md"]);
+  h.controller.dispose();
+});
+
+test("frontmatter and paths do not count as body hits, while Chinese and literal punctuation do", async () => {
+  assert.equal(noteBody("\uFEFF---\r\nsource: Orchid station\r\n---\r\n兰花站 uses [literal]."), "兰花站 uses [literal].");
+  assert.equal(noteBody("---\n---\nbody"), "body");
+  assert.equal(noteBody("---\r\n...\r\nbody"), "body");
+  assert.equal(noteBody("---\nunterminated body"), "---\nunterminated body");
+  const h = harness({ "Orchid station.md": "---\nsource: Orchid station\n---\nUnrelated body", "WS4-ZH.md": "兰花站周二使用蓝色钥匙。 [literal] <script>" });
+  h.controller.setQuery("Orchid station"); await settle(h); assert.equal(h.state.results.length, 0);
+  h.controller.setQuery("兰花站周二使用蓝色钥匙"); await settle(h); assert.equal(h.state.results.length, 1);
+  h.controller.setQuery("[literal] <script>"); await settle(h); assert.equal(h.state.results.length, 1);
+  h.controller.setQuery("content:兰花站"); await settle(h); assert.equal(h.state.results.length, 0);
+  h.controller.dispose();
+});
+
+test("same-path replacement identity and unannounced new membership discard an in-flight snapshot", async () => {
+  const h = harness({ "A.md": "obsolete" }); const old = h.files.get("A.md")!;
+  const pending = deferred<string>(); let blocked = true;
+  h.setRead(async (file) => file === old && blocked ? pending.promise : h.bodies.get(file)!);
+  h.controller.setQuery("needle"); await new Promise((resolve) => setTimeout(resolve, 5));
+  h.add("A.md", "needle"); h.add("B.md", "needle"); blocked = false; pending.resolve("obsolete");
+  await settle(h); assert.deepEqual(h.state.results.map((hit) => hit.path), ["A.md", "B.md"]);
+  assert.equal(h.states.filter((state) => state.kind === "ready").length, 1); h.controller.dispose();
+});
+
+test("create, modify and delete invalidations update the retained query; totals are uncapped", async () => {
+  const h = harness({ "A.md": "unrelated" });
+  h.controller.setQuery("needle"); await settle(h); assert.equal(h.state.results.length, 0);
+  const file = h.add("B.md", "needle"); h.controller.invalidate(); await settle(h); assert.equal(h.state.results.length, 1);
+  h.bodies.set(file, "unrelated"); file.stat.mtime += 1; h.controller.invalidate(); await settle(h); assert.equal(h.state.results.length, 0);
+  for (let i = 0; i < 65; i += 1) h.add(`Match-${i}.md`, "needle");
+  h.controller.invalidate(); await settle(h); assert.equal(h.state.results.length, 65);
+  for (const [path] of h.files) if (path.startsWith("Match-")) h.files.delete(path);
+  h.controller.invalidate(); await settle(h); assert.equal(h.state.results.length, 0); h.controller.dispose();
+});
+
+test("case-insensitive matching excludes hidden paths", async () => {
+  const h = harness({ "A.md": "NEEDLE", ".private/B.md": "needle", "Folder/.hidden.md": "needle" });
+  h.controller.setQuery("Needle"); await settle(h);
+  assert.deepEqual(h.state.results.map((hit) => hit.path), ["A.md"]); assert.equal(h.state.totalFiles, 1); h.controller.dispose();
+});
+
+test("a slow obsolete query cannot replace the latest query and read concurrency stays bounded", async () => {
+  const h = harness(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`${i}.md`, i === 0 ? "latest" : "old"])));
+  const pending = deferred<string>(); let blocked = true;
+  h.setRead(async (file) => blocked ? pending.promise : h.bodies.get(file)!);
+  h.controller.setQuery("old"); await new Promise((resolve) => setTimeout(resolve, 5));
+  h.controller.setQuery("latest"); blocked = false; pending.resolve("old");
+  await settle(h);
+  assert.equal(h.state.query, "latest"); assert.equal(h.state.results.length, 1);
+  assert.ok(h.maxReads <= 4); h.controller.dispose();
+});
+
+test("changed file metadata and deleted identities during reads cannot publish stale rows or false zero", async () => {
+  const h = harness({ "A.md": "old" }); const file = h.files.get("A.md")!;
+  const pending = deferred<string>(); let first = true;
+  h.setRead(async () => { if (first) { first = false; return pending.promise; } return "new"; });
+  h.controller.setQuery("new"); await new Promise((resolve) => setTimeout(resolve, 5));
+  file.stat.mtime += 1; h.bodies.set(file, "new"); pending.resolve("old");
+  await settle(h); assert.equal(h.state.results.length, 1);
+  assert.equal(h.states.filter((s) => s.kind === "ready").length, 1);
+  h.files.delete("A.md"); h.controller.invalidate(); assert.deepEqual(h.state.results, []);
+  await settle(h); assert.equal(h.state.results.length, 0); h.controller.dispose();
+});
+
+test("read failures retain an explicit incomplete result and retry can recover", async () => {
+  const h = harness({ "A.md": "needle", "B.md": "needle" });
+  h.setRead(async (file) => { if (file.path === "B.md") throw new Error("offline file"); return "needle"; });
+  h.controller.setQuery("needle"); await settle(h, "incomplete");
+  assert.equal(h.state.failedFiles, 1); assert.equal(h.state.results.length, 1);
+  h.setRead(null); h.controller.retry(); await settle(h); assert.equal(h.state.results.length, 2); h.controller.dispose();
+});
+
+test("blank query reads nothing and disposal prevents late publication", async () => {
+  const h = harness({ "A.md": "needle" }); h.controller.setQuery("  "); assert.equal(h.reads, 0); assert.equal(h.state.kind, "idle");
+  const pending = deferred<string>(); h.setRead(() => pending.promise); h.controller.setQuery("needle");
+  await new Promise((resolve) => setTimeout(resolve, 5)); h.controller.dispose(); const count = h.states.length;
+  pending.resolve("needle"); await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(h.states.length, count); h.controller.invalidate(); assert.equal(h.states.length, count);
+});
+
+type TestListener = () => unknown;
+class Element {
+  readonly tag: string;
+  readonly className: string;
+  readonly attributes: Record<string, string>;
+  parent: Element | null = null;
+  children: Element[] = [];
+  rootConnected = false;
+  hidden = false;
+  disabled = false;
+  value = "";
+  text = "";
+  readonly listeners = new Map<string, TestListener[]>();
+  constructor(tag = "div", options: { cls?: string; text?: string; attr?: Record<string, string> } = {}) {
+    this.tag = tag; this.className = options.cls ?? ""; this.text = options.text ?? ""; this.attributes = options.attr ?? {};
+  }
+  get isConnected(): boolean { return this.parent ? this.parent.isConnected : this.rootConnected; }
+  get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(""); }
+  set innerHTML(_html: string) { assert.fail("note content must render as literal text"); }
+  createEl(tag: string, options = {}) { const child = new Element(tag, options); child.parent = this; this.children.push(child); return child; }
+  createDiv(options = {}) { return this.createEl("div", options); }
+  empty() { for (const child of this.children) child.parent = null; this.children = []; this.text = ""; }
+  addClass() {}
+  setText(text: string) { this.empty(); this.text = text; }
+  addEventListener(name: string, callback: TestListener) { this.listeners.set(name, [...(this.listeners.get(name) ?? []), callback]); }
+  emit(name: string) { for (const callback of this.listeners.get(name) ?? []) callback(); }
+  closest(selector: string): Element | null { assert.equal(selector, "[hidden]"); return this.hidden ? this : this.parent?.closest(selector) ?? null; }
+  focus() {}
+  select() {}
+  descendants(): Element[] { return this.children.flatMap((child) => [child, ...child.descendants()]); }
+}
+
+function modalHarness(contents: Record<string, string>) {
+  const h = harness(contents);
+  const events = new Map<string, Set<{ name: string; callback: TestListener }>>();
+  const opened: Array<{ file: TFile; path: string; isCurrent: () => boolean }> = [];
+  let openResult = true;
+  let openHook: (() => void) | null = null;
+  let lookupHook: (() => void) | null = null;
+  let closed = 0;
+  let frontmatterReads = 0;
+  const app = { vault: {
+    ...h.vault,
+    getFileByPath(path: string) { lookupHook?.(); return h.vault.getFileByPath(path); },
+    on(name: string, callback: TestListener) {
+      const event = { name, callback }; const refs = events.get(name) ?? new Set(); refs.add(event); events.set(name, refs); return event;
+    },
+    offref(event: { name: string; callback: TestListener }) { events.get(event.name)?.delete(event); },
+  } };
+  class Modal {
+    readonly app = app;
+    readonly modalEl = new Element();
+    readonly titleEl = this.modalEl.createEl("h1");
+    readonly contentEl = this.modalEl.createDiv();
+    shouldRestoreSelection = true;
+    constructor() { this.modalEl.rootConnected = true; }
+    onOpen() {}
+    onClose() {}
+    open() { this.onOpen(); }
+    close() { this.onClose(); this.modalEl.rootConnected = false; }
+  }
+  const source = readFileSync(resolve(import.meta.dirname, "../src/note-content-search.ts"), "utf8");
+  const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
+  const module = { exports: {} as Record<string, new (...args: any[]) => any> };
+  const injectedController = class extends BodySearchController {
+    constructor(vault: ConstructorParameters<typeof BodySearchController>[0], publish: ConstructorParameters<typeof BodySearchController>[1], options: ConstructorParameters<typeof BodySearchController>[2]) {
+      super(vault, publish, { ...options, debounceMs: 0 });
+    }
+  };
+  new Function("exports", "require", "window", code)(module.exports, (name: string) => {
+    if (name === "obsidian") return {
+      Modal,
+      getFrontMatterInfo(text: string) {
+        frontmatterReads += 1;
+        const body = noteBody(text);
+        return { exists: body !== text, contentStart: text.length - body.length };
+      },
+    };
+    assert.equal(name, "./note-content-search-model.ts");
+    return { BodySearchController: injectedController };
+  }, { setTimeout, clearTimeout });
+  const modal = new module.exports.NoteContentSearchModal(app, "needle", {
+    async openNote(file: TFile, path: string, isCurrent: () => boolean) {
+      opened.push({ file, path, isCurrent }); openHook?.(); return openResult && isCurrent();
+    }, closed() { closed += 1; },
+  });
+  modal.open();
+  const descendants = () => (modal.contentEl as Element).descendants();
+  return { ...h, modal, opened, events,
+    get status() { return descendants().find((el) => el.attributes.role === "status")!; },
+    get input() { return descendants().find((el) => el.tag === "input")!; },
+    get buttons() { return descendants().filter((el) => el.className === "omd-note-content-search-open"); },
+    get frontmatterReads() { return frontmatterReads; }, get closed() { return closed; },
+    setOpenResult(value: boolean) { openResult = value; }, setOpenHook(fn: typeof openHook) { openHook = fn; },
+    setLookupHook(fn: typeof lookupHook) { lookupHook = fn; },
+    emitVault(name: string) { for (const event of events.get(name) ?? []) event.callback(); },
+  };
+}
+
+async function modalReady(h: ReturnType<typeof modalHarness>, expected: RegExp = /Showing/u) {
+  for (let i = 0; i < 100; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    if (expected.test(h.status.text)) return;
+  }
+  assert.fail(`Unexpected modal status: ${h.status.text}`);
+}
+
+test("actual Modal caps shown rows while preserving total and cleans all listeners on close", async () => {
+  const h = modalHarness(Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`Note-${i}.md`, "---\nsource: needle\n---\nneedle <script>"])));
+  await modalReady(h);
+  assert.match(h.status.text, /Showing 50 of 65 matching notes/u); assert.equal(h.buttons.length, 50);
+  assert.equal(h.frontmatterReads, 65); assert.equal(h.status.attributes["aria-live"], "polite");
+  assert.ok((h.modal.contentEl as Element).textContent.includes("<script>"));
+  const oldButton = h.buttons[0]; h.modal.close(); h.modal.close();
+  assert.equal(h.closed, 1); assert.equal([...h.events.values()].reduce((sum, set) => sum + set.size, 0), 0);
+  oldButton.emit("click"); assert.equal(h.opened.length, 0);
+});
+
+test("actual Modal invalidates retained rows on events and ignores hidden or obsolete buttons", async () => {
+  const h = modalHarness({ "A.md": "needle" }); await modalReady(h);
+  const row = h.buttons[0]; row.parent!.hidden = true; row.emit("click"); assert.equal(h.opened.length, 0); row.parent!.hidden = false;
+  h.emitVault("modify"); assert.match(h.status.text, /Updating/u); assert.equal(h.buttons.length, 0); row.emit("click"); assert.equal(h.opened.length, 0);
+  await modalReady(h);
+  h.setLookupHook(() => { h.setLookupHook(null); h.input.value = "different"; h.input.emit("input"); });
+  h.buttons[0].emit("click"); await modalReady(h, /No notes/u);
+  assert.equal(h.opened.length, 0); h.modal.close();
+});
+
+test("actual Modal keeps canceled opens alive and closes successful opens without restoring the prior selection", async () => {
+  const h = modalHarness({ "A.md": "needle" }); await modalReady(h);
+  h.setOpenResult(false); h.buttons[0].emit("click"); await modalReady(h);
+  assert.equal(h.closed, 0); assert.equal(h.opened.length, 1);
+  h.setOpenResult(true); h.buttons[0].emit("click");
+  for (let i = 0; i < 20 && !h.closed; i += 1) await new Promise((resolve) => setTimeout(resolve, 1));
+  assert.equal(h.closed, 1); assert.equal(h.modal.shouldRestoreSelection, false);
+});
+
+test("actual Modal reports incomplete reads without claiming zero and retry recovers", async () => {
+  const h = modalHarness({ "A.md": "needle" });
+  h.setRead(async () => { throw new Error("unreadable"); });
+  await modalReady(h, /Incomplete search/u);
+  assert.match(h.status.text, /1 note could not be read/u); assert.doesNotMatch(h.status.text, /No notes contain/u);
+  const retry = (h.modal.contentEl as Element).descendants().find((el) => el.tag === "button" && el.text === "Search again")!;
+  assert.equal(retry.hidden, false); h.setRead(null); retry.emit("click"); await modalReady(h);
+  assert.equal(h.buttons.length, 1); h.modal.close();
+});
+
+test("actual Modal close cancels late reads and failed navigation remains retryable", async () => {
+  const h = modalHarness({ "A.md": "needle" }); await modalReady(h);
+  h.setOpenHook(() => { throw new Error("cannot open"); }); h.buttons[0].emit("click");
+  await modalReady(h, /could not be opened/u); assert.equal(h.closed, 0); assert.equal(h.buttons[0].disabled, false);
+  const pending = deferred<string>(); h.setRead(() => pending.promise); h.emitVault("modify");
+  const status = h.status; const previousText = status.text;
+  await new Promise((resolve) => setTimeout(resolve, 5)); h.modal.close(); pending.resolve("needle");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(status.text, previousText); assert.equal((h.modal.contentEl as Element).children.length, 0);
+});

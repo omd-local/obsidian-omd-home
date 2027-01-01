@@ -33,6 +33,7 @@ import {
 } from "./ai-answer";
 import { HOME_VIEW_TYPE, OmdHomeView } from "./home-view";
 import { OmdSetupModal } from "./omd-setup-modal";
+import { NoteContentSearchModal } from "./note-content-search.ts";
 import { SetupGuideModal } from "./setup-guide-modal.ts";
 import { renderCapturedSourceTimes } from "./captured-time-display.ts";
 import { CALENDAR_VIEW_TYPE, OmdCalendarView, setCalendarModalActionGuard } from "./calendar-view";
@@ -286,6 +287,7 @@ export default class OmdHomePlugin extends Plugin {
   private hostedCredentialHydrationProvider: HostedAiProvider | null = null;
   private hostedCredentialHydrationActionToken: number | null = null;
   private readonly captureModals = new Set<CaptureModal>();
+  private readonly noteContentSearchModals = new Set<NoteContentSearchModal>();
   private readonly cloudAnswerConsentModals = new Set<CloudAnswerConsentModal>();
   private readonly markdownFormattingModals = new Set<MarkdownFormattingModal>();
   private readonly transcriptRepairModals = new Set<TranscriptRepairModal>();
@@ -507,6 +509,8 @@ export default class OmdHomePlugin extends Plugin {
     this.cancelHostedAiAction();
     for (const modal of [...this.captureModals]) modal.close();
     this.captureModals.clear();
+    for (const modal of [...(this.noteContentSearchModals ?? [])]) modal.close();
+    this.noteContentSearchModals?.clear();
     for (const modal of this.markdownFormattingModals) modal.close();
     this.markdownFormattingModals.clear();
     for (const modal of [...(this.transcriptRepairModals ?? [])]) modal.close();
@@ -1478,13 +1482,33 @@ export default class OmdHomePlugin extends Plugin {
   async openNoteContentSearch(query: string): Promise<void> {
     const searchQuery = query.trim();
     if (!searchQuery || this.unloaded) return;
-    const navigation = {};
-    this.noteNavigationIntent = navigation;
-    const leaf = this.app.workspace.getLeaf("tab");
-    if (this.unloaded || this.noteNavigationIntent !== navigation) return;
-    await leaf.setViewState({ type: "search", active: true, state: { query: searchQuery } });
-    if (this.unloaded || this.noteNavigationIntent !== navigation) return;
-    await this.app.workspace.revealLeaf(leaf);
+    this.noteNavigationIntent = {};
+    const modal = new NoteContentSearchModal(this.app, searchQuery, {
+      openNote: async (file, path, resultIsCurrent) => {
+        const previousNavigation = this.noteNavigationIntent;
+        const isCurrent = (): boolean => !this.unloaded && this.noteContentSearchModals.has(modal)
+          && resultIsCurrent() && this.noteNavigationIntent === previousNavigation;
+        if (!isCurrent()) return false;
+        const ownsFile = file.path === path && this.app.vault.getFileByPath(path) === file;
+        if (!isCurrent() || !ownsFile) return false;
+        const leaf = this.app.workspace.getLeaf("tab");
+        if (!isCurrent()) return false;
+        const stillOwnsFile = file.path === path && this.app.vault.getFileByPath(path) === file;
+        if (!isCurrent() || !stillOwnsFile) return false;
+        this.noteNavigationIntent = {};
+        await leaf.openFile(file);
+        return true;
+      },
+      closed: () => this.noteContentSearchModals.delete(modal),
+    });
+    this.noteContentSearchModals.add(modal);
+    try {
+      modal.open();
+    } catch (error) {
+      this.noteContentSearchModals.delete(modal);
+      modal.close();
+      throw error;
+    }
   }
 
   async saveDeviceLayout(layout: WidgetPlacement[]): Promise<void> {

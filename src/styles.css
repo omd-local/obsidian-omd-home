@@ -2669,3 +2669,13 @@
 .omd-guide-modal .modal-content { overflow-y: auto; }
 .omd-guide-content { overflow-wrap: anywhere; }
 .omd-guide-content > :first-child { margin-top: 0; }
+
+/* The on-demand body search keeps the editor and native Search untouched. */
+.omd-note-content-search-modal { width: min(720px, calc(100vw - 32px)); }
+.omd-note-content-search-help { color: var(--text-muted); font-size: var(--font-ui-small); }
+.omd-note-content-search-input { width: 100%; min-height: 44px; }
+.omd-note-content-search-status { margin: 12px 0; overflow-wrap: anywhere; }
+.omd-note-content-search-results { max-height: 50vh; overflow-y: auto; }
+.omd-note-content-search-row { padding: 12px 0; border-top: 1px solid var(--background-modifier-border); }
+.omd-note-content-search-open { max-width: 100%; height: auto; min-height: 44px; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.omd-note-content-search-snippet { margin: 8px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
