@@ -1,7 +1,7 @@
-import { Notice, TFile } from "obsidian";
+import { getFrontMatterInfo, Notice, parseYaml, TFile } from "obsidian";
 import type OmdHomePlugin from "../main.ts";
 import type { OmdProgressEvent } from "../model.ts";
-import { applyEnrichmentSelection, type ApplyEnrichmentPlan } from "./apply.ts";
+import type { ApplyEnrichmentPlan, ApplyEnrichmentResult } from "./apply.ts";
 import { buildEnrichmentRequest } from "./catalog.ts";
 import type {
   EnrichmentCandidate,
@@ -13,16 +13,17 @@ import {
   describeEnrichmentFailure,
   isEnrichmentError,
 } from "./errors.ts";
-import { createObsidianApplyServices, desktopVaultRoot } from "./obsidian-adapter.ts";
+import { createObsidianApplyServices, desktopVaultRoot, prepareObsidianFrontMatter } from "./obsidian-adapter.ts";
 import {
   ENRICHMENT_REVIEW_VIEW_TYPE,
   EnrichmentReviewView,
   type EnrichmentApplyPayload,
 } from "./review-view.ts";
-import { readPersonalThoughts, savePersonalThoughts, markPersonalThoughtsReviewed, type PersonalThoughtsSnapshot, type PersonalThoughtsContext } from "./personal-thoughts.ts";
+import { readPersonalThoughts, savePersonalThoughts, applyEnrichmentWithPersonalThoughts, markPersonalThoughtsReviewed, type PersonalThoughtsSnapshot, type PersonalThoughtsContext } from "./personal-thoughts.ts";
 import { createPersonalThoughtsStore } from "./personal-thoughts-store.ts";
 import { emptyReviewState, type EnrichmentReviewState } from "./workflow.ts";
 import { createWorkflowSnapshot } from "../local-ai-readiness.ts";
+import { omdHomeStatus } from "../inbox.ts";
 
 interface ActiveEnrichment {
   token: number;
@@ -108,16 +109,23 @@ export class EnrichmentWorkflowController {
     }
 
     const vault = this.plugin.app.vault;
+    const openedPath = file.path;
     let thoughtContext: PersonalThoughtsContext;
     let thoughts: PersonalThoughtsSnapshot & { draft: string };
     try {
       thoughtContext = {
       vault, note: file,
-      isCurrent: () => this.plugin.app.vault === vault && vault.getFileByPath(file.path) === file,
+      isCurrent: () => this.plugin.app.vault === vault && file.path === openedPath && vault.getFileByPath(openedPath) === file,
       store: createPersonalThoughtsStore(desktopVaultRoot(this.plugin.app), vault.configDir, this.plugin.manifest.id),
       };
       const saved = await readPersonalThoughts(file.path, createObsidianApplyServices(this.plugin.app), thoughtContext);
       if (token !== this.nextToken) return;
+      const frontmatter = getFrontMatterInfo(saved.content.replace(/^\uFEFF/u, ""));
+      if (frontmatter.exists) {
+        const parsed: unknown = parseYaml(frontmatter.frontmatter);
+        state.reviewStatus = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? omdHomeStatus(parsed as Record<string, unknown>) : null;
+      }
       const retained = this.draftsFor(vault).get(file);
       thoughts = retained && retained.draft !== retained.saved
         ? retained
@@ -175,6 +183,7 @@ export class EnrichmentWorkflowController {
     if (active.state.phase === "applying" || active.state.phase === "finishing") return;
 
     const hasAppliedSuggestions = active.state.hasAppliedSuggestions;
+    const reviewStatus = active.state.reviewStatus;
     active.abortController?.abort();
     this.plugin.omdEnrichmentRunner.cancel();
     const abortController = new AbortController();
@@ -185,6 +194,7 @@ export class EnrichmentWorkflowController {
       ...emptyReviewState(active.file.path, this.plugin.settings.localWritingModel, this.plugin.settings.ollamaHost),
       phase: "capability",
       hasAppliedSuggestions,
+      reviewStatus,
       statusText: "Checking that this OMD installation can generate suggestions.",
     };
     active.view.updateState(active.state);
@@ -238,6 +248,7 @@ export class EnrichmentWorkflowController {
       if (!this.isCurrent(active)) return;
 
       active.state = reviewState(request, response, catalogById, hasAppliedSuggestions);
+      active.state.reviewStatus = reviewStatus;
       active.abortController = null;
       active.view.updateState(active.state);
       this.plugin.clearEnrichmentIssue();
@@ -331,23 +342,30 @@ export class EnrichmentWorkflowController {
         selectedSummary: payload.selection.includeSummary ? payload.selection.summaryDraft : undefined,
         markReviewed: false,
       };
-      const result = await applyEnrichmentSelection(
+      const { result, snapshot } = await applyEnrichmentWithPersonalThoughts(
         plan,
         createObsidianApplyServices(this.plugin.app, desktopVaultRoot(this.plugin.app)),
+        active.thoughtContext,
+        prepareObsidianFrontMatter,
       );
       if (!this.isCurrent(active)) return;
 
+      if (snapshot) {
+        active.thoughts = { ...snapshot, draft: active.thoughts.draft };
+        this.draftsFor(active.thoughtContext.vault).set(active.file, active.thoughts);
+      }
       const phase = result.status === "applied" ? "applied"
         : result.status === "conflict" ? "conflict"
           : result.status === "partial-failure" ? "partial-failure"
             : "error";
       const statusText = result.status === "applied"
-        ? `${describeAppliedSelection(result)} The note remains in Inbox.`
+        ? `${describeAppliedSelection(result)} ${active.state.reviewStatus === "reviewed" ? "Review status stays Reviewed." : active.state.reviewStatus === "inbox" ? "The note remains in Inbox." : "Review status is unchanged."}`
         : result.message;
       this.update(active, {
         phase,
         statusText,
-        hasAppliedSuggestions: result.status === "applied" || active.state.hasAppliedSuggestions,
+        hasAppliedSuggestions: result.status === "applied" || result.status === "partial-failure" || active.state.hasAppliedSuggestions,
+        reviewStatus: active.state.reviewStatus,
       });
       this.setBusy(false);
       this.plugin.clearEnrichmentIssue();
@@ -408,7 +426,7 @@ export class EnrichmentWorkflowController {
       active.thoughts = { ...saved, draft: saved.saved };
       this.draftsFor(active.thoughtContext.vault).set(active.file, active.thoughts);
       active.view.markThoughtsSaved(saved.saved);
-      this.update(active, { phase: previousPhase, statusText: "Your personal thoughts were saved. Review status is unchanged." });
+      this.update(active, { phase: previousPhase === "error" ? active.state.hasAppliedSuggestions ? "applied" : "idle" : previousPhase, statusText: "Your personal thoughts were saved. Review status is unchanged." });
     } catch (error) {
       if (!this.isCurrent(active)) return;
       this.update(active, { phase: "error", statusText: error instanceof Error ? error.message : "Could not save your thoughts. Your draft was kept.", canRetry: false });
@@ -453,6 +471,7 @@ export class EnrichmentWorkflowController {
       this.draftsFor(active.thoughtContext.vault).set(active.file, active.thoughts);
       this.update(active, {
         phase: "reviewed",
+        reviewStatus: "reviewed",
         statusText: "Review complete. The note is now marked Reviewed.",
       });
       this.plugin.clearEnrichmentIssue();
@@ -517,7 +536,7 @@ export class EnrichmentWorkflowController {
   }
 }
 
-function describeAppliedSelection(result: Extract<Awaited<ReturnType<typeof applyEnrichmentSelection>>, { status: "applied" }>): string {
+function describeAppliedSelection(result: Extract<ApplyEnrichmentResult, { status: "applied" }>): string {
   const items = [
     result.appliedSummary ? "summary" : null,
     result.appliedLinks ? `${result.appliedLinks} ${result.appliedLinks === 1 ? "link" : "links"}` : null,

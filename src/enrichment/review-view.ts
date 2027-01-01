@@ -163,10 +163,12 @@ export class EnrichmentReviewView extends ItemView {
       text: generating ? "Generating suggestions… Please wait." : phaseTitle,
     });
     this.renderStatusCopy(status, this.state.statusText || phase.detail);
-    if (this.state.phase === "reviewed") {
+    if (this.state.reviewStatus === "reviewed" || this.state.phase === "reviewed") {
       status.createSpan({ cls: "omd-enrichment-workflow-status", text: "Status · reviewed" });
-    } else {
+    } else if (this.state.reviewStatus === "inbox") {
       status.createSpan({ cls: "omd-enrichment-workflow-status", text: "Status · inbox" });
+    } else {
+      status.createSpan({ cls: "omd-enrichment-workflow-status", text: "Status · not confirmed" });
     }
 
     this.renderThoughts(scroll);
@@ -612,6 +614,7 @@ export class EnrichmentReviewView extends ItemView {
     const callbacks = this.callbacks;
     if (!state || !callbacks) return;
     const phase = state.phase;
+    const closeLabel = state.reviewStatus === "reviewed" ? "Close review" : "Keep in Inbox";
     if (this.confirmFinishWithDraft) {
       this.button(parent, "Keep editing", false, () => {
         this.confirmFinishWithDraft = false;
@@ -633,13 +636,13 @@ export class EnrichmentReviewView extends ItemView {
       this.render();
     };
     if (phase === "idle") {
-      this.button(parent, "Keep in Inbox", false, () => this.closeReview());
+      this.button(parent, closeLabel, false, () => this.closeReview());
       this.button(parent, "Generate suggestions", false, () => callbacks.onGenerate());
       this.button(parent, "Done reviewing", true, doneReviewing);
       return;
     }
     if (phase === "review") {
-      this.button(parent, "Keep in Inbox", false, () => this.closeReview());
+      this.button(parent, closeLabel, false, () => this.closeReview());
       const apply = this.button(parent, "Apply suggestions", false, async () => {
         if (!canApplyEnrichment(state, this.selection)) return;
         await callbacks.onApply({
@@ -666,7 +669,7 @@ export class EnrichmentReviewView extends ItemView {
       return;
     }
     if (phase === "applied" || phase === "error" || phase === "conflict" || phase === "cancelled") {
-      this.button(parent, "Keep in Inbox", false, () => this.closeReview());
+      this.button(parent, closeLabel, false, () => this.closeReview());
       const retainedProposal = phase === "error" && showsProposal(state);
       if (retainedProposal) {
         const open = this.button(parent, "Open note", false, async () => {
@@ -829,13 +832,15 @@ function showsProposal(state: EnrichmentReviewState): boolean {
 
 function footerNote(state: EnrichmentReviewState): string {
   const phase = state.phase;
+  if (phase === "idle" && state.reviewStatus === "reviewed") return "This note is already Reviewed. Saving your thoughts keeps that status.";
   if (phase === "idle") return "Suggestions are optional. Done reviewing is the only action that changes Inbox status.";
-  if (phase === "review") return "Apply saves the selected summary, links, and tags while keeping this note in Inbox.";
+  if (phase === "review") return state.reviewStatus === "reviewed" ? "Apply saves the selected suggestions and keeps this note Reviewed." : "Apply saves the selected summary, links, and tags while keeping this note in Inbox.";
   if (phase === "conflict") return "The old proposal cannot be applied. Generate again from the current note.";
   if (phase === "unavailable") return "Close this view, then start again from an available Markdown note.";
   if (phase === "partial-failure") return "Inspect Summary, Related notes, and Properties, then generate a new proposal before trying again.";
-  if (phase === "applied") return "Suggestions were saved. The note stays in Inbox until you choose Done reviewing.";
+  if (phase === "applied") return state.reviewStatus === "reviewed" ? "Suggestions were saved. This note remains Reviewed." : "Suggestions were saved. The note stays in Inbox until you choose Done reviewing.";
   if (phase === "reviewed") return "The note is marked Reviewed and remains available in Recent notes.";
+  if (phase === "error" && state.hasAppliedSuggestions) return "Earlier suggestions remain saved. Review did not finish; inspect the note before continuing.";
   if (phase === "error" && showsProposal(state)) {
     return state.summary.trim()
       ? "Nothing was written. Copy the summary or open the note, then generate again."

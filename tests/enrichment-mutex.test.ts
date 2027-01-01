@@ -35,7 +35,7 @@ test("Apply and Capture claim mutually exclusive ownership before either can awa
   const captureGuardAt = apply.indexOf("if (this.plugin.captureActive)");
   const captureGuardReturnAt = apply.indexOf("return;", captureGuardAt);
   const applyingAt = apply.indexOf('phase: "applying"');
-  const writeAt = apply.indexOf("await applyEnrichmentSelection(");
+  const writeAt = apply.indexOf("await applyEnrichmentWithPersonalThoughts(");
 
   assert.ok(captureGuardAt >= 0, "Apply must recheck capture ownership");
   assert.ok(captureGuardReturnAt > captureGuardAt && captureGuardReturnAt < applyingAt);

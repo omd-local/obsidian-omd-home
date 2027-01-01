@@ -49,7 +49,7 @@ test("phase copy labels review and generating states distinctly", () => {
   });
   assert.deepEqual(describeEnrichmentPhase("partial-failure"), {
     title: "Apply incomplete",
-    detail: "Some selected content may be present, but the note's Properties were not finalized.",
+    detail: "Some selected content may be present. Inspect the note before continuing.",
     tone: "danger",
     terminal: true,
     canApply: false,
