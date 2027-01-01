@@ -37,6 +37,11 @@ function setup(t: { after: (callback: () => void) => void }) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const work = join(root, "private evidence");
   mkdirSync(work, { mode: 0o700 });
+  const probe = join(root, "harmless-permission-probe");
+  writeFileSync(probe, "", { mode: 0o600 });
+  chmodSync(probe, 0o600);
+  const supportsPrivateStorage = (statSync(probe).mode & 0o777) === 0o600 && (statSync(work).mode & 0o777) === 0o700;
+  rmSync(probe);
   const statePath = join(root, "state.json");
   const callsPath = join(root, "calls.jsonl");
   const helper = join(root, "fake helper");
@@ -60,7 +65,18 @@ else process.exit(9);
   const run = (...args: string[]) => spawnSync("/bin/sh", [script, ...args], { env, encoding: "utf8" });
   const calls = () => existsSync(callsPath) ? readFileSync(callsPath, "utf8").trim().split("\n").map(line => JSON.parse(line) as string[]) : [];
   const stage = (name: string) => join(work, "evidence/n05-external", name);
-  return { state, save, run, calls, stage, work, root };
+  return { state, save, run, calls, stage, work, root, supportsPrivateStorage };
+}
+
+function privateStorageOrRefusal(t: test.TestContext, s: ReturnType<typeof setup>) {
+  if (s.supportsPrivateStorage) return true;
+  const result = s.run("before-edit");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /private.*permissions|private.*0600/iu);
+  assert.deepEqual(s.calls(), []);
+  assert.equal(existsSync(s.stage("before-edit")), false);
+  t.diagnostic("Private 0600 storage is unsupported on this filesystem; verified fail-closed with no helper calls. Positive snapshot stage/permission checks require the POSIX CI run.");
+  return false;
 }
 
 test("external recurrence has its own UID and six fixed occurrences instead of reusing QA A identity", () => {
@@ -77,8 +93,20 @@ test("external recurrence has its own UID and six fixed occurrences instead of r
   assert.equal((external.match(/RRULE:FREQ=WEEKLY;COUNT=6\r\n/gu) ?? []).length, 1);
 });
 
+test("N05-B refuses storage that cannot guarantee private permissions before reading Calendar", t => {
+  const s = setup(t);
+  chmodSync(s.work, 0o777);
+  const result = s.run("before-edit");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /private.*permissions|private.*0600/iu);
+  assert.deepEqual(s.calls(), []);
+  assert.equal(existsSync(join(s.stage("before-edit"), "calendars.json")), false);
+  assert.equal(existsSync(join(s.stage("before-edit"), "events.json")), false);
+});
+
 test("N05-B snapshots are read-only, private, ordered and preserve each stage without overwrite", (t) => {
   const s = setup(t);
+  if (!privateStorageOrRefusal(t, s)) return;
   assert.equal(s.run("before-edit").status, 0);
   assert.equal(statSync(s.stage("before-edit")).mode & 0o777, 0o700);
   const before = readFileSync(join(s.stage("before-edit"), "events.json"), "utf8");
@@ -105,6 +133,7 @@ test("N05-B snapshots are read-only, private, ordered and preserve each stage wi
 
 test("N05-B missing earlier occurrences are preserved as source evidence and never repaired", (t) => {
   const s = setup(t);
+  if (!privateStorageOrRefusal(t, s)) return;
   assert.equal(s.run("before-edit").status, 0);
   s.state.events = occurrences(true).slice(2);
   s.save();
@@ -133,6 +162,7 @@ test("N05-B rejects invalid stages, missing prior evidence, duplicate names and 
 
 test("Calendar review - N05-B must stop if the after-edit snapshot failed", (t) => {
   const s = setup(t);
+  if (!privateStorageOrRefusal(t, s)) return;
   assert.equal(s.run("before-edit").status, 0);
   s.state.events = occurrences(true).slice(2);
   s.save();
@@ -149,6 +179,7 @@ test("Calendar review - N05-B must stop if the after-edit snapshot failed", (t) 
 
 test("N05-B refuses a calendar identity switch between stages before reading its events", (t) => {
   const s = setup(t);
+  if (!privateStorageOrRefusal(t, s)) return;
   assert.equal(s.run("before-edit").status, 0);
   s.state.calendars[0].id = "replacement-calendar";
   s.save();

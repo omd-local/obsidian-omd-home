@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import test from "node:test";
 import { packageHelper, validateSourceIdentity } from "../scripts/package-calendar-helper.mjs";
+import { tarEntries } from "./helpers/archive-entries.ts";
 
 const archiveName = "omd-calendar-helper-macos-universal.tar.gz";
 const environment = {
@@ -39,12 +43,61 @@ function fixture(t: { after: (callback: () => void) => void }, versionSource = "
   const binaryPath = join(root, "omd-eventkit");
   writeFileSync(binaryPath, '#!/bin/sh\nprintf \'{"ok":true,"version":3}\\n\'\n');
   chmodSync(binaryPath, 0o755);
-  return { root, sourceDir, sourceCommit, binaryPath, outputDir: join(root, "output"), git };
+  const supportsExecutableMode = (statSync(binaryPath).mode & 0o777) === 0o755;
+  return { root, sourceDir, sourceCommit, binaryPath, outputDir: join(root, "output"), git, supportsExecutableMode };
 }
 
 function digest(path: string) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
+
+async function isolatedPackager(root: string) {
+  const isolated = join(root, "isolated-packager");
+  mkdirSync(join(isolated, "scripts"), { recursive: true });
+  mkdirSync(join(isolated, "docs"));
+  for (const name of ["package-calendar-helper.mjs", "package-archive.mjs"]) {
+    if (existsSync(resolve("scripts", name))) copyFileSync(resolve("scripts", name), join(isolated, "scripts", name));
+  }
+  cpSync(resolve("scripts/calendar-qa-kit"), join(isolated, "scripts/calendar-qa-kit"), {
+    recursive: true, filter: source => !basename(source).startsWith("._"),
+  });
+  for (const name of ["calendar-qa-kit.md", "calendar-retest-zh.md"]) copyFileSync(resolve("docs", name), join(isolated, "docs", name));
+  return {
+    kit: join(isolated, "scripts/calendar-qa-kit"),
+    packageHelper: (await import(pathToFileURL(join(isolated, "scripts/package-calendar-helper.mjs")).href)).packageHelper as typeof packageHelper,
+  };
+}
+
+test("reviewed QA tooling tolerates valid AppleDouble metadata without publishing it", async t => {
+  const setup = fixture(t);
+  const isolated = await isolatedPackager(setup.root);
+  const metadata = Buffer.alloc(42);
+  metadata.writeUInt32BE(0x00051607, 0);
+  metadata.writeUInt32BE(0x00020000, 4);
+  metadata.writeUInt16BE(1, 24);
+  metadata.writeUInt32BE(9, 26);
+  metadata.writeUInt32BE(38, 30);
+  metadata.writeUInt32BE(4, 34);
+  writeFileSync(join(isolated.kit, "._Start Calendar QA.command"), metadata);
+  isolated.packageHelper({ ...setup, environment });
+  const entries = tarEntries(gunzipSync(readFileSync(join(setup.outputDir, archiveName))));
+  assert.equal(new Set(entries.map(entry => entry.name)).size, entries.length);
+  assert.ok(entries.every(entry => !entry.name.split("/").some(name => name.startsWith("._"))));
+});
+
+test("QA allowlisting still rejects unknown files, disguised metadata and symlink sidecars", async t => {
+  for (const kind of ["unknown", "disguised", "symlink", "truncated"]) {
+    const setup = fixture(t);
+    const isolated = await isolatedPackager(setup.root);
+    const file = kind === "unknown" ? "private-evidence.json" : "._Start Calendar QA.command";
+    const path = join(isolated.kit, file);
+    rmSync(path, { force: true });
+    if (kind === "symlink") symlinkSync(join(isolated.kit, "Start Calendar QA.command"), path);
+    else writeFileSync(path, kind === "truncated" ? Buffer.from("0005160700020000", "hex") : "unreviewed private text\n");
+    assert.throws(() => isolated.packageHelper({ ...setup, environment }), /Unexpected file|symlink/u, kind);
+    assert.equal(existsSync(setup.outputDir), false);
+  }
+});
 
 test("packaging accepts the multiline protocol declaration used by the current helper", (t) => {
   const setup = fixture(t, `struct VersionResponse: Encodable {
@@ -113,11 +166,18 @@ test("download archive preserves executable mode, both checksum layers, and dist
   assert.equal(info.workflow_run_url, "https://github.com/omd-local/obsidian-omd-home/actions/runs/12345");
   const archive = join(setup.outputDir, archiveName);
   assert.equal(readFileSync(join(setup.outputDir, "SHA256SUMS"), "utf8"), `${digest(archive)}  ${archiveName}\n`);
+  const entries = tarEntries(gunzipSync(readFileSync(archive)));
+  assert.equal(new Set(entries.map(entry => entry.name)).size, entries.length);
+  assert.ok(entries.every(entry => !entry.name.split("/").some(name => name.startsWith("._"))));
+  for (const entry of entries.filter(entry => !entry.name.endsWith("/"))) {
+    assert.equal(entry.mode, /(?:\/omd-eventkit|\.(?:command|sh))$/u.test(entry.name) ? 0o755 : 0o644, entry.name);
+  }
   const unpacked = join(setup.root, "downloaded");
   mkdirSync(unpacked);
   execFileSync("tar", ["-xzf", archive, "-C", unpacked]);
   const bundle = join(unpacked, "omd-calendar-helper");
-  assert.equal(statSync(join(bundle, "omd-eventkit")).mode & 0o777, 0o755);
+  if (setup.supportsExecutableMode) assert.equal(statSync(join(bundle, "omd-eventkit")).mode & 0o777, 0o755);
+  else t.diagnostic("This filesystem cannot preserve POSIX 0755 after extraction; archive 0755 is verified directly and the synthetic helper is executed below. POSIX extraction is verified in CI.");
   for (const line of readFileSync(join(bundle, "SHA256SUMS"), "utf8").trim().split("\n")) {
     const [expected, file] = line.split("  ");
     assert.equal(digest(join(bundle, file)), expected, file);
@@ -141,7 +201,7 @@ test("download archive preserves executable mode, both checksum layers, and dist
   }
   for (const [file, expected] of Object.entries(info.qa_kit_file_sha256)) {
     assert.equal(digest(join(bundle, file)), expected, file);
-    assert.equal(statSync(join(bundle, file)).mode & 0o777, /\.(?:command|sh)$/u.test(file) ? 0o755 : 0o644);
+    if (setup.supportsExecutableMode) assert.equal(statSync(join(bundle, file)).mode & 0o777, /\.(?:command|sh)$/u.test(file) ? 0o755 : 0o644);
   }
   const launcher = join(bundle, "calendar-qa/Start Calendar QA.command");
   const verified = spawnSync("sh", [launcher, "--verify-only"], { encoding: "utf8", env: { PATH: "/usr/bin:/bin", HOME: setup.root } });
@@ -194,9 +254,20 @@ test("Calendar setup guides compare package metadata without pinning an earlier 
 
 test("packaging rejects nonexecutable and symlinked helpers and unknown workflow identity", (t) => {
   const setup = fixture(t);
-  chmodSync(setup.binaryPath, 0o644);
-  assert.throws(() => packageHelper({ ...setup, environment }), /regular executable/u);
-  chmodSync(setup.binaryPath, 0o755);
+  const fs = createRequire(import.meta.url)("node:fs") as typeof import("node:fs");
+  const original = fs.lstatSync;
+  t.mock.method(fs, "lstatSync", ((...args: Parameters<typeof fs.lstatSync>) => {
+    const info = original(...args);
+    if (info && String(args[0]) === setup.binaryPath) info.mode = Number(info.mode) & ~0o111;
+    return info;
+  }) as typeof fs.lstatSync);
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => packageHelper({ ...setup, environment }), /regular executable/u);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
   const link = join(setup.root, "helper-link");
   symlinkSync(setup.binaryPath, link);
   assert.throws(() => packageHelper({ ...setup, binaryPath: link, environment }), /regular executable/u);

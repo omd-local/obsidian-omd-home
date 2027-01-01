@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { packageCompanion, validateCompanionBinary } from "../scripts/package-companion.mjs";
+import { zipEntries } from "./helpers/archive-entries.ts";
 
 const capabilities = { ok: true, version: 3, companionVersion: "1.0.0", calendarSafetyContract: 1, scopedExistingUpdates: true };
 
@@ -32,21 +33,54 @@ test("Companion validates universal signing and safety capabilities before prepa
   const setup = fixture(t);
   validateCompanionBinary(setup.binaryPath, setup.run);
   assert.deepEqual(setup.calls.map(call => call.args), [
-    [setup.binaryPath, "-verify_arch", "arm64", "x86_64"],
+    [setup.binaryPath, "-verify_arch", "arm64"],
+    [setup.binaryPath, "-verify_arch", "x86_64"],
     ["--verify", "--strict", setup.binaryPath],
     ["version", "--capabilities"],
   ]);
   assert.throws(() => validateCompanionBinary(setup.binaryPath, (command: string) => command === setup.binaryPath ? JSON.stringify({ ok: true, version: 3 }) : ""), /safety/u);
 });
 
-test("the public package preserves executable permissions and excludes QA material", (t) => {
+for (const architecture of ["arm64", "x86_64"]) {
+  test(`Companion rejects a failed ${architecture} verification before signing or capability checks`, (t) => {
+    const setup = fixture(t);
+    const calls: { command: string; args: string[] }[] = [];
+    const run = (command: string, args: string[]) => {
+      calls.push({ command, args });
+      if (command === "/usr/bin/lipo" && args.includes(architecture)) throw new Error(`Missing ${architecture}`);
+      return command === setup.binaryPath ? JSON.stringify(capabilities) : "";
+    };
+    assert.throws(() => validateCompanionBinary(setup.binaryPath, run), new RegExp(`Missing ${architecture}`, "u"));
+    const checked = architecture === "arm64" ? ["arm64"] : ["arm64", "x86_64"];
+    assert.deepEqual(calls, checked.map(value => ({ command: "/usr/bin/lipo", args: [setup.binaryPath, "-verify_arch", value] })));
+    assert.equal(existsSync(setup.outputDir), false);
+  });
+}
+
+test("Companion packaging preserves public archive metadata on macOS and rejects unsupported platforms", (t) => {
   const setup = fixture(t);
+  if (process.platform !== "darwin") {
+    assert.throws(() => packageCompanion(setup), /macOS.*BSD tar/u);
+    assert.equal(existsSync(setup.outputDir), false);
+    t.diagnostic("The ZIP writer requires macOS BSD tar; the macOS CI job verifies the positive archive contract.");
+    return;
+  }
   const info = packageCompanion(setup);
   assert.equal(info.source_commit, setup.sourceCommit);
   assert.equal(info.calendar_safety_contract, 1);
   assert.equal(info.helper_sha256, createHash("sha256").update(readFileSync(setup.binaryPath)).digest("hex"));
   assert.equal(info.notarized, false);
   const archive = join(setup.outputDir, "OMD-Companion-macOS.zip");
+  const entries = zipEntries(readFileSync(archive));
+  assert.equal(new Set(entries.map(entry => entry.name)).size, entries.length);
+  assert.deepEqual(entries.map(entry => entry.name).sort(), [
+    "OMD Companion/", "OMD Companion/omd-eventkit", "OMD Companion/companion.json",
+    "OMD Companion/Install OMD Companion.command", "OMD Companion/LICENSE", "OMD Companion/README.md", "OMD Companion/SHA256SUMS",
+  ].sort());
+  for (const entry of entries) {
+    assert.equal(entry.system, 3, entry.name);
+    assert.equal(entry.mode, entry.name.endsWith("/") || /(?:\/omd-eventkit|\.command)$/u.test(entry.name) ? 0o755 : 0o644, entry.name);
+  }
   const files = execFileSync("unzip", ["-Z1", archive], { encoding: "utf8" });
   for (const file of ["omd-eventkit", "companion.json", "Install OMD Companion.command", "LICENSE", "README.md", "SHA256SUMS"]) assert.ok(files.includes(`OMD Companion/${file}`));
   assert.doesNotMatch(files, /calendar-qa|N09|\.ics|private|build-info/u);
@@ -59,6 +93,10 @@ test("the public package preserves executable permissions and excludes QA materi
   }, null, 2) + "\n");
   const checksums = readFileSync(join(extracted, "OMD Companion", "SHA256SUMS"), "utf8");
   assert.equal(checksums.trim().split("\n").length, 5);
+  for (const line of checksums.trim().split("\n")) {
+    const [expected, file] = line.split("  ");
+    assert.equal(createHash("sha256").update(readFileSync(join(extracted, "OMD Companion", file!))).digest("hex"), expected);
+  }
   assert.match(readFileSync(join(setup.outputDir, "SHA256SUMS"), "utf8"), /^[0-9a-f]{64}  OMD-Companion-macOS\.zip\n$/u);
 });
 
