@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -533,14 +533,30 @@ test("N05-B menu stage cancellation does not access Calendar", (t) => {
 
 test("N05-B menu confirms the separate synthetic calendar and takes only a read snapshot", (t) => {
   const s = setup(t);
+  const probe = join(s.work, "harmless-permission-probe");
+  writeFileSync(probe, "", { mode: 0o600 });
+  chmodSync(probe, 0o600);
+  const privateStorage = (statSync(probe).mode & 0o777) === 0o600;
+  rmSync(probe);
   s.state.calendars[0].title = "OMD QA Future External";
   for (const event of s.state.events) event.title = "OMD QA recurrence external";
   writeFileSync(s.statePath, JSON.stringify(s.state));
   const result = s.run("Start Calendar QA.command", [], "5\n1\nOMD QA Future External\nq\n");
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Snapshot matches this stage/u);
   assert.match(result.stdout, /Type OMD QA Future External/u);
   assert.equal(s.writes().length, 0);
+  const resultsPath = result.stdout.match(/Private results \(keep off GitHub\): ([^\r\n]+)/u)?.[1];
+  assert.ok(resultsPath);
+  if (!privateStorage) {
+    assert.match(result.stderr, /private.*permissions|private.*0600/iu);
+    assert.doesNotMatch(result.stdout, /Snapshot matches this stage/u);
+    assert.deepEqual(s.calls(), [["version"]], "safe version verification remains; unsupported storage must block Calendar reads");
+    assert.equal(existsSync(join(resultsPath, "evidence/n05-external/before-edit")), false);
+    t.diagnostic("Private 0600 snapshot storage is unsupported here; the menu verified version and refused before calendars/events. The POSIX CI run verifies the complete successful snapshot oracle.");
+    return;
+  }
+  assert.match(result.stdout, /Snapshot matches this stage/u);
+  assert.equal(statSync(join(resultsPath, "evidence/n05-external/before-edit/events.json")).mode & 0o777, 0o600);
   assert.deepEqual(s.calls(), [["version"], ["calendars"],
     ["events", "--start", "2027-01-01T00:00:00Z", "--end", "2027-03-01T00:00:00Z", "--calendars", "qa-a"]]);
 });
