@@ -10,6 +10,15 @@ const privateLink = /(?:^|[/(])(?:verification\/|assets\/ui-backlog\/|(?:native-
 const publicRasterAssets = new Set([
   "docs/assets/omd-home-preview.png",
   "docs/assets/omd-home-icon.png",
+  // Native demonstrations recorded in an isolated public-data demo vault.
+  "docs/assets/brand-demos/capture.png",
+  "docs/assets/brand-demos/capture.webp",
+  "docs/assets/brand-demos/review.png",
+  "docs/assets/brand-demos/review.webp",
+  "docs/assets/brand-demos/revisit.png",
+  "docs/assets/brand-demos/revisit.webp",
+  "docs/assets/brand-demos/ask.png",
+  "docs/assets/brand-demos/ask.webp",
   "docs/manual-test-fixtures/generated/english-ocr.png",
   "docs/manual-test-fixtures/generated/simplified-chinese-english-ocr.png",
   "docs/manual-test-fixtures/generated/traditional-chinese-english-ocr.png",
