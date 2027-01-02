@@ -281,8 +281,10 @@ export class Omnibox {
     contentSearch.addEventListener("click", () => {
       if (contentSearch.disabled || !searchStillCurrent()) return;
       contentSearch.disabled = true;
-      void this.plugin.openNoteContentSearch(query).then(() => {
-        if (searchStillCurrent()) this.setResultsVisible(false);
+      void this.plugin.openNoteContentSearch(query, () => {
+        if (contentSearch.disabled || this.disposed || this.resultPanel.hidden || this.input.value.trim() !== query) return;
+        if (searchStillCurrent()) contentSearch.focus();
+        else this.input.focus();
       }).catch(() => {
         if (searchStillCurrent()) new Notice("Could not open note-content search. Your query is still available; try again.");
       }).finally(() => {

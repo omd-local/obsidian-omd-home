@@ -101,7 +101,7 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
   const h: Harness = { files: [...initial], timers: new Map(), events: new Map(), nextTimer: 0,
     focusCalls: 0, activeElement: { sentinel: true }, reads: 0, bodyReads: 0,
     asks: [], opened: [], pinned: new Set(), toggles: [], notices: [], commandsRun: [],
-    visibility: [], reentrantVisibility: null, connectedRoots: new Set(), navigations: [], reveals: [], searches: [] };
+    visibility: [], reentrantVisibility: null, connectedRoots: new Set(), navigations: [], reveals: [], searches: [], activeView: { home: true } };
   const clock = {
     setTimeout(callback: () => void) { const id = ++h.nextTimer; h.timers.set(id, callback); return id; },
     clearTimeout(id: number) { h.timers.delete(id); },
@@ -136,7 +136,7 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
   }
   h.selections = []; h.scrolls = [];
   h.markdownView = (note: Harness, text: string, mode = 'source') => new MarkdownView(note, text, mode);
-  const mainDeps = { ...aiHelpers, ...loadHelper('source-locator'), ...loadHelper('note-content-search-model'), MarkdownView, NoteContentSearchModal: class {
+  const mainDeps = { ...aiHelpers, ...loadHelper('source-locator'), ...loadHelper('note-content-search-model'), MarkdownView, View: class {}, NoteContentSearchModal: class {
     query: string; actions: Harness; opened = false;
     constructor(_app: Harness, query: string, actions: Harness) { this.query = query; this.actions = actions; h.searches.push(this); }
     open() { this.opened = true; h.onSearchOpen?.(this); }
@@ -154,7 +154,8 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
     async openFile(file: Harness) { h.opened.push(file); },
   });
   h.activated = [];
-  app.workspace.setActiveLeaf = (leaf: Harness, options: Harness) => { h.activated.push({ leaf, options }); h.activeLeaf = leaf; };
+  app.workspace.getActiveViewOfType = () => h.activeView;
+  app.workspace.setActiveLeaf = (leaf: Harness, options: Harness) => { h.activated.push({ leaf, options }); h.activeLeaf = leaf; h.activeView = leaf.view; };
   app.workspace.revealLeaf = (leaf: Harness) => { h.reveals.push(leaf); };
   h.navigation = navigation;
   h.app = app;
@@ -465,10 +466,73 @@ test('the actual content-search method opens a local search without changing the
   assert.equal(h.searches.length, 1); assert.equal(button.disabled, true);
   assert.equal(h.searches[0].query, 'needle'); assert.equal(h.searches[0].opened, true);
   await settle();
-  assert.equal(h.panel.hidden, true); assert.equal(h.input.value, 'needle');
+  assert.equal(h.panel.hidden, false); assert.equal(h.input.value, 'needle');
   assert.deepEqual(h.navigations, []); assert.deepEqual(h.reveals, []);
   assert.equal(h.bodyReads, 0); assert.deepEqual(h.asks, []);
   h.searches[0].close(); assert.equal(h.navigation.noteContentSearchModals.size, 0);
+});
+
+test('closing local content search keeps its unchanged Home query and action usable', async () => {
+  const h = await fixture(1); const button = bodySearch(h);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    button.emit('click'); await settle();
+    assert.equal(h.searches.length, attempt + 1);
+    h.searches[attempt].close();
+    assert.equal(h.navigation.noteContentSearchModals.size, 0);
+    assert.equal(h.input.value, 'needle');
+    assert.equal(button.disabled, false);
+    assert.equal(button.visible(), true, 'the modal return target must remain visible');
+    assert.equal(h.activeElement === button, true, 'cancellation returns keyboard focus to the current action');
+    countStatus(h, 'Showing 1 title/path match.');
+  }
+  assert.deepEqual(h.asks, []); assert.deepEqual(h.navigations, []);
+});
+
+test('vault changes retire the old Home action while a local modal is open', async () => {
+  for (const event of ['rename', 'delete']) {
+    const h = await fixture(1); const oldButton = bodySearch(h);
+    oldButton.emit('click'); await settle();
+    if (event === 'rename') h.files[0].path = 'Moved/needle.md';
+    else h.files = [];
+    h.emitVault(event);
+    oldButton.emit('click'); await settle();
+    assert.equal(h.searches.length, 1, `${event}: a retired action cannot launch`);
+    await h.flush();
+    h.searches[0].close();
+    const currentButton = bodySearch(h);
+    assert.equal(h.activeElement === h.input, true, `${event}: a retired trigger returns focus to the query`);
+    assert.notEqual(currentButton, oldButton);
+    assert.equal(currentButton.visible(), true);
+    assert.equal(h.input.value, 'needle');
+    currentButton.emit('click'); await settle();
+    assert.equal(h.searches.length, 2, `${event}: the current action can reopen`);
+    assert.deepEqual(h.asks, []);
+    h.searches[1].close();
+  }
+});
+
+test('closing content search after navigation or Home disposal does not steal focus', async () => {
+  for (const scenario of ['opened-note', 'different-view', 'disposed', 'changed-query']) {
+    const h = await fixture(1); bodySearch(h).emit('click'); await settle();
+    if (scenario === 'opened-note') await h.searches[0].actions.openNote(h.files[0], h.files[0].path, () => true);
+    if (scenario === 'different-view') h.activeView = { other: true };
+    if (scenario === 'disposed') h.box.dispose();
+    if (scenario === 'changed-query') h.input.value = 'changed';
+    const activeElement = h.activeElement;
+    h.searches[0].close();
+    assert.equal(h.activeElement, activeElement, scenario);
+    assert.equal(h.focusCalls, 0, scenario);
+  }
+});
+
+test('closing an older content modal does not move focus behind a remaining modal', async () => {
+  const h = await fixture(1); let returns = 0;
+  await h.navigation.openNoteContentSearch('needle', () => { returns += 1; });
+  await h.navigation.openNoteContentSearch('needle', () => { returns += 1; });
+  h.searches[0].close();
+  assert.equal(returns, 0);
+  h.searches[1].close();
+  assert.equal(returns, 1);
 });
 
 test('local search launch failure preserves the query and title count while allowing retry', async () => {

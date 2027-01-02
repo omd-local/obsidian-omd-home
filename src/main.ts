@@ -1487,9 +1487,10 @@ export default class OmdHomePlugin extends Plugin {
     await this.app.workspace.revealLeaf(leaf);
   }
 
-  async openNoteContentSearch(query: string): Promise<void> {
+  async openNoteContentSearch(query: string, onReturn?: () => void): Promise<void> {
     const searchQuery = query.trim();
     if (!searchQuery || this.unloaded) return;
+    const originView = this.app.workspace.getActiveViewOfType(View);
     this.noteNavigationIntent = {};
     const modal = new NoteContentSearchModal(this.app, searchQuery, {
       openNote: async (file, path, resultIsCurrent, locator) => {
@@ -1533,7 +1534,11 @@ export default class OmdHomePlugin extends Plugin {
         }
         return isCurrent();
       },
-      closed: () => this.noteContentSearchModals.delete(modal),
+      closed: () => {
+        this.noteContentSearchModals.delete(modal);
+        if (!this.unloaded && this.noteContentSearchModals.size === 0 && originView
+          && this.app.workspace.getActiveViewOfType(View) === originView) onReturn?.();
+      },
     });
     this.noteContentSearchModals.add(modal);
     try {
