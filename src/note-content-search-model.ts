@@ -6,10 +6,20 @@ export interface BodySearchVault {
   cachedRead(file: TFile): Promise<string>;
 }
 
+/** A bounded, original-Markdown literal location, never a normalized snippet. */
+export interface BodySearchLocator {
+  readonly start: number;
+  readonly end: number;
+  readonly quote: string;
+  readonly mtime: number;
+  readonly size: number;
+}
+
 export interface BodySearchHit {
   readonly file: TFile;
   readonly path: string;
   readonly snippet: string;
+  readonly locator?: BodySearchLocator;
 }
 
 export interface BodySearchState {
@@ -60,6 +70,40 @@ function excerpt(body: string, offset: number, length: number): string {
   const start = Math.max(0, offset - 70);
   const end = Math.min(body.length, offset + Math.min(length, 160) + 100);
   return `${start ? "…" : ""}${body.slice(start, end).replace(/\s+/gu, " ")}${end < body.length ? "…" : ""}`;
+}
+
+const MAX_LOCATOR_QUOTE = 1024;
+
+/** Revalidate the original range against a fresh read; ambiguous quotes open notes only. */
+export function bodySearchLocatorMatches(markdown: string, locator: BodySearchLocator, file: TFile): boolean {
+  if (!(file.stat.mtime === locator.mtime && file.stat.size === locator.size
+    && Number.isInteger(locator.start) && Number.isInteger(locator.end)
+    && locator.start >= 0 && locator.end <= markdown.length
+    && locator.quote.length > 0 && locator.quote.length <= MAX_LOCATOR_QUOTE
+    && locator.end - locator.start === locator.quote.length
+    && markdown.slice(locator.start, locator.end) === locator.quote)) return false;
+  // Validate uniqueness only for the clicked note, using the same case folding
+  // as search. Folded offsets may differ from original Markdown offsets.
+  const folded = markdown.toLowerCase();
+  const needle = locator.quote.toLowerCase();
+  const first = folded.indexOf(needle);
+  const foldedStart = markdown.slice(0, locator.start).toLowerCase().length;
+  const foldedEnd = markdown.slice(0, locator.end).toLowerCase().length;
+  return first >= 0 && first === foldedStart && foldedEnd - foldedStart === needle.length
+    && folded.lastIndexOf(needle) === first;
+}
+
+function originalLocator(markdown: string, body: string, foldedBody: string, offset: number, needle: string, entry: SnapshotFile): BodySearchLocator | undefined {
+  // The body adapter may remove a prefix, but must never transform the retained
+  // text. Unicode case folding can expand UTF-16 offsets; decline that mapping.
+  if ((body !== markdown && !markdown.endsWith(body)) || foldedBody.length !== body.length
+    || needle.length > MAX_LOCATOR_QUOTE) return undefined;
+  const start = markdown.length - body.length + offset;
+  const quote = markdown.slice(start, start + needle.length);
+  if (quote.toLowerCase() !== needle) return undefined;
+  // Keep only a bounded candidate here. Whole-note uniqueness is checked after
+  // a click against a fresh read, rather than rescanning every matching note.
+  return { start, end: start + quote.length, quote, mtime: entry.mtime, size: entry.size };
 }
 
 /**
@@ -195,8 +239,12 @@ export class BodySearchController {
             if (!current()) return;
             if (!unchanged(this.vault, entry)) { invalid = true; return; }
             const body = this.bodyText(markdown);
-            const offset = body.toLowerCase().indexOf(needle);
-            if (offset >= 0) matches.push({ file: entry.file, path: entry.path, snippet: excerpt(body, offset, query.length) });
+            const foldedBody = body.toLowerCase();
+            const offset = foldedBody.indexOf(needle);
+            if (offset >= 0) matches.push({
+              file: entry.file, path: entry.path, snippet: excerpt(body, offset, query.length),
+              locator: originalLocator(markdown, body, foldedBody, offset, needle, entry),
+            });
           } catch {
             if (!current()) return;
             failedFiles += 1;

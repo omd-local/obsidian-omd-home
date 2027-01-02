@@ -34,6 +34,7 @@ import {
 import { HOME_VIEW_TYPE, OmdHomeView } from "./home-view";
 import { OmdSetupModal } from "./omd-setup-modal";
 import { NoteContentSearchModal } from "./note-content-search.ts";
+import { bodySearchLocatorMatches } from "./note-content-search-model.ts";
 import { NativeSearchRecovery } from "./native-search-recovery.ts";
 import { SetupGuideModal } from "./setup-guide-modal.ts";
 import { renderCapturedSourceTimes } from "./captured-time-display.ts";
@@ -1490,20 +1491,46 @@ export default class OmdHomePlugin extends Plugin {
     if (!searchQuery || this.unloaded) return;
     this.noteNavigationIntent = {};
     const modal = new NoteContentSearchModal(this.app, searchQuery, {
-      openNote: async (file, path, resultIsCurrent) => {
-        const previousNavigation = this.noteNavigationIntent;
+      openNote: async (file, path, resultIsCurrent, locator) => {
+        let navigationIntent = this.noteNavigationIntent;
         const isCurrent = (): boolean => !this.unloaded && this.noteContentSearchModals.has(modal)
-          && resultIsCurrent() && this.noteNavigationIntent === previousNavigation;
-        if (!isCurrent()) return false;
-        const ownsFile = file.path === path && this.app.vault.getFileByPath(path) === file;
-        if (!isCurrent() || !ownsFile) return false;
+          && resultIsCurrent() && this.noteNavigationIntent === navigationIntent;
+        const ownsFile = () => file.path === path && this.app.vault.getFileByPath(path) === file;
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+        // The latest click owns navigation even while its fresh read is pending.
+        navigationIntent = {};
+        this.noteNavigationIntent = navigationIntent;
+        let markdown: string | undefined;
+        if (locator) {
+          try { markdown = await this.app.vault.read(file); } catch { /* The existing note can still be opened. */ }
+          if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+        }
         const leaf = this.app.workspace.getLeaf("tab");
-        if (!isCurrent()) return false;
-        const stillOwnsFile = file.path === path && this.app.vault.getFileByPath(path) === file;
-        if (!isCurrent() || !stillOwnsFile) return false;
-        this.noteNavigationIntent = {};
-        await leaf.openFile(file);
-        return true;
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+        // A superseded asynchronous open may finish, but must not steal focus.
+        await leaf.openFile(file, { active: false });
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+        this.app.workspace.setActiveLeaf(leaf, { focus: true });
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+        const view = leaf.view;
+        if (locator && markdown !== undefined && bodySearchLocatorMatches(markdown, locator, file)
+          && view instanceof MarkdownView && view.file === file && view.getMode() === "source") {
+          const editor = view.editor;
+          const text = editor.getValue();
+          if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+          if (text === markdown && leaf.view === view && view.file === file) {
+            const from = editor.offsetToPos(locator.start);
+            const to = editor.offsetToPos(locator.end);
+            if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+            if (leaf.view === view && view.file === file && view.editor === editor
+              && file.stat.mtime === locator.mtime && file.stat.size === locator.size) {
+              editor.setSelection(from, to);
+              if (!isCurrent() || !ownsFile() || !isCurrent()) return false;
+              if (leaf.view === view && view.file === file && view.editor === editor) editor.scrollIntoView({ from, to }, true);
+            }
+          }
+        }
+        return isCurrent();
       },
       closed: () => this.noteContentSearchModals.delete(modal),
     });

@@ -118,7 +118,25 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
     },
     workspace: { openLinkText(...args: unknown[]) { h.opened.push(args); } },
   };
-  const mainDeps = { ...aiHelpers, NoteContentSearchModal: class {
+  class MarkdownView {
+    file: Harness; editor: Harness; mode: string;
+    constructor(note: Harness, text: string, mode = 'source') {
+      this.file = note; this.mode = mode;
+      const offsetToPos = (offset: number) => {
+        const lines = text.slice(0, offset).split('\n');
+        return { line: lines.length - 1, ch: lines.at(-1)!.length };
+      };
+      this.editor = {
+        getValue: () => text, offsetToPos,
+        setSelection: (from: Harness, to: Harness) => h.selections.push({ from, to }),
+        scrollIntoView: (range: Harness, center: boolean) => h.scrolls.push({ range, center }),
+      };
+    }
+    getMode() { return this.mode; }
+  }
+  h.selections = []; h.scrolls = [];
+  h.markdownView = (note: Harness, text: string, mode = 'source') => new MarkdownView(note, text, mode);
+  const mainDeps = { ...aiHelpers, ...loadHelper('note-content-search-model'), MarkdownView, NoteContentSearchModal: class {
     query: string; actions: Harness; opened = false;
     constructor(_app: Harness, query: string, actions: Harness) { this.query = query; this.actions = actions; h.searches.push(this); }
     open() { this.opened = true; h.onSearchOpen?.(this); }
@@ -135,6 +153,8 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
     async setViewState(state: Harness) { h.navigations.push({ kind, state }); },
     async openFile(file: Harness) { h.opened.push(file); },
   });
+  h.activated = [];
+  app.workspace.setActiveLeaf = (leaf: Harness, options: Harness) => { h.activated.push({ leaf, options }); h.activeLeaf = leaf; };
   app.workspace.revealLeaf = (leaf: Harness) => { h.reveals.push(leaf); };
   h.navigation = navigation;
   h.app = app;
@@ -308,6 +328,176 @@ test('a local result opens a current note in a new tab and refuses a replaced id
   h.files = [file(note.path, 5)];
   await search.actions.openNote(note, note.path, () => true);
   assert.deepEqual(h.opened, [note]);
+});
+
+function localLocator(note: Harness, text: string, quote = 'needle') {
+  const start = text.indexOf(quote);
+  return { start, end: start + quote.length, quote, mtime: note.stat.mtime, size: note.stat.size };
+}
+async function localPassageFixture(text = '前文😀\nneedle 后文', mode = 'source') {
+  const h = await fixture(1); const note = h.files[0]; note.stat.size = text.length;
+  bodySearch(h).emit('click'); await settle();
+  const view = h.markdownView(note, text, mode);
+  h.app.vault.read = async () => { h.bodyReads += 1; return text; };
+  h.app.workspace.getLeaf = () => ({ view, async openFile(file: Harness) { h.opened.push(file); } });
+  return { h, note, view, text, search: h.searches[0], locator: localLocator(note, text) };
+}
+
+test('local body result selects its revalidated original quote in the reached editor', async () => {
+  const { h, note, search, locator } = await localPassageFixture();
+  assert.equal(await search.actions.openNote(note, note.path, () => true, locator), true);
+  assert.equal(h.bodyReads, 1); assert.deepEqual(h.opened, [note]);
+  assert.deepEqual(h.selections, [{ from: { line: 1, ch: 0 }, to: { line: 1, ch: 6 } }]);
+  assert.deepEqual(h.scrolls, [{ range: h.selections[0], center: true }]);
+});
+
+test('local body result opens normally when the quote, metadata, editor or reading mode cannot validate', async () => {
+  for (const kind of ['quote', 'duplicate', 'metadata', 'editor', 'reading', 'read-error']) {
+    const { h, note, view, search, locator, text } = await localPassageFixture();
+    if (kind === 'quote') h.app.vault.read = async () => text.replace('needle', 'other!');
+    if (kind === 'duplicate') h.app.vault.read = async () => `${text} needle`;
+    if (kind === 'metadata') note.stat.mtime += 1;
+    if (kind === 'editor') view.editor.getValue = () => `${text} unsaved`;
+    if (kind === 'reading') view.mode = 'preview';
+    if (kind === 'read-error') h.app.vault.read = async () => { throw new Error('unreadable'); };
+    assert.equal(await search.actions.openNote(note, note.path, () => true, locator), true, kind);
+    assert.deepEqual(h.opened, [note], kind); assert.deepEqual(h.selections, [], kind);
+  }
+});
+
+test('fresh repeated literal or case-variant body quotes open the note without selecting', async () => {
+  for (const text of ['needle and needle', 'needle and NEEDLE']) {
+    const { h, note, search, locator } = await localPassageFixture(text);
+    assert.equal(await search.actions.openNote(note, note.path, () => true, locator), true);
+    assert.deepEqual(h.opened, [note]); assert.deepEqual(h.selections, []); assert.deepEqual(h.scrolls, []);
+  }
+});
+
+test('a unique contextual case-folded match elsewhere cannot validate the old raw passage', async () => {
+  const original = 'ΟΣ\u00a0ος'; const fresh = 'ΟΣΑος';
+  assert.equal(Buffer.byteLength(original), Buffer.byteLength(fresh));
+  const { h, note, search } = await localPassageFixture(fresh);
+  const locator = localLocator(note, original, 'ΟΣ');
+  assert.equal(await search.actions.openNote(note, note.path, () => true, locator), true);
+  assert.deepEqual(h.opened, [note]); assert.deepEqual(h.selections, []); assert.deepEqual(h.scrolls, []);
+});
+
+test('CRLF normalized editor buffers and a missing Markdown editor fall back to normal opening', async () => {
+  for (const kind of ['normalized-crlf', 'other-view']) {
+    const { h, note, view, search, locator, text } = await localPassageFixture('前文😀\r\nneedle 后文');
+    if (kind === 'normalized-crlf') view.editor.getValue = () => text.replace(/\r\n/gu, '\n');
+    else h.app.workspace.getLeaf = () => ({ view: {}, async openFile(file: Harness) { h.opened.push(file); } });
+    assert.equal(await search.actions.openNote(note, note.path, () => true, locator), true, kind);
+    assert.deepEqual(h.opened, [note]); assert.deepEqual(h.selections, []);
+  }
+});
+
+test('the latest local click owns navigation regardless of fresh-read completion order', async () => {
+  for (const firstToFinish of ['old', 'latest']) {
+    const { h, note, search, locator, text } = await localPassageFixture();
+    const first = deferred(); const second = deferred(); let reads = 0;
+    h.app.vault.read = () => ++reads === 1 ? first.promise : second.promise;
+    const oldOpening = search.actions.openNote(note, note.path, () => true, locator);
+    const latestOpening = search.actions.openNote(note, note.path, () => true, locator);
+    if (firstToFinish === 'old') {
+      first.resolve(text);
+      assert.equal(await oldOpening, false); assert.deepEqual(h.opened, []);
+      second.resolve(text);
+      assert.equal(await latestOpening, true);
+    } else {
+      second.resolve(text);
+      assert.equal(await latestOpening, true);
+      first.resolve(text);
+      assert.equal(await oldOpening, false);
+    }
+    assert.deepEqual(h.opened, [note]); assert.equal(h.selections.length, 1);
+  }
+});
+
+test('only the latest completed local open may activate its tab, regardless of completion order', async () => {
+  for (const firstToFinish of ['old', 'latest']) {
+    const h = await fixture(2); bodySearch(h).emit('click'); await settle();
+    const [oldNote, latestNote] = h.files; const search = h.searches[0];
+    const text = new Map([[oldNote, 'old needle body'], [latestNote, 'latest needle body']]);
+    oldNote.stat.size = text.get(oldNote)!.length; latestNote.stat.size = text.get(latestNote)!.length;
+    h.app.vault.read = async (note: Harness) => text.get(note);
+    const pending = [deferred(), deferred()]; const leaves: Harness[] = []; const openOptions: Harness[] = [];
+    h.app.workspace.getLeaf = () => {
+      const index = leaves.length;
+      const leaf: Harness = { view: null, async openFile(note: Harness, options: Harness = {}) {
+        openOptions.push(options); await pending[index].promise;
+        leaf.view = h.markdownView(note, text.get(note)); h.opened.push(note);
+        if (options.active !== false) h.app.workspace.setActiveLeaf(leaf, { focus: true });
+      } };
+      leaves.push(leaf); return leaf;
+    };
+    const oldOpening = search.actions.openNote(oldNote, oldNote.path, () => true, localLocator(oldNote, text.get(oldNote)!));
+    await settle();
+    const latestOpening = search.actions.openNote(latestNote, latestNote.path, () => true, localLocator(latestNote, text.get(latestNote)!));
+    await settle(); assert.equal(leaves.length, 2);
+    if (firstToFinish === 'old') {
+      pending[0].resolve(); assert.equal(await oldOpening, false); assert.deepEqual(h.activated, []);
+      pending[1].resolve(); assert.equal(await latestOpening, true);
+    } else {
+      pending[1].resolve(); assert.equal(await latestOpening, true);
+      pending[0].resolve(); assert.equal(await oldOpening, false);
+    }
+    assert.deepEqual(openOptions, [{ active: false }, { active: false }]);
+    assert.equal(h.activeLeaf, leaves[1]); assert.equal(h.activeLeaf.view.file, latestNote);
+    assert.deepEqual(h.activated, [{ leaf: leaves[1], options: { focus: true } }]);
+    assert.equal(h.selections.length, 1); assert.equal(h.scrolls.length, 1);
+  }
+});
+
+test('workspace activation reentry cannot select an older local passage', async () => {
+  const { h, note, search, locator } = await localPassageFixture();
+  h.app.workspace.setActiveLeaf = () => { void h.navigation.openNoteContentSearch('newer'); };
+  assert.equal(await search.actions.openNote(note, note.path, () => true, locator), false);
+  assert.deepEqual(h.selections, []); assert.deepEqual(h.scrolls, []);
+});
+
+test('synchronous editor reentry cannot select or scroll an obsolete passage', async () => {
+  for (const boundary of ['value', 'position', 'selection']) {
+    const { h, note, view, search, locator, text } = await localPassageFixture();
+    if (boundary === 'value') view.editor.getValue = () => { void h.navigation.openNoteContentSearch('newer'); return text; };
+    if (boundary === 'position') view.editor.offsetToPos = () => { void h.navigation.openNoteContentSearch('newer'); return { line: 0, ch: 0 }; };
+    if (boundary === 'selection') view.editor.setSelection = () => { h.selections.push('selected before new intent'); void h.navigation.openNoteContentSearch('newer'); };
+    assert.equal(await search.actions.openNote(note, note.path, () => true, locator), false, boundary);
+    assert.equal(h.selections.length, boundary === 'selection' ? 1 : 0, boundary);
+    assert.deepEqual(h.scrolls, [], boundary);
+  }
+});
+
+test('local body result cannot navigate after its fresh read becomes stale', async () => {
+  for (const kind of ['query', 'close', 'unload', 'replacement', 'newer-search']) {
+    const { h, note, search, locator, text } = await localPassageFixture();
+    const pending = deferred(); let current = true;
+    h.app.vault.read = () => pending.promise;
+    const opening = search.actions.openNote(note, note.path, () => current, locator);
+    if (kind === 'query') current = false;
+    if (kind === 'close') search.close();
+    if (kind === 'unload') h.navigation.unloaded = true;
+    if (kind === 'replacement') h.files = [file(note.path)];
+    if (kind === 'newer-search') await h.navigation.openNoteContentSearch('newer');
+    pending.resolve(text);
+    assert.equal(await opening, false, kind); assert.deepEqual(h.opened, [], kind); assert.deepEqual(h.selections, [], kind);
+  }
+});
+
+test('late local opens cannot select after newer navigation, closure, unload or file replacement', async () => {
+  for (const kind of ['newer-search', 'close', 'unload', 'replacement']) {
+    const { h, note, view, search, locator } = await localPassageFixture();
+    const pending = deferred(); let reached = false;
+    h.app.workspace.getLeaf = () => ({ view, async openFile(file: Harness) { h.opened.push(file); reached = true; await pending.promise; } });
+    const opening = search.actions.openNote(note, note.path, () => true, locator);
+    await settle(); assert.equal(reached, true);
+    if (kind === 'newer-search') await h.navigation.openNoteContentSearch('newer');
+    if (kind === 'close') search.close();
+    if (kind === 'unload') h.navigation.unloaded = true;
+    if (kind === 'replacement') h.files = [file(note.path)];
+    pending.resolve();
+    assert.equal(await opening, false, kind); assert.deepEqual(h.selections, [], kind);
+  }
 });
 
 test('local result rechecks query ownership after workspace reentry', async () => {

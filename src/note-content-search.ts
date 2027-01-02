@@ -1,8 +1,8 @@
 import { getFrontMatterInfo, Modal, TFolder, type App, type EventRef, type TAbstractFile, type TFile } from "obsidian";
-import { BodySearchController, type BodySearchState } from "./note-content-search-model.ts";
+import { BodySearchController, type BodySearchLocator, type BodySearchState } from "./note-content-search-model.ts";
 
 export interface NoteContentSearchActions {
-  readonly openNote: (file: TFile, path: string, isCurrent: () => boolean) => Promise<boolean>;
+  readonly openNote: (file: TFile, path: string, isCurrent: () => boolean, locator?: BodySearchLocator) => Promise<boolean>;
   readonly closed?: () => void;
 }
 
@@ -17,6 +17,7 @@ export class NoteContentSearchModal extends Modal {
   private retryButton?: HTMLButtonElement;
   private readonly vaultEvents: EventRef[] = [];
   private closed = false;
+  private openIntent: object | null = null;
 
   constructor(app: App, query: string, actions: NoteContentSearchActions) {
     super(app);
@@ -77,6 +78,7 @@ export class NoteContentSearchModal extends Modal {
   onClose(): void {
     if (this.closed) return;
     this.closed = true;
+    this.openIntent = null;
     this.controller?.dispose();
     for (const event of this.vaultEvents) this.app.vault.offref(event);
     this.vaultEvents.length = 0;
@@ -108,8 +110,9 @@ export class NoteContentSearchModal extends Modal {
           cls: "omd-note-content-search-open", text: hit.path, type: "button", attr: { dir: "auto" },
         });
         row.createEl("p", { cls: "omd-note-content-search-snippet", text: hit.snippet, attr: { dir: "auto" } });
+        let openIntent: object | null = null;
         const isCurrent = () => {
-          if (!this.controller?.isCurrent(state) || !button.isConnected || this.modalEl.hidden || button.closest("[hidden]")) return false;
+          if (this.openIntent !== openIntent || !this.controller?.isCurrent(state) || !button.isConnected || this.modalEl.hidden || button.closest("[hidden]")) return false;
           const file = this.app.vault.getFileByPath(hit.path);
           return this.controller.isCurrent(state) && file === hit.file && hit.file.path === hit.path;
         };
@@ -119,9 +122,11 @@ export class NoteContentSearchModal extends Modal {
             this.controller.invalidate(); return;
           }
           if (!this.controller.isCurrent(state) || !button.isConnected || this.modalEl.hidden || button.closest("[hidden]")) return;
+          openIntent = {};
+          this.openIntent = openIntent;
           button.disabled = true;
-          void this.actions.openNote(hit.file, hit.path, isCurrent).then((opened) => {
-            if (!this.controller?.isCurrent(state)) return;
+          void this.actions.openNote(hit.file, hit.path, isCurrent, hit.locator).then((opened) => {
+            if (this.openIntent !== openIntent || !this.controller?.isCurrent(state)) return;
             if (opened) {
               this.shouldRestoreSelection = false;
               this.close();
@@ -129,7 +134,7 @@ export class NoteContentSearchModal extends Modal {
               this.controller.invalidate();
             }
           }).catch(() => {
-            if (this.closed || !this.controller?.isCurrent(state)) return;
+            if (this.closed || this.openIntent !== openIntent || !this.controller?.isCurrent(state)) return;
             button.disabled = false;
             this.statusEl?.setText("This note could not be opened. Search again and retry.");
             if (this.retryButton) this.retryButton.hidden = false;
