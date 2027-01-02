@@ -72,6 +72,171 @@ test("an explicit override is preserved even when invalid, without silently sele
   assert.equal(result.status, "missing");
 });
 
+for (const code of ["EACCES", "EPERM", "EIO", "EBUSY"]) {
+  test(`WS8.7 custom helper inspection ${code} is unknown without selecting another installation`, (t) => {
+    const f = fixture(t);
+    f.install();
+    const path = join(f.homeDirectory, "owned custom helper");
+    const inspected: string[] = [];
+    const result = discoverCalendarHelper({
+      ...f.environment,
+      configuredPath: path,
+      fileSystem: {
+        ...fs,
+        statSync: ((target) => {
+          inspected.push(String(target));
+          throw Object.assign(new Error("Component inspection unavailable"), { code });
+        }) as typeof fs.statSync,
+        accessSync: () => assert.fail("An uninspectable helper must not be checked for execution"),
+      },
+    });
+    assert.equal(result.status, "unknown");
+    assert.equal(result.path, path);
+    assert.equal(result.source, "custom");
+    assert.equal(result.available, false);
+    assert.match(result.message ?? "", /could not be checked.*not been verified/iu);
+    assert.deepEqual(inspected, [path], "An explicit override must not fall back to the installed companion");
+  });
+
+  test(`WS8.7 plugin-local helper inspection ${code} is unknown when the shared installation is absent`, (t) => {
+    const f = fixture(t);
+    const path = join(f.plugin, "omd-eventkit");
+    const inspected: string[] = [];
+    const result = discoverCalendarHelper({
+      ...f.environment,
+      fileSystem: {
+        ...fs,
+        statSync: ((target) => {
+          inspected.push(String(target));
+          throw Object.assign(new Error("Component inspection unavailable"), { code });
+        }) as typeof fs.statSync,
+        accessSync: () => assert.fail("An uninspectable helper must not be checked for execution"),
+      },
+    });
+    assert.equal(result.status, "unknown");
+    assert.equal(result.path, path);
+    assert.equal(result.source, "plugin");
+    assert.equal(result.available, false);
+    assert.match(result.message ?? "", /could not be checked.*not been verified/iu);
+    assert.deepEqual(inspected, [path]);
+  });
+}
+
+for (const code of ["EPERM", "EIO", "EBUSY"]) {
+  for (const source of ["custom", "plugin"] as const) {
+    test(`WS8.7 ${source} helper execution inspection ${code} is unknown without losing its location`, (t) => {
+      const f = fixture(t);
+      if (source === "custom") f.install();
+      const path = source === "custom" ? join(f.homeDirectory, "owned custom helper") : join(f.plugin, "omd-eventkit");
+      if (source === "plugin") fs.mkdirSync(f.plugin, { recursive: true });
+      fs.writeFileSync(path, "owned helper fixture", { mode: 0o755 });
+      const inspected: string[] = [];
+      const executionChecks: string[] = [];
+      const result = discoverCalendarHelper({
+        ...f.environment,
+        configuredPath: source === "custom" ? path : "",
+        fileSystem: {
+          ...fs,
+          statSync: ((target, options) => {
+            inspected.push(String(target));
+            return fs.statSync(target, options);
+          }) as typeof fs.statSync,
+          accessSync: (target) => {
+            executionChecks.push(String(target));
+            throw Object.assign(new Error("Execution capability inspection unavailable"), { code });
+          },
+        },
+      });
+      assert.equal(result.status, "unknown");
+      assert.equal(result.path, path);
+      assert.equal(result.source, source);
+      assert.equal(result.available, false);
+      assert.match(result.message ?? "", /could not be checked.*not been verified/iu);
+      assert.deepEqual(inspected, [path], "Inspection uncertainty must not select a different installation");
+      assert.deepEqual(executionChecks, [path]);
+    });
+  }
+}
+
+test("known absence during the execution check remains missing", (t) => {
+  const f = fixture(t);
+  const path = join(f.homeDirectory, "owned helper");
+  fs.writeFileSync(path, "owned helper fixture", { mode: 0o755 });
+  for (const code of ["ENOENT", "ENOTDIR"]) {
+    const result = discoverCalendarHelper({
+      ...f.environment,
+      configuredPath: path,
+      fileSystem: {
+        ...fs,
+        accessSync: () => { throw Object.assign(new Error("Helper disappeared during inspection"), { code }); },
+      },
+    });
+    assert.equal(result.status, "missing");
+    assert.equal(result.path, path);
+    assert.equal(result.source, "custom");
+    assert.equal(result.available, false);
+  }
+});
+
+test("inspection unknown does not replace genuine absence or known nonexecutable targets", (t) => {
+  const f = fixture(t);
+  const nonDirectory = join(f.homeDirectory, "plain file");
+  const notExecutable = join(f.homeDirectory, "nonexecutable helper");
+  fs.writeFileSync(nonDirectory, "not a directory");
+  fs.writeFileSync(notExecutable, "not executable", { mode: 0o644 });
+  for (const path of [join(f.homeDirectory, "absent helper"), join(nonDirectory, "omd-eventkit"), f.homeDirectory, notExecutable]) {
+    const result = discoverCalendarHelper({ ...f.environment, configuredPath: path });
+    assert.deepEqual({ status: result.status, available: result.available, path: result.path, source: result.source }, {
+      status: "missing", available: false, path, source: "custom",
+    });
+  }
+});
+
+test("an uninspectable custom helper recovers at the same path without a cached unknown or fallback", (t) => {
+  const f = fixture(t);
+  f.install();
+  const path = join(f.homeDirectory, "recovering helper");
+  fs.writeFileSync(path, "owned helper fixture", { mode: 0o755 });
+  let denied = true;
+  let executionChecks = 0;
+  const fileSystem = {
+    ...fs,
+    statSync: ((target, options) => {
+      assert.equal(String(target), path);
+      if (denied) throw Object.assign(new Error("Component inspection unavailable"), { code: "EACCES" });
+      return fs.statSync(target, options);
+    }) as typeof fs.statSync,
+    accessSync: (target: fs.PathLike, mode?: number) => {
+      executionChecks += 1;
+      fs.accessSync(target, mode);
+    },
+  };
+  const environment = { ...f.environment, configuredPath: path, fileSystem };
+  assert.equal(discoverCalendarHelper(environment).status, "unknown");
+  assert.equal(executionChecks, 0);
+  denied = false;
+  const recovered = discoverCalendarHelper(environment);
+  assert.deepEqual({ path: recovered.path, source: recovered.source, status: recovered.status, available: recovered.available }, {
+    path, source: "custom", status: "ready", available: true,
+  });
+  assert.equal(executionChecks, 1);
+});
+
+test("shared component inspection denial remains unknown and never falls back to a plugin helper", (t) => {
+  const f = fixture(t);
+  const result = discoverCalendarHelper({
+    ...f.environment,
+    fileSystem: {
+      ...fs,
+      lstatSync: (() => { throw Object.assign(new Error("Component inspection unavailable"), { code: "EACCES" }); }) as typeof fs.lstatSync,
+      statSync: (() => assert.fail("Shared unknown must not fall back to a plugin helper")) as typeof fs.statSync,
+    },
+  });
+  assert.equal(result.status, "unknown");
+  assert.equal(result.source, "companion");
+  assert.equal(result.available, false);
+});
+
 test("existing plugin-local helpers stay usable and no installation is attempted when absent", (t) => {
   const f = fixture(t);
   const missing = discoverCalendarHelper(f.environment);
