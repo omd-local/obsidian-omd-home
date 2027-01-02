@@ -1536,7 +1536,8 @@ export default class OmdHomePlugin extends Plugin {
       },
       closed: () => {
         this.noteContentSearchModals.delete(modal);
-        if (!this.unloaded && originView && this.app.workspace.getActiveViewOfType(View) === originView) onReturn?.();
+        if (!this.unloaded && this.noteContentSearchModals.size === 0 && originView
+          && this.app.workspace.getActiveViewOfType(View) === originView) onReturn?.();
       },
     });
     this.noteContentSearchModals.add(modal);

@@ -525,6 +525,16 @@ test('closing content search after navigation or Home disposal does not steal fo
   }
 });
 
+test('closing an older content modal does not move focus behind a remaining modal', async () => {
+  const h = await fixture(1); let returns = 0;
+  await h.navigation.openNoteContentSearch('needle', () => { returns += 1; });
+  await h.navigation.openNoteContentSearch('needle', () => { returns += 1; });
+  h.searches[0].close();
+  assert.equal(returns, 0);
+  h.searches[1].close();
+  assert.equal(returns, 1);
+});
+
 test('local search launch failure preserves the query and title count while allowing retry', async () => {
   const h = await fixture(1); h.onSearchOpen = () => { throw new Error('synthetic modal failure'); };
   const button = bodySearch(h); button.emit('click'); await settle();
