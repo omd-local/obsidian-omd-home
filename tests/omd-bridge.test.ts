@@ -4830,3 +4830,80 @@ test("same-origin evidence keeps two citation IDs and only carries opaque groups
     bridge.dispose();
   }
 });
+
+test("raw citation anchors survive only complete transmitted evidence and never enter model material", async () => {
+  const code = [
+    "import json",
+    "from types import SimpleNamespace",
+    "import bridge.omd_home_bridge as bridge",
+    "quote = 'Original 中文 🌱.\\r\\nSecond line.'",
+    "anchor = dict(version=1, quote=quote, before='PRIVATE BEFORE CONTEXT', after='PRIVATE AFTER CONTEXT')",
+    "block = SimpleNamespace(path='Plain.md', title='Plain', heading='', kind='detail', score=1.0, text=quote.replace('\\r\\n','\\n'), source_anchor=anchor)",
+    "def get():",
+    "  bridge.build_answer_context = lambda *args, **kwargs: SimpleNamespace(blocks=[block], hits=[], retrieval_mode='sparse')",
+    "  return bridge._answer_material(dict(vault='/unused', query='Original?', provider='ollama', limit=8))[:2]",
+    "hits, source = get()",
+    "good = [bridge._hit_dict(hit) for hit in hits]",
+    "block.text = 'Original 中文 🌱.'",
+    "partial, partial_source = get()",
+    "block.text = quote.replace('\\r\\n','\\n')",
+    "block.source_anchor = dict(anchor, version=2)",
+    "invalid, invalid_source = get()",
+    "print(json.dumps(dict(good=good, source=source, partial=[bridge._hit_dict(hit) for hit in partial], invalid=[bridge._hit_dict(hit) for hit in invalid])))",
+  ].join("\n");
+  const result = spawnPython(["-B", "-c", code], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.good[0].source_anchor.quote, "Original 中文 🌱.\r\nSecond line.");
+  assert.doesNotMatch(data.source, /PRIVATE|source_anchor|before|after/u);
+  assert.ok(data.partial.every((hit: object) => !("source_anchor" in hit)));
+  assert.ok(data.invalid.every((hit: object) => !("source_anchor" in hit)));
+});
+
+test("two excerpts in one source retain independent raw quote choices and budget cuts cannot invent a representative", () => {
+  const code = [
+    "import json",
+    "from types import SimpleNamespace",
+    "import bridge.omd_home_bridge as bridge",
+    "first = dict(version=1, quote='Orchid uses a blue key.', before='', after='\\n\\nAmber uses a red card.')",
+    "second = dict(version=1, quote='Amber uses a red card.', before='Orchid uses a blue key.\\n\\n', after='')",
+    "blocks = [SimpleNamespace(path='Same.md', title='Same', heading='', kind='detail', score=1.0, text=anchor['quote'], source_anchors=(anchor,)) for anchor in [first, second]]",
+    "bridge.build_answer_context = lambda *args, **kwargs: SimpleNamespace(blocks=blocks, hits=[], retrieval_mode='sparse')",
+    "hits, source = bridge._answer_material(dict(vault='/unused', query='Which key and card?', provider='ollama', limit=8))[:2]",
+    "full = [bridge._hit_dict(hit) for hit in hits]",
+    "entries = [bridge._block_context_entry(i, block, '[S1]') for i, block in enumerate(blocks, start=1)]",
+    "serialized = bridge._block_context('Which key and card?', blocks)",
+    "cut = serialized.index(second['quote']) + 5",
+    "partial = bridge._transmitted_evidence(blocks, entries, serialized, serialized[:cut])",
+    "print(json.dumps(dict(full=full, partial=[bridge._hit_dict(hit) for hit in partial], source=source)))",
+  ].join("\n");
+  const result = spawnPython(["-B", "-c", code], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.full.length, 1);
+  assert.deepEqual(data.full[0].source_anchors.map((anchor: { quote: string }) => anchor.quote), ["Orchid uses a blue key.", "Amber uses a red card."]);
+  assert.ok(!("source_anchor" in data.full[0]), "one source with several quotes has no silent representative");
+  assert.deepEqual(data.partial[0].source_anchors.map((anchor: { quote: string }) => anchor.quote), ["Orchid uses a blue key."]);
+  assert.doesNotMatch(data.source, /source_anchors|source_anchor|before|after/u);
+});
+
+test("Ask response strictly preserves valid raw anchors and drops malformed metadata without discarding legacy evidence", async () => {
+  const valid = { version: 1, quote: "Original 中文 🌱.", before: "Before", after: "After" };
+  const variants = [valid, undefined, null, { ...valid, version: 2 }, { ...valid, line: 2 },
+    { ...valid, before: "x".repeat(65) }, { ...valid, quote: "\ud800" }, { ...valid, quote: " " }];
+  const bridge = new OmdBridge(() => "omd", () => "python3", () => "");
+  const managed = bridge as unknown as { callPythonBridge: () => Promise<Record<string, unknown>> };
+  managed.callPythonBridge = async () => ({
+    ok: true, grounding_contract_version: 1, provider: "ollama", model: "fixture",
+    text: "The original fact.", evidence: variants.map((source_anchor, index) => ({
+      path: `Source${index}.md`, title: "Source", score: 1, evidence: valid.quote, source_anchor,
+    })),
+  });
+  try {
+    const answer = await bridge.executeAi("/unused", "Which fact?", "ollama", "fixture", "http://localhost:11434",
+      false, null, { hybridRetrievalEnabled: false, embeddingModel: "", semanticRerankEnabled: false });
+    assert.equal(answer.evidence.length, variants.length);
+    assert.deepEqual(answer.evidence[0].source_anchor, valid);
+    assert.ok(answer.evidence.slice(1).every((hit) => !("source_anchor" in hit)));
+  } finally { bridge.dispose(); }
+});

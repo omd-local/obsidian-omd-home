@@ -77,6 +77,9 @@ export interface OmdSearchHit {
   evidence: string;
   /** Opaque identifier valid only within a single retrieval result. */
   source_group?: string;
+  /** Literal raw-source quote captured by the producer before evidence formatting. */
+  source_anchor?: import("./source-locator.ts").SourceAnchor;
+  source_anchors?: import("./source-locator.ts").SourceAnchor[];
 }
 
 export interface ExternalCalendarDescriptor {

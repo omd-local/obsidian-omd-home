@@ -35,6 +35,7 @@ import { HOME_VIEW_TYPE, OmdHomeView } from "./home-view";
 import { OmdSetupModal } from "./omd-setup-modal";
 import { NoteContentSearchModal } from "./note-content-search.ts";
 import { bodySearchLocatorMatches } from "./note-content-search-model.ts";
+import { resolveSourceAnchor, sourceAnchorsForHit, type SourceAnchor } from "./source-locator.ts";
 import { NativeSearchRecovery } from "./native-search-recovery.ts";
 import { SetupGuideModal } from "./setup-guide-modal.ts";
 import { renderCapturedSourceTimes } from "./captured-time-display.ts";
@@ -1823,6 +1824,9 @@ export default class OmdHomePlugin extends Plugin {
   async askOmd(query: string, output: HTMLElement, requestSignal?: AbortSignal): Promise<void> {
     if (this.unloaded || requestSignal?.aborted) return;
     if (!query) return void new Notice("Enter a question after @");
+    // Bind retrieval paths before asynchronous work: a replacement created
+    // during generation must never inherit the original source's citation.
+    const citationFiles = new Map(this.app.vault.getMarkdownFiles().map((file) => [file.path, file]));
     const provider = this.settings.aiProvider;
     const model = selectedAiModel(this.settings).trim();
     output.hidden = false;
@@ -1934,7 +1938,7 @@ export default class OmdHomePlugin extends Plugin {
       }
       requestSignal?.throwIfAborted();
       this.clearIssue("ai");
-      this.renderAiAnswer(output, answer, performance.now() - startedAt, retrievalEndpoint);
+      this.renderAiAnswer(output, answer, performance.now() - startedAt, retrievalEndpoint, citationFiles);
     } catch (error) {
       if (this.unloaded || requestSignal?.aborted || isAbortError(error)) return;
       this.reportLocalAiWorkflowIssue(error);
@@ -4597,7 +4601,7 @@ export default class OmdHomePlugin extends Plugin {
     this.clearIssue("inbox");
   }
 
-  private renderAiAnswer(output: HTMLElement, answer: AiAnswer, elapsedMs: number, retrievalEndpoint: string): void {
+  private renderAiAnswer(output: HTMLElement, answer: AiAnswer, elapsedMs: number, retrievalEndpoint: string, citationFiles: ReadonlyMap<string, TFile>): void {
     output.empty();
     output.hidden = false;
     const header = output.createDiv({ cls: "omd-answer-meta" });
@@ -4633,26 +4637,40 @@ export default class OmdHomePlugin extends Plugin {
     if (answer.evidence.length) {
       sources.createDiv({
         cls: "omd-result-detail omd-source-note-fallback",
-        text: "Source links open notes only. Exact passage locations are unavailable for these results.",
+        text: answer.evidence.some((hit) => sourceAnchorsForHit(hit).length)
+          ? "Source links open notes. Choose an original quote below to verify and select that excerpt; a source citation may refer to more than one excerpt. Changed, ambiguous or reading-mode results open the note with an explanation."
+          : "Source links open notes only. Exact passage locations are unavailable for these results.",
       });
     }
     for (const hit of answer.evidence) {
+      const anchors = sourceAnchorsForHit(hit);
+      const action = anchors.length ? "Open source note; choose an original quote below for passage navigation" : "Open source note; exact passage location unavailable";
       const link = sources.createEl("button", {
         cls: "omd-source-link",
         type: "button",
         text: hit.path,
         attr: {
-          title: "Open source note; exact passage location unavailable",
-          "aria-label": `${hit.path}. Open source note; exact passage location unavailable`,
+          title: action,
+          "aria-label": `${hit.path}. ${action}`,
         },
       });
-      link.addEventListener("click", this.omdSourceOpener(hit.path, output, link));
+      const file = citationFiles.get(hit.path) ?? null;
+      link.addEventListener("click", this.omdSourceOpener(file, output, link));
+      for (const anchor of anchors) {
+        const excerpt = sources.createEl("button", {
+          cls: "omd-source-quote", type: "button", text: `Original quote: ${anchor.quote}`,
+          attr: { title: "Verify and open this original quote", "aria-label": `${hit.path}. Open original quote: ${anchor.quote}` },
+        });
+        if (anchors.filter((item) => item.quote === anchor.quote).length > 1) {
+          sources.createDiv({ cls: "omd-result-detail", text: `Local context: ${anchor.before} [quote] ${anchor.after}` });
+        }
+        excerpt.addEventListener("click", this.omdSourceOpener(file, output, excerpt, anchor));
+      }
     }
   }
 
-  private omdSourceOpener(path: string, output: HTMLElement, button: HTMLButtonElement): () => void {
+  private omdSourceOpener(file: TFile | null, output: HTMLElement, button: HTMLButtonElement, anchor?: SourceAnchor): () => void {
     const vault = this.app.vault;
-    const file = vault.getFileByPath(path);
     const ownsButton = (): boolean => {
       if (this.unloaded || !button.isConnected || !output.contains(button)) return false;
       for (let element: HTMLElement | null = button; element; element = element.parentElement) {
@@ -4661,28 +4679,69 @@ export default class OmdHomePlugin extends Plugin {
       return true;
     };
     const open = async (): Promise<void> => {
-      const previousNavigation = this.noteNavigationIntent;
-      let expectedNavigation = previousNavigation;
+      let expectedNavigation = this.noteNavigationIntent;
       const isCurrent = (): boolean => ownsButton() && this.noteNavigationIntent === expectedNavigation;
+      const ownsFile = (): boolean => !!file && this.app.vault === vault && vault.getFileByPath(file.path) === file;
       if (!isCurrent()) return;
       try {
-        const ownsFile = file && this.app.vault === vault && vault.getFileByPath(file.path) === file;
+        const available = ownsFile();
         if (!isCurrent()) return;
-        if (!ownsFile) {
+        if (!available || !file) {
           new Notice("This source note is no longer available. Search again to find its current source.");
           return;
         }
-        const leaf = this.app.workspace.getLeaf(false);
+        // Claim navigation before the fresh read. A later click/search owns focus.
+        expectedNavigation = {};
+        this.noteNavigationIntent = expectedNavigation;
+        const stamp = { mtime: file.stat.mtime, size: file.stat.size };
+        let markdown: string | undefined;
+        if (anchor) {
+          try { markdown = await vault.read(file); } catch { /* Open the note with an explicit fallback. */ }
+          if (!isCurrent() || !ownsFile() || !isCurrent()) return;
+        }
+        const leaf = this.app.workspace.getLeaf("tab");
         if (!isCurrent()) return;
-        const stillOwnsFile = this.app.vault === vault && vault.getFileByPath(file.path) === file;
+        const stillOwnsFile = ownsFile();
         if (!isCurrent()) return;
         if (!stillOwnsFile) {
           new Notice("This source note is no longer available. Search again to find its current source.");
           return;
         }
-        expectedNavigation = {};
-        this.noteNavigationIntent = expectedNavigation;
-        await leaf.openFile(file);
+        await leaf.openFile(file, { active: false });
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return;
+        this.app.workspace.setActiveLeaf(leaf, { focus: true });
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return;
+        if (!anchor) return;
+        const fallback = (message: string): void => { if (isCurrent()) new Notice(message); };
+        if (markdown === undefined) {
+          fallback("Opened the source note. Its original quote could not be checked. Retry or search the note.");
+          return;
+        }
+        const location = resolveSourceAnchor(markdown, anchor);
+        if (location.kind !== "exact") {
+          fallback(location.kind === "ambiguous"
+            ? "Opened the source note. The original quote appears more than once and its context is ambiguous; no passage was selected."
+            : "Opened the source note. The original quote changed or is no longer available; no passage was selected. Search again to refresh the citation.");
+          return;
+        }
+        const view = leaf.view;
+        if (!(view instanceof MarkdownView) || view.file !== file || view.getMode() !== "source") {
+          fallback("Opened the source note in reading mode. Switch to editing mode and reopen the citation to select its original quote.");
+          return;
+        }
+        const editor = view.editor;
+        const editorText = editor.getValue();
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return;
+        // CodeMirror may normalize line separators, but no content change is accepted.
+        const sameText = editorText.replace(/\r\n?/gu, "\n") === markdown.replace(/\r\n?/gu, "\n");
+        if (!sameText || file.stat.mtime !== stamp.mtime || file.stat.size !== stamp.size
+          || leaf.view !== view || view.file !== file || view.editor !== editor) {
+          fallback("Opened the source note. Its text changed while the citation was opening; no passage was selected. Reopen the citation to check again.");
+          return;
+        }
+        editor.setSelection(location.from, location.to);
+        if (!isCurrent() || !ownsFile() || !isCurrent()) return;
+        if (leaf.view === view && view.file === file && view.editor === editor) editor.scrollIntoView({ from: location.from, to: location.to }, true);
       } catch {
         if (isCurrent()) new Notice("Could not open this source note. Try again or search for the note.");
       }

@@ -3,6 +3,7 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import type { OmdProgressEvent, OmdSearchHit } from "./model.ts";
+import { readSourceAnchor, readSourceAnchors } from "./source-locator.ts";
 import type {
   AnswerModelCompatibilityStatus,
   HostedAiCatalog,
@@ -198,6 +199,16 @@ function normalizeSearchHits(value: unknown): OmdSearchHit[] | null {
     const hit: OmdSearchHit = { path: record.path, title: record.title, evidence: record.evidence, score: record.score };
     if (typeof record.source_group === "string" && /^g[1-9][0-9]{0,2}$/u.test(record.source_group)) {
       hit.source_group = record.source_group;
+    }
+    if (Object.hasOwn(record, "source_anchors")) {
+      const anchors = readSourceAnchors(record.source_anchors);
+      if (anchors) {
+        hit.source_anchors = anchors;
+        if (anchors.length === 1) hit.source_anchor = anchors[0];
+      }
+    } else {
+      const anchor = readSourceAnchor(record.source_anchor);
+      if (anchor) hit.source_anchor = anchor;
     }
     hits.push(hit);
   }
