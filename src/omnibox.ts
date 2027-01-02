@@ -281,9 +281,7 @@ export class Omnibox {
     contentSearch.addEventListener("click", () => {
       if (contentSearch.disabled || !searchStillCurrent()) return;
       contentSearch.disabled = true;
-      void this.plugin.openNoteContentSearch(query).then(() => {
-        if (searchStillCurrent()) this.setResultsVisible(false);
-      }).catch(() => {
+      void this.plugin.openNoteContentSearch(query).catch(() => {
         if (searchStillCurrent()) new Notice("Could not open note-content search. Your query is still available; try again.");
       }).finally(() => {
         contentSearch.disabled = false;

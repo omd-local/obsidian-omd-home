@@ -465,10 +465,47 @@ test('the actual content-search method opens a local search without changing the
   assert.equal(h.searches.length, 1); assert.equal(button.disabled, true);
   assert.equal(h.searches[0].query, 'needle'); assert.equal(h.searches[0].opened, true);
   await settle();
-  assert.equal(h.panel.hidden, true); assert.equal(h.input.value, 'needle');
+  assert.equal(h.panel.hidden, false); assert.equal(h.input.value, 'needle');
   assert.deepEqual(h.navigations, []); assert.deepEqual(h.reveals, []);
   assert.equal(h.bodyReads, 0); assert.deepEqual(h.asks, []);
   h.searches[0].close(); assert.equal(h.navigation.noteContentSearchModals.size, 0);
+});
+
+test('closing local content search keeps its unchanged Home query and action usable', async () => {
+  const h = await fixture(1); const button = bodySearch(h);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    button.emit('click'); await settle();
+    assert.equal(h.searches.length, attempt + 1);
+    h.searches[attempt].close();
+    assert.equal(h.navigation.noteContentSearchModals.size, 0);
+    assert.equal(h.input.value, 'needle');
+    assert.equal(button.disabled, false);
+    assert.equal(button.visible(), true, 'the modal return target must remain visible');
+    countStatus(h, 'Showing 1 title/path match.');
+  }
+  assert.deepEqual(h.asks, []); assert.deepEqual(h.navigations, []);
+});
+
+test('vault changes retire the old Home action while a local modal is open', async () => {
+  for (const event of ['rename', 'delete']) {
+    const h = await fixture(1); const oldButton = bodySearch(h);
+    oldButton.emit('click'); await settle();
+    if (event === 'rename') h.files[0].path = 'Moved/needle.md';
+    else h.files = [];
+    h.emitVault(event);
+    oldButton.emit('click'); await settle();
+    assert.equal(h.searches.length, 1, `${event}: a retired action cannot launch`);
+    await h.flush();
+    h.searches[0].close();
+    const currentButton = bodySearch(h);
+    assert.notEqual(currentButton, oldButton);
+    assert.equal(currentButton.visible(), true);
+    assert.equal(h.input.value, 'needle');
+    currentButton.emit('click'); await settle();
+    assert.equal(h.searches.length, 2, `${event}: the current action can reopen`);
+    assert.deepEqual(h.asks, []);
+    h.searches[1].close();
+  }
 });
 
 test('local search launch failure preserves the query and title count while allowing retry', async () => {
