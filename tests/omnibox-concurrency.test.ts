@@ -402,6 +402,7 @@ test("aborting a cloud @ request closes obsolete consent without sending evidenc
   Object.assign(plugin, {
     unloaded: false,
     settings: { aiProvider: "openai", aiModels: { openai: "gpt-test" } },
+    app: { vault: { getMarkdownFiles: () => [] } },
     cloudAnswerConsentGeneration: 0,
     cloudAnswerConsentModals: new Set(),
     assertCloudPreviewStillCurrent() {},
@@ -471,6 +472,7 @@ test("changing a cloud route away and back invalidates an already-open approval"
   Object.assign(plugin, {
     unloaded: false,
     settings: { aiProvider: "openai", aiModels: { openai: "gpt-test" } },
+    app: { vault: { getMarkdownFiles: () => [] } },
     cloudAnswerConsentGeneration: 0,
     cloudAnswerConsentModals: new Set(),
     qaRetrievalOptions: () => ({}),

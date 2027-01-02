@@ -2048,6 +2048,7 @@
 .omd-answer-meta > *, .omd-answer-actions { min-width: 0; overflow-wrap: anywhere; }
 .omd-attention-header, .omd-answer-actions { flex-wrap: wrap; }
 .omd-source-link { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.omd-source-quote { flex-basis: 100%; max-width: 100%; height: auto; padding: 7px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; font: var(--omd-font-small)/1.5 var(--font-interface); }
 .omd-answer-text { overflow-wrap: anywhere; }
 .omd-note-title, .omd-result-title, .omd-event-title { unicode-bidi: plaintext; }
 .omd-note-path, .omd-enrichment-path, .omd-capture-source { direction: ltr; unicode-bidi: plaintext; }

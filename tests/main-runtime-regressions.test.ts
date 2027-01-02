@@ -168,6 +168,7 @@ function mainHarness(extraMethods: string[] = [], dependencies: Record<string, u
     ...dependencies,
   });
   Object.assign(plugin, {
+    app: { vault: { getMarkdownFiles: () => [] } },
     settings: { aiProvider: "openai", aiModel: "", aiModels: { openai: "" }, omdExecutable: "omd" },
     unloaded: false,
     localAiActionToken: 0,
@@ -6417,6 +6418,7 @@ test("an obsolete local Ask preserves its abort through the safety gate without 
   Object.assign(plugin, {
     unloaded: false,
     settings: { aiProvider: "ollama", hybridRetrievalEnabled: false },
+    app: { vault: { getMarkdownFiles: () => [] } },
     localAiControllers: new Set<AbortController>(),
     localAiState: { activeAction: "" },
     localAiSummaries: new Map([["http://localhost:11434", priorSummary]]),

@@ -29,7 +29,7 @@ const aiHelpers = { ...loadHelper('ai-answer'), ...loadHelper('ai-provider') };
 const main = ts.createSourceFile('main.ts', readFileSync(resolve(source, 'src/main.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
 const mainClass = main.statements.find((node) => ts.isClassDeclaration(node) && node.name?.text === 'OmdHomePlugin');
 assert.ok(mainClass && ts.isClassDeclaration(mainClass));
-const methodNames = ['openNoteContentSearch', 'omdSourceOpener', 'renderAiAnswer'];
+const methodNames = ['openNoteContentSearch', 'omdSourceOpener', 'renderAiAnswer', 'askOmd'];
 const members = methodNames.map((name) => {
   const member = mainClass.members.find((node) => node.name?.getText(main) === name);
   assert.ok(member, `Missing production member ${name}`);
@@ -136,7 +136,7 @@ function harness(initial: Harness[] = [], commands: Harness = {}): Harness {
   }
   h.selections = []; h.scrolls = [];
   h.markdownView = (note: Harness, text: string, mode = 'source') => new MarkdownView(note, text, mode);
-  const mainDeps = { ...aiHelpers, ...loadHelper('note-content-search-model'), MarkdownView, NoteContentSearchModal: class {
+  const mainDeps = { ...aiHelpers, ...loadHelper('source-locator'), ...loadHelper('note-content-search-model'), MarkdownView, NoteContentSearchModal: class {
     query: string; actions: Harness; opened = false;
     constructor(_app: Harness, query: string, actions: Harness) { this.query = query; this.actions = actions; h.searches.push(this); }
     open() { this.opened = true; h.onSearchOpen?.(this); }
@@ -212,12 +212,12 @@ async function fixture(n = 1) {
 }
 
 
-function answer(h: Harness, evidence = [{ path: h.files[0]?.path ?? 'Inbox/source.md' }]) {
+function answer(h: Harness, evidence: Harness[] = [{ path: h.files[0]?.path ?? 'Inbox/source.md' }]) {
   const output = new Element('div', {}, h);
   h.connectedRoots.add(output);
   h.navigation.renderAiAnswer(output, {
     provider: 'ollama', model: 'synthetic-model', text: 'Synthetic answer', evidence,
-  }, 120, 'synthetic://offline');
+  }, 120, 'synthetic://offline', new Map(h.files.map((note: Harness) => [note.path, note])));
   return output;
 }
 
@@ -276,6 +276,172 @@ const sourceButton = (output: Element) => {
   assert.ok(button, 'the rendered answer source must exist');
   return button;
 };
+
+const quoteButton = (output: Element) => {
+  const button = output.descendants().find((n) => n.className === 'omd-source-quote');
+  assert.ok(button, 'the explicit original-quote choice must exist');
+  return button;
+};
+
+test('formal citation selects the fresh raw quote after properties and a captured-file move', async () => {
+  const note = file('Inbox/source.md');
+  const h = harness([note]);
+  const quote = '中文原文 🌱 uses a blue key.';
+  const markdown = `---\nstatus: reviewed\n---\n\nBefore.\n\n${quote}\n\nAfter.`;
+  const source_anchor = { version: 1, quote, before: 'Before.\n\n', after: '\n\nAfter.' };
+  const output = answer(h, [{ path: note.path, source_anchor }]);
+  note.path = 'Reviewed/Renamed.md';
+  h.files.push(file('Inbox/source.md'));
+  h.app.vault.read = async (f: Harness) => { assert.equal(f, note); return markdown; };
+  const view = h.markdownView(note, markdown);
+  h.app.workspace.getLeaf = () => ({ view, async openFile(f: Harness) { h.opened.push(f); } });
+  quoteButton(output).emit('click'); await settle();
+  assert.deepEqual(h.opened, [note]);
+  assert.deepEqual(h.selections, [{ from: { line: 6, ch: 0 }, to: { line: 6, ch: quote.length } }]);
+  assert.equal(h.scrolls.length, 1);
+  assert.deepEqual(h.notices, []);
+});
+
+test('formal duplicate, edited and reading-mode citations open the source and explain the fallback', async () => {
+  const quote = 'Same raw quote.';
+  for (const [kind, markdown, mode, reason] of [
+    ['duplicate', `${quote}\n\n${quote}`, 'source', /more than once|ambiguous/u],
+    ['edited', 'Changed quote.', 'source', /changed|no longer/u],
+    ['reading', quote, 'preview', /reading mode/u],
+  ]) {
+    const note = file('No-manifest/source.md'); const h = harness([note]);
+    const output = answer(h, [{ path: note.path, source_anchor: { version: 1, quote, before: '', after: '' } }]);
+    h.app.vault.read = async () => markdown;
+    const view = h.markdownView(note, markdown, mode);
+    h.app.workspace.getLeaf = () => ({ view, async openFile(f: Harness) { h.opened.push(f); } });
+    quoteButton(output).emit('click'); await settle();
+    assert.deepEqual(h.opened, [note], String(kind));
+    assert.deepEqual(h.selections, [], String(kind));
+    assert.match(h.notices.join('\n'), reason as RegExp, String(kind));
+  }
+});
+
+test('formal citation maps raw CRLF and emoji columns into an equivalent normalized editor buffer', async () => {
+  const note = file('Raw.md'); const h = harness([note]);
+  const quote = '😀原文\r\nSecond line.';
+  const markdown = `\uFEFF---\r\nstatus: inbox\r\n---\r\n\r\n${quote}\r\n`;
+  const output = answer(h, [{ path: note.path, source_anchor: { version: 1, quote, before: '\uFEFF---\r\nstatus: inbox\r\n---\r\n\r\n', after: '\r\n' } }]);
+  h.app.vault.read = async () => markdown;
+  const view = h.markdownView(note, markdown.replace(/\r\n/gu, '\n'));
+  h.app.workspace.getLeaf = () => ({ view, async openFile(f: Harness) { h.opened.push(f); } });
+  quoteButton(output).emit('click'); await settle();
+  assert.deepEqual(h.selections, [{ from: { line: 4, ch: 0 }, to: { line: 5, ch: 12 } }]);
+  assert.deepEqual(h.notices, []);
+});
+
+test('formal citation refuses changed metadata, divergent editor and unreadable source without guessing', async () => {
+  for (const scenario of ['metadata', 'editor', 'read-error']) {
+    const note = file('Raw.md'); const h = harness([note]); const quote = 'Original raw fact.';
+    const output = answer(h, [{ path: note.path, source_anchor: { version: 1, quote, before: '', after: '' } }]);
+    h.app.vault.read = async () => { if (scenario === 'read-error') throw new Error('unreadable'); return quote; };
+    const view = h.markdownView(note, scenario === 'editor' ? 'Unsaved replacement.' : quote);
+    h.app.workspace.getLeaf = () => ({ view, async openFile(f: Harness) {
+      h.opened.push(f); if (scenario === 'metadata') f.stat.mtime++;
+    } });
+    quoteButton(output).emit('click'); await settle();
+    assert.deepEqual(h.opened, [note], scenario); assert.deepEqual(h.selections, [], scenario);
+    assert.match(h.notices.join('\n'), /could not be checked|changed while/u, scenario);
+  }
+});
+
+test('the latest formal citation click owns a pending source read and does not activate the old note', async () => {
+  const oldNote = file('Old.md'); const newNote = file('New.md'); const h = harness([oldNote, newNote]);
+  const source_anchor = { version: 1, quote: 'Fact.', before: '', after: '' };
+  const output = answer(h, h.files.map(({ path }: Harness) => ({ path, source_anchor })));
+  const buttons = output.descendants().filter((n) => n.className === 'omd-source-quote');
+  const pending = deferred();
+  h.app.vault.read = async (note: Harness) => note === oldNote ? await pending.promise : 'Fact.';
+  const view = h.markdownView(newNote, 'Fact.');
+  h.app.workspace.getLeaf = () => ({ view, async openFile(f: Harness) { h.opened.push(f); } });
+  buttons[0].emit('click'); await settle();
+  buttons[1].emit('click'); await settle();
+  pending.resolve('Fact.'); await settle();
+  assert.deepEqual(h.opened, [newNote]); assert.equal(h.activated.length, 1);
+  assert.equal(h.selections.length, 1); assert.deepEqual(h.notices, []);
+});
+
+test('retired formal answers, plugin unload, new searches and replaced files suppress late activation and feedback', async () => {
+  for (const scenario of ['retired', 'unload', 'search', 'replacement']) {
+    const note = file('Old.md'); const h = harness([note]); const quote = 'Fact.';
+    const output = answer(h, [{ path: note.path, source_anchor: { version: 1, quote, before: '', after: '' } }]);
+    h.app.vault.read = async () => quote;
+    const pending = deferred(); let entered = false;
+    const view = h.markdownView(note, quote);
+    h.app.workspace.getLeaf = () => ({ view, async openFile(f: Harness, options: Harness) {
+      assert.deepEqual(options, { active: false }); h.opened.push(f); entered = true; await pending.promise;
+    } });
+    quoteButton(output).emit('click'); await settle(); assert.equal(entered, true);
+    if (scenario === 'retired') output.empty();
+    if (scenario === 'unload') h.navigation.unloaded = true;
+    if (scenario === 'search') await h.navigation.openNoteContentSearch('new search');
+    if (scenario === 'replacement') h.files = [file(note.path)];
+    pending.resolve(); await settle();
+    assert.deepEqual(h.activated, [], scenario); assert.deepEqual(h.selections, [], scenario); assert.deepEqual(h.notices, [], scenario);
+  }
+});
+
+test('the production Ask request binds original file identity before delayed retrieval and model generation', async () => {
+  for (const stage of ['retrieval', 'generation']) {
+    for (const scenario of ['replacement', 'rename']) {
+      const original = file('Original.md'); const h = harness([original]); const quote = 'Original raw fact.';
+      const source_anchor = { version: 1, quote, before: '', after: '' };
+      const gate = deferred(); let entered = false;
+      const preview = { endpoint: 'http://localhost:11434', preview: { evidence: [{ path: original.path }], warnings: [] } };
+      const evidence = [{ path: original.path, title: 'Original', score: 1, evidence: quote, source_anchor }];
+      Object.assign(h.navigation, {
+        settings: { aiProvider: 'ollama', aiModel: 'fixture', aiModels: { ollama: 'fixture' } },
+        requireReadyOmdExecutable: async () => '/owned/omd',
+        previewLocalAnswer: async () => { if (stage === 'retrieval') { entered = true; await gate.promise; } return preview; },
+        executeLocalAnswer: async () => { if (stage === 'generation') { entered = true; await gate.promise; } return { provider: 'ollama', model: 'fixture', text: 'Fact.', evidence }; },
+        clearIssue() {},
+        reportLocalAiWorkflowIssue(error: Error) { throw error; },
+      });
+      h.app.vault.read = async () => quote;
+      const output = new Element('div', {}, h); h.connectedRoots.add(output);
+      const asking = h.navigation.askOmd('Question?', output);
+      await settle(); assert.equal(entered, true);
+      if (scenario === 'rename') { original.path = 'Moved/Renamed.md'; h.files.push(file('Original.md')); }
+      else { h.files = [file('Original.md')]; }
+      gate.resolve(); await asking;
+      const view = h.markdownView(original, quote);
+      h.app.workspace.getLeaf = () => ({ view, async openFile(note: Harness) { h.opened.push(note); } });
+      sourceButton(output).emit('click'); await settle();
+      assert.deepEqual(h.opened, scenario === 'rename' ? [original] : [], `${stage}/${scenario}`);
+      assert.equal(h.selections.length, 0, `${stage}/${scenario}: path links remain note-only`);
+      if (scenario === 'replacement') assert.match(h.notices.join('\n'), /no longer available/u);
+      if (scenario === 'rename') {
+        quoteButton(output).emit('click'); await settle();
+        assert.equal(h.selections.length, 1, `${stage}/${scenario}: the chosen raw quote follows the original file`);
+      }
+    }
+  }
+});
+
+test('one source with two raw excerpts offers explicit choices instead of selecting a representative passage', async () => {
+  const note = file('Two paragraphs.md'); const h = harness([note]);
+  const first = 'Orchid station uses a blue key.';
+  const second = 'Amber station uses a red card.';
+  const markdown = `${first}\n\n${second}`;
+  const source_anchors = [
+    { version: 1, quote: first, before: '', after: `\n\n${second}` },
+    { version: 1, quote: second, before: `${first}\n\n`, after: '' },
+  ];
+  const output = answer(h, [{ path: note.path, source_anchors, source_anchor: source_anchors[0] }]);
+  h.app.vault.read = async () => markdown;
+  const view = h.markdownView(note, markdown);
+  h.app.workspace.getLeaf = () => ({ view, async openFile(f: Harness) { h.opened.push(f); } });
+  sourceButton(output).emit('click'); await settle();
+  assert.deepEqual(h.selections, [], 'the path identifies a source, not a model claim-to-paragraph mapping');
+  const choices = output.descendants().filter((node) => node.className === 'omd-source-quote');
+  assert.deepEqual(choices.map((node) => node.textContent), [`Original quote: ${first}`, `Original quote: ${second}`]);
+  choices[1].emit('click'); await settle();
+  assert.deepEqual(h.selections, [{ from: { line: 2, ch: 0 }, to: { line: 2, ch: second.length } }]);
+});
 
 test('capped title counts, note rows, Pin actions and the body-search action compose without body reads', async () => {
   const h = await fixture(12);
