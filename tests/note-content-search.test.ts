@@ -279,29 +279,47 @@ class Element {
   readonly tag: string;
   readonly className: string;
   readonly attributes: Record<string, string>;
+  readonly ownerDocument: { activeElement: Element | null };
   parent: Element | null = null;
   children: Element[] = [];
   rootConnected = false;
-  hidden = false;
+  private isHidden = false;
   disabled = false;
   value = "";
   text = "";
   readonly listeners = new Map<string, TestListener[]>();
-  constructor(tag = "div", options: { cls?: string; text?: string; attr?: Record<string, string> } = {}) {
+  constructor(tag = "div", options: { cls?: string; text?: string; attr?: Record<string, string> } = {},
+    ownerDocument: { activeElement: Element | null } = { activeElement: null }) {
     this.tag = tag; this.className = options.cls ?? ""; this.text = options.text ?? ""; this.attributes = options.attr ?? {};
+    this.ownerDocument = ownerDocument;
   }
   get isConnected(): boolean { return this.parent ? this.parent.isConnected : this.rootConnected; }
+  get hidden(): boolean { return this.isHidden; }
+  set hidden(value: boolean) {
+    this.isHidden = value;
+    if (value && this.contains(this.ownerDocument.activeElement)) this.ownerDocument.activeElement = null;
+  }
   get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(""); }
   set innerHTML(_html: string) { assert.fail("note content must render as literal text"); }
-  createEl(tag: string, options = {}) { const child = new Element(tag, options); child.parent = this; this.children.push(child); return child; }
+  createEl(tag: string, options = {}) { const child = new Element(tag, options, this.ownerDocument); child.parent = this; this.children.push(child); return child; }
   createDiv(options = {}) { return this.createEl("div", options); }
-  empty() { for (const child of this.children) child.parent = null; this.children = []; this.text = ""; }
+  empty() {
+    for (const child of this.children) {
+      if (child.contains(this.ownerDocument.activeElement)) this.ownerDocument.activeElement = null;
+      child.parent = null;
+    }
+    this.children = []; this.text = "";
+  }
   addClass() {}
   setText(text: string) { this.empty(); this.text = text; }
   addEventListener(name: string, callback: TestListener) { this.listeners.set(name, [...(this.listeners.get(name) ?? []), callback]); }
   emit(name: string) { for (const callback of this.listeners.get(name) ?? []) callback(); }
   closest(selector: string): Element | null { assert.equal(selector, "[hidden]"); return this.hidden ? this : this.parent?.closest(selector) ?? null; }
-  focus() {}
+  contains(element: Element | null): boolean {
+    for (let current = element; current; current = current.parent) if (current === this) return true;
+    return false;
+  }
+  focus() { if (this.isConnected && !this.disabled && !this.closest("[hidden]")) this.ownerDocument.activeElement = this; }
   select() {}
   descendants(): Element[] { return this.children.flatMap((child) => [child, ...child.descendants()]); }
 }
@@ -316,6 +334,9 @@ function modalHarness(contents: Record<string, string>) {
   let lookupHook: (() => void) | null = null;
   let closed = 0;
   let frontmatterReads = 0;
+  const ownerDocument: { activeElement: Element | null } = { activeElement: null };
+  const outside = new Element("button", {}, ownerDocument);
+  outside.rootConnected = true;
   class TFolder {
     readonly path: string;
     constructor(path: string) { this.path = path; }
@@ -330,7 +351,7 @@ function modalHarness(contents: Record<string, string>) {
   } };
   class Modal {
     readonly app = app;
-    readonly modalEl = new Element();
+    readonly modalEl = new Element("div", {}, ownerDocument);
     readonly titleEl = this.modalEl.createEl("h1");
     readonly contentEl = this.modalEl.createDiv();
     shouldRestoreSelection = true;
@@ -368,7 +389,8 @@ function modalHarness(contents: Record<string, string>) {
   });
   modal.open();
   const descendants = () => (modal.contentEl as Element).descendants();
-  return { ...h, modal, opened, events,
+  return { ...h, modal, opened, events, outside,
+    get activeElement() { return ownerDocument.activeElement; },
     get status() { return descendants().find((el) => el.attributes.role === "status")!; },
     get input() { return descendants().find((el) => el.tag === "input")!; },
     get buttons() { return descendants().filter((el) => el.className === "omd-note-content-search-open"); },
@@ -498,6 +520,51 @@ test("actual Modal reports incomplete reads without claiming zero and retry reco
   const retry = (h.modal.contentEl as Element).descendants().find((el) => el.tag === "button" && el.text === "Search again")!;
   assert.equal(retry.hidden, false); h.setRead(null); retry.emit("click"); await modalReady(h);
   assert.equal(h.buttons.length, 1); h.modal.close();
+});
+
+test("actual Modal keeps keyboard focus in the query when retry hides its focused action", async () => {
+  const h = modalHarness({ "A.md": "needle" });
+  h.setRead(async () => { throw new Error("unreadable"); });
+  try {
+    await modalReady(h, /Incomplete search/u);
+    const retry = (h.modal.contentEl as Element).descendants().find((el) => el.tag === "button" && el.text === "Search again")!;
+    retry.focus(); assert.equal(h.activeElement, retry);
+    retry.emit("click");
+    assert.equal(retry.hidden, true); assert.match(h.status.text, /Searching/u);
+    assert.equal(h.activeElement, h.input, "hiding the retry action must not leave keyboard focus outside the dialog controls");
+    await modalReady(h, /Incomplete search/u);
+    assert.equal(h.activeElement, h.input); assert.equal(h.input.value, "needle");
+    h.setRead(null); retry.focus(); retry.emit("click");
+    assert.equal(h.activeElement, h.input);
+    await modalReady(h);
+    assert.equal(h.activeElement, h.input); assert.equal(retry.hidden, true); assert.equal(h.buttons.length, 1);
+  } finally { h.modal.close(); }
+});
+
+test("actual Modal only moves focus when an update hides the focused retry control", async () => {
+  const h = modalHarness({ "A.md": "needle" });
+  h.setRead(async () => { throw new Error("unreadable"); });
+  try {
+    await modalReady(h, /Incomplete search/u);
+    h.input.focus(); h.emitVault("modify"); assert.equal(h.activeElement, h.input);
+    await modalReady(h, /Incomplete search/u);
+    h.outside.focus(); h.emitVault("modify"); assert.equal(h.activeElement, h.outside, "background changes must not steal unrelated focus");
+    await modalReady(h, /Incomplete search/u);
+    const retry = (h.modal.contentEl as Element).descendants().find((el) => el.tag === "button" && el.text === "Search again")!;
+    retry.focus(); h.emitVault("modify");
+    assert.equal(h.activeElement, h.input);
+    await modalReady(h, /Incomplete search/u); assert.equal(h.activeElement, h.input);
+  } finally { h.modal.close(); }
+});
+
+test("actual Modal ignores a retained retry action after its dialog closes", async () => {
+  const h = modalHarness({ "A.md": "needle" });
+  h.setRead(async () => { throw new Error("unreadable"); });
+  await modalReady(h, /Incomplete search/u);
+  const retry = (h.modal.contentEl as Element).descendants().find((el) => el.tag === "button" && el.text === "Search again")!;
+  retry.focus(); h.modal.close(); h.outside.focus(); retry.emit("click");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(h.activeElement, h.outside); assert.equal(h.closed, 1);
 });
 
 test("actual Modal close cancels late reads and failed navigation remains retryable", async () => {

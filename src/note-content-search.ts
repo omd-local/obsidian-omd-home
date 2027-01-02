@@ -45,7 +45,7 @@ export class NoteContentSearchModal extends Modal {
     this.retryButton = this.contentEl.createEl("button", { text: "Search again", type: "button" });
     this.retryButton.hidden = true;
     this.rowsEl = this.contentEl.createDiv({ cls: "omd-note-content-search-results" });
-    this.controller = new BodySearchController(this.app.vault, (state) => this.renderState(state), {
+    this.controller = new BodySearchController(this.app.vault, (state) => this.renderState(state, input), {
       schedule(callback, delay) {
         const timer = window.setTimeout(callback, delay);
         return () => window.clearTimeout(timer);
@@ -86,10 +86,13 @@ export class NoteContentSearchModal extends Modal {
     this.actions.closed?.();
   }
 
-  private renderState(state: BodySearchState): void {
+  private renderState(state: BodySearchState, input: HTMLInputElement): void {
     if (this.closed || !this.statusEl || !this.rowsEl || !this.retryButton) return;
     this.rowsEl.empty();
-    this.retryButton.hidden = state.kind !== "error" && state.kind !== "incomplete";
+    const hideRetry = state.kind !== "error" && state.kind !== "incomplete";
+    if (hideRetry && this.retryButton.ownerDocument.activeElement === this.retryButton
+      && input.isConnected && !this.modalEl.hidden && !input.closest("[hidden]")) input.focus();
+    this.retryButton.hidden = hideRetry;
     if (state.kind === "idle") this.statusEl.setText("Enter text to search note bodies.");
     else if (state.kind === "indexing") this.statusEl.setText("Searching local note bodies…");
     else if (state.kind === "updating") this.statusEl.setText("Notes changed. Updating local results…");
