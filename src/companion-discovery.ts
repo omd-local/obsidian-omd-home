@@ -6,6 +6,7 @@ export const COMPANION_CALENDAR_SAFETY_CONTRACT = 1;
 const MAX_MANIFEST_BYTES = 16_384;
 const MAX_HELPER_BYTES = 64 * 1024 * 1024;
 const UPDATE_MESSAGE = "OMD Companion could not be verified. Run the matching OMD Companion installer, then check Calendar setup again. No Calendar data was read or changed.";
+const INSPECTION_UNAVAILABLE_MESSAGE = "Calendar setup could not be checked. Check access to the component and retry; installation has not been verified.";
 
 type CompanionFileSystem = Pick<typeof import("node:fs"),
   "constants" | "statSync" | "lstatSync" | "readFileSync" | "accessSync">;
@@ -52,10 +53,17 @@ function executable(path: string, fs: CompanionFileSystem): boolean {
   if (!posix.isAbsolute(path) || path.includes("\0")) return false;
   try {
     if (!fs.statSync(path).isFile()) return false;
+  } catch (error) {
+    if (["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) return false;
+    throw error;
+  }
+  try {
     fs.accessSync(path, fs.constants.X_OK);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    // X_OK denial is known nonexecution; other inspection errors remain uncertain.
+    if (["ENOENT", "ENOTDIR", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")) return false;
+    throw error;
   }
 }
 
@@ -129,13 +137,13 @@ function sharedInstallation(
     fs.lstatSync(posix.dirname(path));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return missing;
-    return { ...missing, status: "unknown", message: "Calendar setup could not be checked. Check access to the component and retry; installation has not been verified." };
+    return { ...missing, status: "unknown", message: INSPECTION_UNAVAILABLE_MESSAGE };
   }
   try {
     if (validateSharedHelper(path, homeDirectory, fs)) return { ...missing, status: "ready", available: true };
   } catch (error) {
     if (["EACCES", "EPERM", "EIO"].includes((error as NodeJS.ErrnoException).code ?? "")) {
-      return { ...missing, status: "unknown", message: "Calendar setup could not be checked. Check access to the component and retry; installation has not been verified." };
+      return { ...missing, status: "unknown", message: INSPECTION_UNAVAILABLE_MESSAGE };
     }
     // Incomplete, tampered or unrecognized installations must not be executed.
   }
@@ -158,8 +166,12 @@ export function discoverCalendarHelper(options: CalendarHelperDiscoveryOptions):
       const shared = sharedInstallation(companionHelperPath(options.homeDirectory), options.homeDirectory, fs);
       return { ...shared, path: configured, source: "custom" };
     }
-    const available = fs ? executable(configured, fs) : false;
-    return { path: configured, source: "custom", status: available ? "ready" : "missing", available };
+    try {
+      const available = executable(configured, fs);
+      return { path: configured, source: "custom", status: available ? "ready" : "missing", available };
+    } catch {
+      return { path: configured, source: "custom", status: "unknown", available: false, message: INSPECTION_UNAVAILABLE_MESSAGE };
+    }
   }
   const path = companionHelperPath(options.homeDirectory);
   const shared = sharedInstallation(path, options.homeDirectory, fs);
@@ -167,8 +179,12 @@ export function discoverCalendarHelper(options: CalendarHelperDiscoveryOptions):
   const base = options.vaultBasePath.trim().replace(/\/+$/u, "");
   const manifest = options.manifestDirectory.trim().replace(/^\/+|\/+$/gu, "");
   const localPath = base && manifest ? `${base}/${manifest}/omd-eventkit` : "";
-  if (localPath && executable(localPath, fs)) {
-    return { path: localPath, source: "plugin", status: "ready", available: true };
+  if (localPath) {
+    try {
+      if (executable(localPath, fs)) return { path: localPath, source: "plugin", status: "ready", available: true };
+    } catch {
+      return { path: localPath, source: "plugin", status: "unknown", available: false, message: INSPECTION_UNAVAILABLE_MESSAGE };
+    }
   }
   return shared;
 }
