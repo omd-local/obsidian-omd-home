@@ -4,7 +4,7 @@ import type { TFile } from "obsidian";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
-import { BodySearchController, noteBody, type BodySearchState } from "../src/note-content-search-model.ts";
+import { BodySearchController, bodySearchLocatorMatches, noteBody, type BodySearchLocator, type BodySearchState } from "../src/note-content-search-model.ts";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -87,6 +87,73 @@ test("frontmatter and paths do not count as body hits, while Chinese and literal
   h.controller.setQuery("[literal] <script>"); await settle(h); assert.equal(h.state.results.length, 1);
   h.controller.setQuery("content:兰花站"); await settle(h); assert.equal(h.state.results.length, 0);
   h.controller.dispose();
+});
+
+test("body hits retain exact original Markdown coordinates without retaining note buffers", async () => {
+  for (const markdown of ["before needle after", "\uFEFF---\r\nsource: other\r\n---\r\n中文😀 needle 后文", "\uFEFF中文😀 needle"]) {
+    const h = harness({ "A.md": markdown });
+    try {
+      h.controller.setQuery("NEEDLE"); await settle(h);
+      const hit = h.state.results[0];
+      const start = markdown.indexOf("needle");
+      assert.deepEqual(Reflect.get(hit, "locator"), { start, end: start + 6, quote: "needle", mtime: 1, size: markdown.length });
+      assert.deepEqual(Object.keys(hit).sort(), ["file", "locator", "path", "snippet"]);
+    } finally { h.controller.dispose(); }
+  }
+});
+
+test("unmappable and oversized hits remain searchable without a guessed locator", async () => {
+  for (const [markdown, query] of [["İ before needle", "needle"], ["n".repeat(1025), "n".repeat(1025)]]) {
+    const h = harness({ "A.md": markdown });
+    try {
+      h.controller.setQuery(query); await settle(h);
+      assert.equal(h.state.results.length, 1);
+      assert.equal(Reflect.get(h.state.results[0], "locator"), undefined);
+    } finally { h.controller.dispose(); }
+  }
+  const h = harness({ "A.md": "A needle Z" }, { bodyText: (markdown) => markdown.replace("A ", "").replace(" Z", "") });
+  try {
+    h.controller.setQuery("needle"); await settle(h);
+    assert.equal(h.state.results.length, 1); assert.equal(Reflect.get(h.state.results[0], "locator"), undefined);
+  } finally { h.controller.dispose(); }
+});
+
+test("scans retain bounded first-hit locations while fresh validation rejects ambiguous case variants", async () => {
+  for (const markdown of ["needle and needle", "needle and NEEDLE"]) {
+    const h = harness({ "A.md": markdown });
+    try {
+      h.controller.setQuery("needle"); await settle(h);
+      const hit = h.state.results[0];
+      assert.equal(h.state.results.length, 1); assert.ok(hit.locator);
+      assert.equal(hit.locator.start, 0); assert.equal(hit.locator.quote, "needle");
+      assert.equal(bodySearchLocatorMatches(markdown, hit.locator, hit.file), false);
+    } finally { h.controller.dispose(); }
+  }
+});
+
+test("fresh uniqueness checks do not confuse a case-fold expansion in excluded frontmatter with raw offsets", async () => {
+  const markdown = "---\nsource: İ\n---\nneedle";
+  const h = harness({ "A.md": markdown });
+  try {
+    h.controller.setQuery("needle"); await settle(h);
+    const hit = h.state.results[0]; assert.ok(hit.locator);
+    assert.equal(hit.locator.start, markdown.indexOf("needle"));
+    assert.equal(bodySearchLocatorMatches(markdown, hit.locator, hit.file), true);
+  } finally { h.controller.dispose(); }
+});
+
+test("fresh case-folded uniqueness must refer to the original raw range after contextual casing changes", async () => {
+  const original = "ΟΣ\u00a0ος";
+  const fresh = "ΟΣΑος";
+  assert.equal(Buffer.byteLength(original), Buffer.byteLength(fresh));
+  const h = harness({ "A.md": original });
+  const file = h.files.get("A.md")!; file.stat.size = Buffer.byteLength(original);
+  try {
+    h.controller.setQuery("ΟΣ"); await settle(h);
+    const hit = h.state.results[0]; assert.ok(hit.locator);
+    assert.equal(fresh.slice(hit.locator.start, hit.locator.end), hit.locator.quote);
+    assert.equal(bodySearchLocatorMatches(fresh, hit.locator, file), false);
+  } finally { h.controller.dispose(); }
 });
 
 test("same-path replacement identity and unannounced new membership discard an in-flight snapshot", async () => {
@@ -242,9 +309,10 @@ class Element {
 function modalHarness(contents: Record<string, string>) {
   const h = harness(contents);
   const events = new Map<string, Set<{ name: string; callback: TestListener }>>();
-  const opened: Array<{ file: TFile; path: string; isCurrent: () => boolean }> = [];
+  const opened: Array<{ file: TFile; path: string; isCurrent: () => boolean; locator?: BodySearchLocator }> = [];
   let openResult = true;
   let openHook: (() => void) | null = null;
+  let openAction: ((isCurrent: () => boolean) => Promise<boolean>) | null = null;
   let lookupHook: (() => void) | null = null;
   let closed = 0;
   let frontmatterReads = 0;
@@ -293,8 +361,9 @@ function modalHarness(contents: Record<string, string>) {
     return { BodySearchController: injectedController };
   }, { setTimeout, clearTimeout });
   const modal = new module.exports.NoteContentSearchModal(app, "needle", {
-    async openNote(file: TFile, path: string, isCurrent: () => boolean) {
-      opened.push({ file, path, isCurrent }); openHook?.(); return openResult && isCurrent();
+    async openNote(file: TFile, path: string, isCurrent: () => boolean, locator?: BodySearchLocator) {
+      opened.push({ file, path, isCurrent, locator }); openHook?.();
+      return openAction ? openAction(isCurrent) : openResult && isCurrent();
     }, closed() { closed += 1; },
   });
   modal.open();
@@ -305,6 +374,7 @@ function modalHarness(contents: Record<string, string>) {
     get buttons() { return descendants().filter((el) => el.className === "omd-note-content-search-open"); },
     get frontmatterReads() { return frontmatterReads; }, get closed() { return closed; },
     setOpenResult(value: boolean) { openResult = value; }, setOpenHook(fn: typeof openHook) { openHook = fn; },
+    setOpenAction(fn: typeof openAction) { openAction = fn; },
     setLookupHook(fn: typeof lookupHook) { lookupHook = fn; },
     folder(path: string) { return new TFolder(path); },
     emitVault(name: string, file: unknown = h.files.values().next().value, oldPath?: string) {
@@ -320,6 +390,17 @@ async function modalReady(h: ReturnType<typeof modalHarness>, expected: RegExp =
   }
   assert.fail(`Unexpected modal status: ${h.status.text}`);
 }
+
+test("actual Modal passes the original BOM/frontmatter/CRLF location instead of its normalized snippet", async () => {
+  const markdown = "\uFEFF---\r\nsource: other\r\n---\r\n中文😀 needle 后文";
+  const h = modalHarness({ "A.md": markdown });
+  try {
+    await modalReady(h); h.buttons[0].emit("click");
+    assert.equal(h.opened.length, 1);
+    const start = markdown.indexOf("needle");
+    assert.deepEqual(h.opened[0].locator, { start, end: start + 6, quote: "needle", mtime: 1, size: markdown.length });
+  } finally { h.modal.close(); }
+});
 
 test("actual Modal caps shown rows while preserving total and cleans all listeners on close", async () => {
   const h = modalHarness(Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`Note-${i}.md`, "---\nsource: needle\n---\nneedle <script>"])));
@@ -386,6 +467,27 @@ test("actual Modal keeps canceled opens alive and closes successful opens withou
   h.setOpenResult(true); h.buttons[0].emit("click");
   for (let i = 0; i < 20 && !h.closed; i += 1) await new Promise((resolve) => setTimeout(resolve, 1));
   assert.equal(h.closed, 1); assert.equal(h.modal.shouldRestoreSelection, false);
+});
+
+test("actual Modal ignores an obsolete open settlement without invalidating the latest pending row", async () => {
+  for (const firstToFinish of ["old", "latest"]) {
+    const h = modalHarness({ "A.md": "needle first", "B.md": "needle second" });
+    const first = deferred<boolean>(); const second = deferred<boolean>(); let calls = 0;
+    h.setOpenAction((isCurrent) => (++calls === 1 ? first.promise : second.promise).then(() => isCurrent()));
+    try {
+      await modalReady(h); const [oldRow, latestRow] = h.buttons;
+      oldRow.emit("click"); latestRow.emit("click");
+      assert.equal(h.opened.length, 2); assert.equal(h.opened[0].isCurrent(), false); assert.equal(h.opened[1].isCurrent(), true);
+      if (firstToFinish === "old") {
+        first.resolve(true); await new Promise((resolve) => setTimeout(resolve, 1));
+        assert.equal(h.closed, 0); assert.equal(h.buttons[1], latestRow); assert.equal(h.opened[1].isCurrent(), true);
+        second.resolve(true);
+      } else { second.resolve(true); }
+      for (let i = 0; i < 20 && !h.closed; i += 1) await new Promise((resolve) => setTimeout(resolve, 1));
+      assert.equal(h.closed, 1); assert.equal(h.modal.shouldRestoreSelection, false);
+      first.resolve(true); await new Promise((resolve) => setTimeout(resolve, 1)); assert.equal(h.closed, 1);
+    } finally { h.modal.close(); }
+  }
 });
 
 test("actual Modal reports incomplete reads without claiming zero and retry recovers", async () => {
