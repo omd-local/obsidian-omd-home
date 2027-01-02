@@ -121,7 +121,7 @@ for (const kind of ["text", "embedding"] as const) {
     else tab.embeddingModelSetting({});
     assert.ok(displayed.includes(`OLLAMA_HOST='${endpoint}' ollama pull ${selectedModel}`));
     assert.ok(displayed.some((value) => /terminal/iu.test(value)));
-    assert.deepEqual(buttons.map((button) => button.label), ["Copy install command", "Check setup"]);
+    assert.deepEqual(buttons.map((button) => button.label), ["Recheck after model download", "Copy install command", "Check setup"]);
     await buttons.find((button) => button.label === "Copy install command")?.click();
     assert.deepEqual(copied, [`OLLAMA_HOST='${endpoint}' ollama pull ${selectedModel}`]);
     assert.equal(checks, 0, "copying alone does not claim the model is installed or run setup checks");

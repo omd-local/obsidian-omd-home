@@ -116,6 +116,7 @@ export interface AiAnswer {
   warnings?: string[];
   usage?: Record<string, number>;
   timing?: Record<string, number>;
+  verification?: "numeric_evidence_fallback";
   embeddingFallbackModel?: string;
 }
 
@@ -385,6 +386,13 @@ function normalizeAiAnswer(value: Record<string, unknown>): AiAnswer | null {
   const usage = normalizeNumberRecord(value.usage);
   const timing = normalizeNumberRecord(value.timing);
   if (usage === null || timing === null) return null;
+  const verification = value.verification;
+  if (verification !== undefined && verification !== "numeric_evidence_fallback") return null;
+  if (warnings?.includes("answer_numeric_evidence_unverified")
+    && verification !== "numeric_evidence_fallback") return null;
+  if (verification === "numeric_evidence_fallback"
+    && (!warnings?.includes("answer_numeric_evidence_unverified")
+      || !text.startsWith("The model's numeric answer could not be verified. The generated answer was withheld."))) return null;
   return {
     text,
     evidence,
@@ -395,6 +403,7 @@ function normalizeAiAnswer(value: Record<string, unknown>): AiAnswer | null {
     warnings,
     usage,
     timing,
+    ...(verification ? { verification } : {}),
   };
 }
 

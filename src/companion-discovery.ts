@@ -22,7 +22,7 @@ export interface CalendarHelperDiscoveryOptions {
 export interface CalendarHelperDiscovery {
   path: string;
   source: "custom" | "companion" | "plugin";
-  status: "ready" | "missing" | "incompatible";
+  status: "ready" | "missing" | "incompatible" | "unknown";
   available: boolean;
   message?: string;
 }
@@ -129,11 +129,14 @@ function sharedInstallation(
     fs.lstatSync(posix.dirname(path));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return missing;
-    return { ...missing, status: "incompatible", message: UPDATE_MESSAGE };
+    return { ...missing, status: "unknown", message: "Calendar setup could not be checked. Check access to the component and retry; installation has not been verified." };
   }
   try {
     if (validateSharedHelper(path, homeDirectory, fs)) return { ...missing, status: "ready", available: true };
-  } catch {
+  } catch (error) {
+    if (["EACCES", "EPERM", "EIO"].includes((error as NodeJS.ErrnoException).code ?? "")) {
+      return { ...missing, status: "unknown", message: "Calendar setup could not be checked. Check access to the component and retry; installation has not been verified." };
+    }
     // Incomplete, tampered or unrecognized installations must not be executed.
   }
   return { ...missing, status: "incompatible", message: UPDATE_MESSAGE };
@@ -144,6 +147,11 @@ export function discoverCalendarHelper(options: CalendarHelperDiscoveryOptions):
   if (options.platform !== "darwin") return unavailable;
   const fs = options.fileSystem ?? desktopFileSystem();
   const configured = options.configuredPath.trim();
+  if (!fs) return {
+    ...unavailable, path: configured || companionHelperPath(options.homeDirectory),
+    source: configured ? "custom" : "companion", status: "unknown",
+    message: "Calendar setup could not be checked. Desktop file access is unavailable; installation has not been verified.",
+  };
   if (configured) {
     // A deliberate QA/recovery override is never silently replaced.
     if (fs && isCompanionHelperPath(configured, options.homeDirectory)) {
@@ -154,7 +162,6 @@ export function discoverCalendarHelper(options: CalendarHelperDiscoveryOptions):
     return { path: configured, source: "custom", status: available ? "ready" : "missing", available };
   }
   const path = companionHelperPath(options.homeDirectory);
-  if (!fs) return { ...unavailable, path };
   const shared = sharedInstallation(path, options.homeDirectory, fs);
   if (shared.status !== "missing") return shared;
   const base = options.vaultBasePath.trim().replace(/\/+$/u, "");

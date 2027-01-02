@@ -1889,7 +1889,7 @@ def execute_text_task(task, source_text, consent_granted, consent_grant):
     return Result(
         text="This raw answer must not be displayed.",
         structured={
-            "source_states": [{"claim": "The selected blocks describe two notes.", "citations": ["S1", "S2"]}],
+            "source_states": [{"claim": "The selected blocks describe calendar workflows.", "citations": ["S1", "S2"]}],
             "model_inference": [{"claim": "Read both selected notes.", "citations": ["E1", "E8"]}],
         },
         provider=task.provider,
@@ -1971,7 +1971,7 @@ def execute_text_task(task, source_text, consent_granted, consent_grant):
     assert.match(executeContext, /\[\[Calendar\/Events\/linked-event\.md\]\]/u);
     assert.doesNotMatch(executeContext, /\[\[S1\]\]/u);
     assert.doesNotMatch(executeContext, /\[\[S2\]\]/u);
-    assert.match(executeContext, /The selected blocks describe two notes/u);
+    assert.match(executeContext, /The selected blocks describe calendar workflows/u);
     assert.match(executeContext, /Read both selected notes/u);
     assert.doesNotMatch(executeContext, /This raw answer must not be displayed/u);
     assert.doesNotMatch(executeContext, /EVIDENCE BLOCKS|BLOCK E\d+|Kind: outline|Kind: detail/u);

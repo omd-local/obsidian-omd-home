@@ -92,6 +92,18 @@ test("Home copies the install command with persistent feedback without claiming 
   assert.equal(h.checks(), 1);
 });
 
+test("WS8.7 Home exposes a post-download recheck and retains its precise result", async () => {
+  const h = harness();
+  Object.assign(h.plugin, { localAiFeedback: { tone: "error", message: "Selected model still not detected. Exact inspection cause retained." } });
+  const contexts: unknown[] = [];
+  h.plugin.checkLocalAiConnection = async (context?: unknown) => { contexts.push(context); };
+  const body = h.render();
+  assert.match(body.text(), /Selected model still not detected.*Exact inspection cause/iu);
+  await body.button("Recheck after model download").events.click();
+  assert.deepEqual(contexts, ["models"]);
+  assert.equal(h.state.daemonCode, "selected_model_missing");
+});
+
 test("Home keeps the command selectable after clipboard failure", async () => {
   const h = harness({ copyFails: true });
   const body = h.render();

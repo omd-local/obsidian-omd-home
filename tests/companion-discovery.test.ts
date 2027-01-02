@@ -51,6 +51,16 @@ test("a shared installation is discovered across vaults without executing tools"
   assert.equal(discoverCalendarHelper({ ...f.environment, vaultBasePath: "/another-vault" }).path, first.path);
 });
 
+test("WS8.7 unavailable filesystem inspection is unknown rather than an absent installation", (t) => {
+  const f = fixture(t);
+  const automatic = discoverCalendarHelper({ ...f.environment, fileSystem: undefined });
+  assert.equal(automatic.status, "unknown");
+  assert.equal(automatic.available, false);
+  assert.match(automatic.message ?? "", /not.*verified|could not.*check/iu);
+  const custom = discoverCalendarHelper({ ...f.environment, fileSystem: undefined, configuredPath: "/tmp/owned-helper" });
+  assert.equal(custom.status, "unknown");
+});
+
 test("an explicit override is preserved even when invalid, without silently selecting the companion", (t) => {
   const f = fixture(t);
   f.install();
