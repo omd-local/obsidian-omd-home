@@ -322,7 +322,8 @@ export class OmdHomeSettingTab extends PluginSettingTab {
             if (container.isConnected) this.renderCalendarSection(container);
           });
       });
-    connection.settingEl.addClass("omd-settings-calendar-status", initialHelper.statusClass);
+    connection.settingEl.addClass("omd-settings-calendar-status");
+    if (initialHelper.statusClass) connection.settingEl.addClass(initialHelper.statusClass);
 
     let calendarRefreshFeedback: HTMLElement | null = null;
     if (this.plugin.calendarFeedback) {
