@@ -435,8 +435,9 @@ export class OmdHomeView extends ItemView {
       if (this.plugin.hostedAiState) statusLine(body, "Answer setup", this.plugin.hostedAiState.code);
       if (this.plugin.localAiState.version) statusLine(body, "Ollama", this.plugin.localAiState.version);
       if (this.plugin.localAiFeedback) {
-        statusLine(body, "AI last action", `${this.plugin.localAiFeedback.tone} ${formatIssueTime(this.plugin.localAiFeedback.at)}`);
+        statusLine(body, "AI last action", `${this.plugin.localAiFeedback.message} · ${formatIssueTime(this.plugin.localAiFeedback.at)}`);
       }
+      if (this.plugin.calendarFeedback) statusLine(body, "Calendar last check", this.plugin.calendarFeedback.message);
       for (const workflow of Object.values(this.plugin.localAiState.workflows)) {
         if (!workflow.enabled) continue;
         statusLine(body, workflow.label, workflow.code);
@@ -1070,6 +1071,10 @@ export class OmdHomeView extends ItemView {
     const setupOnly = pending || missing
       || (state.connectionCode === "daemon_unreachable" && this.plugin.lastErrorContext !== "ai");
     const item = body.createDiv({ cls: setupOnly ? "omd-attention-item omd-attention-setup" : "omd-attention-item" });
+    if (this.plugin.localAiFeedback) item.createDiv({
+      cls: "omd-attention-detail", text: this.plugin.localAiFeedback.message,
+      attr: { role: "status", "aria-live": "polite" },
+    });
     const header = item.createDiv({ cls: "omd-attention-header" });
     header.createEl("strong", { text: pending
       ? state.activeAction ? "Checking local AI" : "Check local AI setup"
@@ -1153,6 +1158,12 @@ export class OmdHomeView extends ItemView {
     });
     check.disabled = this.plugin.aiSetupBusy();
     check.addEventListener("click", () => void this.plugin.checkLocalAiConnection());
+    const recheck = controls.createEl("button", {
+      cls: "omd-inline-action", type: "button",
+      text: missingModels.length ? "Recheck after model download" : "Recheck after installation",
+    });
+    recheck.disabled = this.plugin.aiSetupBusy();
+    recheck.addEventListener("click", () => void this.plugin.checkLocalAiConnection(missingModels.length ? "models" : "ollama"));
   }
 
   private renderLocalModelInstall(item: HTMLElement, model: string, command: string | null): HTMLButtonElement | null {

@@ -273,6 +273,8 @@ export default class OmdHomePlugin extends Plugin {
   calendarFeedback: LocalAiActionFeedback | null = null;
   calendarHelperProtocolStatus: "unchecked" | "compatible" | "incompatible" = "unchecked";
   calendarHelperProtocolVersion: number | null = null;
+  calendarHelperChecking = false;
+  private calendarHelperCheckToken = 0;
   lastError = "";
   lastErrorAt = 0;
   lastErrorContext: "" | "capture" | "calendar" | "ai" | "inbox" = "";
@@ -2550,7 +2552,7 @@ export default class OmdHomePlugin extends Plugin {
     this.cancelLocalAiRequests();
     if (reason === "host" || reason === "retrieval" || reason === "embedding-model") this.localAiEmbeddingProbe = null;
     this.localAiFailure = null;
-    if (reason === "provider" || reason === "answer-model" || reason === "host" || reason === "embedding-model") {
+    if (reason === "provider" || reason === "answer-model" || reason === "host" || reason === "embedding-model" || reason === "model" || reason === "capture-polish") {
       this.localAiFeedback = null;
       this.clearIssue("ai");
     }
@@ -2639,11 +2641,18 @@ export default class OmdHomePlugin extends Plugin {
     }
   }
 
-  async checkLocalAiConnection(): Promise<boolean> {
+  async checkLocalAiConnection(afterInstallation: "ollama" | "models" | false = false): Promise<boolean> {
     if (!this.canStartAiSetupAction()) return false;
+    const selection = (): string => JSON.stringify([
+      this.settings.aiProvider, this.settings.ollamaHost, this.activeLocalAiModels(), this.settings.embeddingModel,
+    ]);
+    const snapshot = selection();
     this.clearIssue("ai");
-    this.setLocalAiFeedback("neutral", "Checking the local Ollama daemon and selected models…");
+    this.setLocalAiFeedback("neutral", afterInstallation === "ollama"
+      ? "Rechecking Ollama after installation…"
+      : afterInstallation === "models" ? "Rechecking selected models after download…" : "Checking the local Ollama daemon and selected models…");
     const actionToken = this.beginLocalAiAction("check-connection");
+    const isCurrent = (): boolean => !this.unloaded && actionToken === this.localAiActionToken && selection() === snapshot;
     try {
       const host = normalizeLocalOllamaHost(this.settings.ollamaHost);
       const checkedAt = Date.now();
@@ -2657,7 +2666,7 @@ export default class OmdHomePlugin extends Plugin {
         const daemonCode = deriveLocalAiDaemonCode(status, catalog);
         const modelChecks: Record<string, LocalAiConnectionSummary["modelChecks"][string]> = {};
         const catalogByName = new Map(catalog.map((model) => [model.name, model]));
-        if (daemonCode === "ready") {
+        if (daemonCode === "ready" && afterInstallation !== "ollama") {
           for (const model of this.activeLocalAiModels()) {
             try {
               const info = await this.safeShowModel(host, model, signal);
@@ -2703,7 +2712,7 @@ export default class OmdHomePlugin extends Plugin {
           modelChecks,
         };
       });
-      if (this.unloaded || actionToken !== this.localAiActionToken) return false;
+      if (!isCurrent()) return false;
       this.localAiSummaries.set(host, buildConnectionSummary({
         host,
         checkedAt,
@@ -2718,16 +2727,24 @@ export default class OmdHomePlugin extends Plugin {
       this.clearIssue("ai");
       this.syncLocalAiState(this.localAiState.activeAction);
       const ready = this.localAiState.daemonCode === "ready";
-      const feedback = ready
+      const checkedFeedback = ready
         ? `Connection checked. Ollama ${checked.version.version}. ${describeLocalCompletionCatalog(checked.models, true)}`
         : `Connection checked. ${this.localAiState.daemonDetail}`;
-      this.setLocalAiFeedback(ready ? "success" : "error", feedback);
+      const feedback = afterInstallation === "ollama"
+        ? `Ollama detected at ${host}. Its service responded. ${checked.models.length
+          ? `Found ${checked.models.length} installed models. Run Check setup to verify the selected models.`
+          : "No local models are installed on this service. Download a model separately, then check setup."}`
+        : afterInstallation === "models"
+          ? `${ready ? "Selected local models detected" : ["selected_model_missing", "no_models_installed"].includes(this.localAiState.daemonCode)
+            ? "Selected model still not detected" : "Model installation is not verified"} at ${host}. ${checkedFeedback}`
+          : checkedFeedback;
+      this.setLocalAiFeedback(ready || afterInstallation === "ollama" ? "success" : "error", feedback);
       new Notice(feedback);
-      return ready;
+      return ready || afterInstallation === "ollama";
     } catch (error) {
-      if (!this.unloaded && actionToken === this.localAiActionToken && !isAbortError(error)) {
+      if (isCurrent() && !isAbortError(error)) {
         this.setLocalAiFailure(error);
-        this.setLocalAiFeedback("error", `Connection failed. ${message(error)}`);
+        this.setLocalAiFeedback("error", `${afterInstallation ? `${afterInstallation === "ollama" ? "Ollama" : "Model"} installation is not verified. ` : ""}Connection failed. ${message(error)}`);
         new Notice(message(error));
       }
       return false;
@@ -2776,13 +2793,16 @@ export default class OmdHomePlugin extends Plugin {
     }
   }
 
-  async testLocalEmbeddings(): Promise<void> {
+  async testLocalEmbeddings(afterInstallation = false): Promise<void> {
     if (!this.canStartAiSetupAction()) return;
     this.clearIssue("ai");
     this.setLocalAiFeedback("neutral", "Testing local embedding retrieval model…");
     const actionToken = this.beginLocalAiAction("test-embeddings");
     const model = this.settings.embeddingModel.trim();
+    const configuredHost = this.settings.ollamaHost;
     let host = this.settings.ollamaHost.trim();
+    const isCurrent = (): boolean => !this.unloaded && actionToken === this.localAiActionToken
+      && this.settings.embeddingModel.trim() === model && this.settings.ollamaHost === configuredHost;
     try {
       host = normalizeLocalOllamaHost(host);
       if (!model) throw new LocalAiError("selected_model_missing", "Choose a local embedding model before testing embeddings.");
@@ -2804,6 +2824,7 @@ export default class OmdHomePlugin extends Plugin {
         const entryName = catalogEntry?.name ?? model;
         const selectedEntry = mergeInspectedModelEntry(catalogEntry, buildModelEntry(selected), entryName);
         mergedModels.set(entryName, selectedEntry);
+        if (!isCurrent()) throw new DOMException("Embedding selection changed", "AbortError");
         this.localAiSummaries.set(host, buildConnectionSummary({
           host,
           checkedAt: Date.now(),
@@ -2822,7 +2843,7 @@ export default class OmdHomePlugin extends Plugin {
         const embedded = await this.ollamaLocalClient.embed(host, model, ["vault retrieval probe", "多语言检索探针"], signal);
         return { ...embedded, revision: selectedEntry.digest };
       });
-      if (this.unloaded || actionToken !== this.localAiActionToken) return;
+      if (!isCurrent()) return;
       const feedback = `Embedding test passed for ${model} in ${result.latencyMs}ms: ${result.vectorCount} vectors × ${result.dimensions} dims.`;
       this.localAiEmbeddingProbe = {
         host, model, revision: result.revision, code: "ready", detail: feedback, checkedAt: Date.now(),
@@ -2832,8 +2853,9 @@ export default class OmdHomePlugin extends Plugin {
       this.setLocalAiFeedback("success", feedback);
       new Notice(feedback);
     } catch (error) {
-      if (!this.unloaded && actionToken === this.localAiActionToken && !isAbortError(error)) {
-        const detail = `Embedding test failed. ${message(error)}`;
+      if (isCurrent() && !isAbortError(error)) {
+        const detail = `${afterInstallation ? error instanceof LocalAiError && ["selected_model_missing", "no_models_installed"].includes(error.code)
+          ? "Embedding model still not detected. " : "Embedding model installation is not verified. " : ""}Embedding test failed. ${message(error)}`;
         this.localAiEmbeddingProbe = {
           host, model, code: error instanceof LocalAiError ? error.code : "smoke_failed", detail, checkedAt: Date.now(),
         };
@@ -2981,7 +3003,7 @@ export default class OmdHomePlugin extends Plugin {
 
   async refreshExternalCalendars(notify = true): Promise<void> {
     if (!Platform.isMacOS) throw new Error("Apple Calendar integration is available on macOS only");
-    if (this.calendarLoading) return;
+    if (this.calendarLoading || this.calendarHelperChecking) return;
     this.calendarLoading = true;
     this.setCalendarFeedback("neutral", "Loading calendars from macOS EventKit…");
     try {
@@ -4930,10 +4952,52 @@ export default class OmdHomePlugin extends Plugin {
     return this.calendarHelperDiscovery().available;
   }
 
-  checkCalendarCompanion(): void {
+  checkCalendarCompanion(afterInstallation = false): void {
     this.resetEventKitHelperCompatibility();
     const helper = this.calendarHelperDiscovery();
     if (helper.status === "incompatible") this.calendarHelperProtocolStatus = "incompatible";
+    if (afterInstallation) {
+      const detail = helper.message ?? (helper.source === "custom"
+        ? "Check the custom helper path and executable permissions." : "Run the matching OMD Companion installer, then check again.");
+      const feedback = helper.status === "ready"
+        ? "Calendar component found; its protocol and Calendar access are not verified. Choose Check helper to verify its protocol without requesting Calendar access."
+        : helper.status === "missing" ? `Calendar component still not detected. Installation has not been verified. ${detail}`
+          : helper.status === "unknown" ? `Calendar setup could not be checked. Installation has not been verified. ${detail}`
+            : `Calendar component could not be verified. ${detail}`;
+      this.setCalendarFeedback(helper.status === "ready" || helper.status === "unknown" ? "neutral" : "error", feedback);
+    }
+  }
+
+  async checkCalendarHelperProtocol(): Promise<void> {
+    if (this.unloaded || this.calendarLoading || this.calendarHelperChecking) return;
+    const helper = this.calendarHelperDiscovery();
+    if (!helper.available) return this.checkCalendarCompanion(true);
+    const configuredPath = this.settings.eventKitHelperPath;
+    const token = ++this.calendarHelperCheckToken;
+    const isCurrent = (): boolean => !this.unloaded && token === this.calendarHelperCheckToken
+      && this.settings.eventKitHelperPath === configuredPath
+      && this.calendarHelperDiscovery().path === helper.path && this.calendarHelperDiscovery().available;
+    this.calendarHelperChecking = true;
+    this.setCalendarFeedback("neutral", "Checking the Calendar helper protocol. Calendar access is not being requested…");
+    try {
+      const version = await this.eventKitBridge.requireCompatibleProtocol();
+      if (!isCurrent()) return;
+      this.calendarHelperProtocolVersion = version;
+      this.calendarHelperProtocolStatus = "compatible";
+      this.clearIssue("calendar");
+      this.setCalendarFeedback("success", "Calendar helper protocol verified. Calendar access was not requested. Choose Connect Apple Calendar to load calendars.");
+    } catch (error) {
+      if (!isCurrent()) return;
+      this.calendarHelperProtocolStatus = error instanceof EventKitHelperCompatibilityError ? "incompatible" : "unchecked";
+      this.calendarHelperProtocolVersion = error instanceof EventKitHelperCompatibilityError ? error.actualVersion ?? null : null;
+      this.recordIssue("calendar", error);
+      this.setCalendarFeedback("error", `Calendar helper check failed. ${message(error)} No Calendar access was requested.`);
+    } finally {
+      if (!this.unloaded && token === this.calendarHelperCheckToken) {
+        this.calendarHelperChecking = false;
+        this.refreshHomeViews();
+      }
+    }
   }
 
   openCompanionInstallGuide(): void {
@@ -4941,6 +5005,9 @@ export default class OmdHomePlugin extends Plugin {
   }
 
   resetEventKitHelperCompatibility(): void {
+    this.calendarHelperCheckToken += 1;
+    this.calendarHelperChecking = false;
+    this.calendarFeedback = null;
     this.calendarHelperProtocolStatus = "unchecked";
     this.calendarHelperProtocolVersion = null;
   }
@@ -5366,6 +5433,7 @@ export default class OmdHomePlugin extends Plugin {
     try {
       return await this.ollamaLocalClient.show(host, model, signal);
     } catch (error) {
+      if (error instanceof LocalAiError) throw error;
       const detail = message(error).toLowerCase();
       if (/not found|no such model|missing/u.test(detail)) {
         throw new LocalAiError("selected_model_missing", `The selected model ${model} is not installed on this Ollama daemon.`);

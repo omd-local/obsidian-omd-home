@@ -61,6 +61,7 @@ import {
 } from "../src/calendar-sync.ts";
 import { eventNotePath, recordFromFrontmatter, serializeEventNote, updateEventNote } from "../src/event-note.ts";
 import {
+  EventKitHelperCompatibilityError,
   EventKitMutationError,
   eventKitMutationDefinitelyDidNotCommit,
   normalizeEventKitEvent,
@@ -6886,3 +6887,195 @@ for (const recovery of ["marker", "pending stage", "legacy create"] as const) {
     }
   }
 }
+
+function ws87CalendarHarness() {
+  let path = "/private/tmp/owned-version-only-helper";
+  const calls: string[] = [];
+  const plugin = loadMethods("src/main.ts", ["checkCalendarHelperProtocol", "checkCalendarCompanion", "resetEventKitHelperCompatibility"], {
+    EventKitHelperCompatibilityError,
+  });
+  Object.assign(plugin, {
+    unloaded: false, settings: { eventKitHelperPath: path }, calendarLoading: false,
+    calendarHelperChecking: false, calendarHelperCheckToken: 0,
+    calendarHelperProtocolStatus: "unchecked", calendarHelperProtocolVersion: null,
+    calendarFeedback: null, refreshHomeViews() {},
+    calendarHelperDiscovery: () => ({ path, source: "custom", status: "ready", available: true }),
+    setCalendarFeedback(tone: string, message: string) { plugin.calendarFeedback = { tone, message }; },
+    recordIssue() {}, clearIssue() {},
+    eventKitBridge: {
+      requireCompatibleProtocol: async () => { calls.push("version"); return 3; },
+      calendars: async () => assert.fail("Protocol checking must never read Calendar data or request access"),
+    },
+  });
+  return { plugin, calls, changePath(value: string) { path = value; plugin.settings.eventKitHelperPath = value; plugin.resetEventKitHelperCompatibility(); } };
+}
+
+test("WS8.7 Check helper verifies only the protocol and leaves Calendar access unverified", async () => {
+  const { plugin, calls } = ws87CalendarHarness();
+  await plugin.checkCalendarHelperProtocol();
+  assert.deepEqual(calls, ["version"]);
+  assert.equal(plugin.calendarHelperProtocolStatus, "compatible");
+  assert.match(plugin.calendarFeedback.message, /protocol verified/iu);
+  assert.match(plugin.calendarFeedback.message, /Calendar access.*not|no Calendar.*requested/iu);
+  assert.equal(plugin.calendarHelperChecking, false);
+});
+
+test("WS8.7 obsolete helper checks cannot publish after path change, cancellation or unload", async () => {
+  for (const invalidation of ["path", "reset", "unload"] as const) {
+    const h = ws87CalendarHarness();
+    const pending = deferred<number>();
+    h.plugin.eventKitBridge.requireCompatibleProtocol = () => pending.promise;
+    const checking = h.plugin.checkCalendarHelperProtocol();
+    if (invalidation === "path") h.changePath("/private/tmp/new-helper");
+    if (invalidation === "reset") h.plugin.resetEventKitHelperCompatibility();
+    if (invalidation === "unload") h.plugin.unloaded = true;
+    const feedback = h.plugin.calendarFeedback;
+    pending.resolve(3);
+    await checking;
+    assert.equal(h.plugin.calendarHelperProtocolStatus, "unchecked", invalidation);
+    assert.equal(h.plugin.calendarFeedback, feedback, invalidation);
+  }
+});
+
+test("WS8.7 Companion after-install rescan separates missing, failure, unknown and found-unverified", () => {
+  for (const status of ["missing", "incompatible", "unknown", "ready"] as const) {
+    const { plugin, calls } = ws87CalendarHarness();
+    plugin.calendarHelperDiscovery = () => ({ path: "/private/tmp/helper", status, available: status === "ready", message: "controlled identity/check cause" });
+    plugin.checkCalendarCompanion(true);
+    assert.deepEqual(calls, []);
+    assert.equal(plugin.calendarHelperProtocolStatus, status === "incompatible" ? "incompatible" : "unchecked");
+    assert.match(plugin.calendarFeedback.message, status === "missing" ? /still not detected/iu
+      : status === "incompatible" ? /could not be verified|verification failed/iu
+        : status === "unknown" ? /could not be checked|not verified/iu : /found.*not.*verified/iu);
+    if (status !== "ready") assert.match(plugin.calendarFeedback.message, /controlled identity\/check cause/iu);
+  }
+});
+
+test("WS8.7 model post-download recheck preserves missing versus failed or unverified causes", async () => {
+  for (const code of ["selected_model_missing", "model_unavailable", "daemon_unreachable"] as const) {
+    const { plugin, vaultCalls } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+    plugin.ollamaLocalClient.show = async () => { throw new LocalAiError(code, `controlled ${code} cause`); };
+    await plugin.checkLocalAiConnection("models");
+    const feedback = plugin.feedback.at(-1);
+    assert.match(feedback, code === "selected_model_missing" ? /still not detected/iu : /installation.*not verified/iu);
+    assert.match(feedback, new RegExp(`controlled ${code} cause`, "u"));
+    assert.deepEqual(vaultCalls, []);
+    assert.equal(plugin.settings.aiModel, "qwen3:4b-instruct");
+  }
+});
+
+test("WS8.7 Ollama post-install recheck verifies the service separately from an empty model catalog", async () => {
+  const { plugin } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+  plugin.ollamaLocalClient.tags = async () => [];
+  await plugin.checkLocalAiConnection("ollama");
+  assert.match(plugin.feedback.at(-1), /Ollama.*detected.*http:\/\/localhost:11434/iu);
+  assert.match(plugin.feedback.at(-1), /no local models|0 installed models/iu);
+  assert.equal(plugin.localAiState.connectionCode, "no_models_installed");
+});
+
+test("WS8.7 post-install checks do not overwrite a newer endpoint or model selection", async () => {
+  for (const reason of ["host", "model", "embedding-model"] as const) {
+    const { plugin } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+    const pending = deferred<{ version: string }>();
+    plugin.ollamaLocalClient.version = () => pending.promise;
+    const checking = plugin.checkLocalAiConnection("models");
+    plugin.invalidateLocalAiState(reason);
+    const feedbackCount = plugin.feedback.length;
+    pending.resolve({ version: "0.40.26" });
+    await checking;
+    assert.equal(plugin.feedback.length, feedbackCount, reason);
+    assert.equal(plugin.localAiFeedback, null, reason);
+  }
+});
+
+test("WS8.7 protocol failure retains its cause without any Calendar reads", async () => {
+  for (const error of [new EventKitHelperCompatibilityError(2), new Error("EventKit helper returned invalid JSON"), new Error("controlled helper exit 1")]) {
+    const { plugin } = ws87CalendarHarness();
+    plugin.eventKitBridge.requireCompatibleProtocol = async () => { throw error; };
+    await plugin.checkCalendarHelperProtocol();
+    assert.equal(plugin.calendarHelperProtocolStatus, error instanceof EventKitHelperCompatibilityError ? "incompatible" : "unchecked");
+    assert.ok(plugin.calendarFeedback.message.includes(error.message));
+    assert.match(plugin.calendarFeedback.message, /No Calendar access was requested/u);
+    assert.equal(plugin.calendarHelperChecking, false);
+  }
+});
+
+test("WS8.7 post-install recheck distinguishes API failure from model absence and inspection unknowns", async () => {
+  for (const code of ["version_unavailable", "status_unavailable", "provider_catalog_unavailable", "daemon_unreachable"] as const) {
+    const { plugin } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+    const method = code === "status_unavailable" ? "status" : code === "provider_catalog_unavailable" ? "tags" : "version";
+    plugin.ollamaLocalClient[method] = async () => { throw new LocalAiError(code, `precise ${code} cause`); };
+    await plugin.checkLocalAiConnection("ollama");
+    assert.match(plugin.feedback.at(-1), /Ollama installation is not verified/u);
+    assert.match(plugin.feedback.at(-1), new RegExp(`precise ${code} cause`, "u"));
+    assert.doesNotMatch(plugin.feedback.at(-1), /model.*not installed|Ollama.*not installed/iu);
+  }
+});
+
+test("WS8.7 unknown cloud status requires direct local-model inspection and does not mean missing installation", async () => {
+  const { plugin, calls } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+  plugin.ollamaLocalClient.status = async () => ({ cloud: null });
+  await plugin.checkLocalAiConnection("models");
+  assert.match(plugin.feedback.at(-1), /Selected local models detected/u);
+  assert.ok(calls.some((value) => value.startsWith("show:")));
+  assert.equal(plugin.localAiState.workflows.qa.code, "ready");
+});
+
+test("WS8.7 service-only after-install recheck never implies selected-model verification", async () => {
+  const { plugin, calls } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+  await plugin.checkLocalAiConnection("ollama");
+  assert.equal(calls.some((value) => value.startsWith("show:")), false);
+  assert.equal(plugin.localAiState.workflows.qa.code, "unchecked");
+  assert.equal(plugin.localAiState.connectionCode, "ready");
+  assert.equal(plugin.localAiState.daemonCode, "unchecked");
+  assert.match(plugin.localAiState.daemonDetail, /service.*responding.*selected.*not.*verified/iu);
+  assert.doesNotMatch(plugin.localAiState.daemonDetail, /models are ready/iu);
+  const summary = plugin.localAiSummaries.get("http://localhost:11434");
+  assert.doesNotMatch(summary.daemonDetail, /selected models are ready/iu);
+  assert.match(plugin.feedback.at(-1), /Run Check setup to verify the selected models/u);
+  assert.doesNotMatch(plugin.feedback.at(-1), /selected models.*ready/iu);
+});
+
+test("WS8.7 changed endpoint or model tuple rejects late results even before its invalidation callback", async () => {
+  for (const field of ["ollamaHost", "aiModel", "embeddingModel"] as const) {
+    const { plugin } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+    const pending = deferred<{ version: string }>();
+    plugin.ollamaLocalClient.version = () => pending.promise;
+    const checking = plugin.checkLocalAiConnection("models");
+    plugin.settings[field] = field === "ollamaHost" ? "http://127.0.0.1:11999" : "other:local";
+    const count = plugin.feedback.length;
+    pending.resolve({ version: "0.40.26" });
+    await checking;
+    assert.equal(plugin.feedback.length, count, field);
+    assert.equal(plugin.localAiSummaries.size, 0, field);
+  }
+});
+
+test("WS8.7 typed model inspection failures containing missing words are never recast as model absence", async () => {
+  const { plugin } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+  const failure = new LocalAiError("model_unavailable", "metadata field missing from incompatible response");
+  plugin.ollamaLocalClient.show = async () => { throw failure; };
+  await assert.rejects(plugin.safeShowModel("http://localhost:11434", "qwen3:4b-instruct"), (error: unknown) => error === failure);
+});
+
+test("WS8.7 embedding post-download recheck keeps its own unknown/missing/failure result and selection scope", async () => {
+  for (const code of ["selected_model_missing", "model_unavailable", "daemon_unreachable"] as const) {
+    const { plugin } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+    plugin.ollamaLocalClient.show = async () => { throw new LocalAiError(code, `embedding ${code} cause`); };
+    await plugin.testLocalEmbeddings(true);
+    assert.equal(plugin.localAiEmbeddingProbe.code, code);
+    assert.match(plugin.feedback.at(-1), code === "selected_model_missing" ? /still not detected/iu : /installation is not verified/iu);
+    assert.match(plugin.feedback.at(-1), new RegExp(`embedding ${code} cause`, "u"));
+  }
+  const { plugin } = localSetupHarness({ name: "qwen3:4b-instruct", capabilities: ["completion"] });
+  const pending = deferred<{ version: string }>();
+  plugin.ollamaLocalClient.version = () => pending.promise;
+  const checking = plugin.testLocalEmbeddings(true);
+  plugin.settings.embeddingModel = "new-embedding:local";
+  const count = plugin.feedback.length;
+  pending.resolve({ version: "0.40.26" });
+  await checking;
+  assert.equal(plugin.localAiEmbeddingProbe, null);
+  assert.equal(plugin.feedback.length, count);
+  assert.equal(plugin.localAiSummaries.size, 0);
+});

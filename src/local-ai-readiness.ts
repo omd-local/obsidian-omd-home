@@ -340,7 +340,7 @@ export function describeDaemonReadiness(code: LocalAiReadinessCode, setup?: {
 }): string {
   switch (code) {
     case "ready":
-      return "The local daemon and selected models are ready.";
+      return "The local Ollama service is responding.";
     case "no_models_installed":
     case "selected_model_missing": {
       const status = code === "no_models_installed"
@@ -565,6 +565,9 @@ export function aggregateLocalAiState(
     } else if (blocking) {
       daemonCode = blocking.code;
       daemonDetail = blocking.detail;
+    } else if (workflowCodes.some((code) => code === "unchecked")) {
+      daemonCode = "unchecked";
+      daemonDetail = "The local Ollama service is responding, but the selected local text models are not all verified. Run Check setup.";
     }
   }
   return {

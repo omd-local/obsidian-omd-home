@@ -11,6 +11,7 @@ import {
   deriveLocalAiDaemonCode,
   deriveLocalAiModelCode,
   describeLocalCompletionCatalog,
+  describeDaemonReadiness,
   describeModelReadiness,
   embeddingModelPullCommand,
   localModelNamesMatch,
@@ -312,6 +313,34 @@ test("aggregateLocalAiState surfaces partial readiness without blocking on daemo
   assert.equal(partialState.workflows.enrichment.code, "selected_model_incompatible");
 });
 
+test("WS8.7 service readiness never establishes unchecked selected-model readiness", () => {
+  const writingModel = buildModelEntry({ name: "other-text:latest", capabilities: ["completion"] });
+  const settings = { ...DEFAULT_SETTINGS, localWritingModel: writingModel.name, capturePolish: true };
+  const summary = buildConnectionSummary({
+    host, checkedAt: 1, daemonCode: "ready", daemonDetail: describeDaemonReadiness("ready"),
+    models: [localModel, writingModel], modelChecks: {},
+  });
+  assert.doesNotMatch(summary.daemonDetail, /selected models are ready/iu);
+  for (const checked of [[], [DEFAULT_SETTINGS.aiModel]]) {
+    const checkedSummary = { ...summary, modelChecks: Object.fromEntries(checked.map((model) => [model, {
+      model, checkedAt: 1, code: "ready" as const, detail: "Verified text completion.", supportsCompletion: true,
+    }])) };
+    const state = aggregateLocalAiState(settings, checkedSummary, summary.models, "");
+    assert.equal(state.connectionCode, "ready", "The service remains independently detected");
+    assert.equal(state.daemonCode, "unchecked", "Every enabled local workflow needs its selected model checked");
+    assert.equal(state.workflows.enrichment.code, "unchecked");
+    assert.equal(state.workflows.capture.code, "unchecked");
+    assert.match(state.daemonDetail, /service.*responding.*selected.*not.*verified/iu);
+    assert.doesNotMatch(state.daemonDetail, /models are ready/iu);
+  }
+  const verified = { ...summary, modelChecks: Object.fromEntries([DEFAULT_SETTINGS.aiModel, writingModel.name].map((model) => [model, {
+    model, checkedAt: 1, code: "ready" as const, detail: "Verified text completion.", supportsCompletion: true,
+  }])) };
+  const ready = aggregateLocalAiState(settings, verified, summary.models, "");
+  assert.equal(ready.daemonCode, "ready", "Normal model inspection still establishes readiness");
+  assert.equal(ready.connectionCode, "ready");
+});
+
 test("an empty model catalog with a ready daemon gives an actionable settings path for each workflow", () => {
   const settings = { ...DEFAULT_SETTINGS, capturePolish: true };
   const summary = buildConnectionSummary({ host, daemonCode: "ready", daemonDetail: "Ready", checkedAt: 1, models: [], modelChecks: {} });
@@ -346,7 +375,7 @@ test("the installed catalog surfaces a missing writing model before a deep check
   assert.equal(initial.daemonCode, "selected_model_missing");
   const changed = aggregateLocalAiState({ ...settings, localWritingModel: localModel.name }, summary, summary.models, "");
   assert.equal(changed.workflows.enrichment.code, "unchecked");
-  assert.equal(changed.daemonCode, "ready", "The missing-model card clears for an installed replacement");
+  assert.equal(changed.daemonCode, "unchecked", "An installed replacement clears the missing-model error but still needs inspection");
 });
 
 test("aggregateLocalAiState keeps local enrichment and capture readiness visible under a hosted answer provider", () => {

@@ -8,6 +8,8 @@ import * as captureHelpers from "../src/capture-request.ts";
 import * as discoveryHelpers from "../src/omd-discovery.ts";
 import * as omniboxHelpers from "../src/omnibox-utils.ts";
 import { renderSocialCaptureGuideLinks } from "../src/social-capture-guide.ts";
+import { canOpenOllamaDesktopApp } from "../src/ollama-app.ts";
+import { formatDisplayTime } from "../src/display-time.ts";
 
 // Execute production settings callbacks against a minimal Obsidian component boundary.
 // This deliberately exercises behavior, not source-text shape or desktop automation.
@@ -25,7 +27,14 @@ class Element {
   listeners = new Map<string, (event?: Harness) => unknown>();
   attributes = new Map<string, string>();
   style = { display: "" };
-  addClass(...names: string[]) { for (const name of names) this.classes.add(name); }
+  addClass(...names: string[]) {
+    // Obsidian delegates to DOMTokenList.add, which validates every token first.
+    for (const name of names) {
+      if (name === "") throw new DOMException("The token provided must not be empty.", "SyntaxError");
+      if (/[\t\n\f\r ]/u.test(name)) throw new DOMException("The token provided contains whitespace.", "InvalidCharacterError");
+    }
+    for (const name of names) this.classes.add(name);
+  }
   removeClass(...names: string[]) { for (const name of names) this.classes.delete(name); }
   toggleClass(name: string, active: boolean) { if (active) this.classes.add(name); else this.classes.delete(name); }
   createEl(_tag: string, options?: { text?: string; attr?: Record<string, string> }) {
@@ -120,7 +129,7 @@ function createHarness(methods: string[] = [], apiVersion = "1.15.1") {
   const code = ts.transpileModule(`${helpers.join("\n")}\nclass Harness { ${members.map((m) => m.getText(source)).join("\n")} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
-  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, renderSocialCaptureGuideLinks, Setting, TextComponent: Control, requireApiVersion,
+  const dependencies = { ...providerHelpers, ...readinessHelpers, ...captureHelpers, ...discoveryHelpers, ...omniboxHelpers, renderSocialCaptureGuideLinks, canOpenOllamaDesktopApp, formatDisplayTime, Setting, TextComponent: Control, requireApiVersion,
     Platform: { isMacOS: true },
     window: {
       setTimeout: (callback: () => void, delay: number) => globalThis.setTimeout(callback, delay),
@@ -139,7 +148,7 @@ function createHarness(methods: string[] = [], apiVersion = "1.15.1") {
     },
     enrichmentCapability: { status: "ready", message: "OMD ready" },
     hostedAiState: null,
-    localAiState: { models: [], workflows: { qa: { code: "unchecked", detail: "Check setup" }, enrichment: { code: "unchecked", detail: "Check setup" } } },
+    localAiState: { models: [], workflows: { qa: { model: "qwen3:4b-instruct", code: "unchecked", detail: "Check setup" }, enrichment: { model: "qwen3:4b-instruct", code: "unchecked", detail: "Check setup" } } },
     aiSetupBusy: () => false,
     aiSetupRevision: () => 0,
     invalidateLocalAiState: () => {},
@@ -666,18 +675,113 @@ test("missing Calendar companion offers installation and a permission-free resca
 test("an existing Calendar component skips installation and connects only after the user clicks", async () => {
   const h = createHarness(["renderCalendarSection"]);
   let reads = 0;
+  let versions = 0;
   h.tab.plugin.calendarHelperProtocolStatus = "unchecked";
+  h.tab.plugin.checkCalendarHelperProtocol = async () => { versions += 1; h.tab.plugin.calendarHelperProtocolStatus = "compatible"; };
   h.tab.plugin.refreshExternalCalendars = async () => { reads += 1; };
   h.tab.renderCalendarSection(h.container);
-  const connection = h.row("Calendar component ready");
+  const connection = h.row("Calendar component found; not verified");
   const install = connection.buttons.find((button) => button.label === "Install OMD Companion")!;
   assert.ok(install);
   assert.equal(install.buttonEl.hidden, true);
   assert.equal(reads, 0);
-  const connect = connection.buttons.find((button) => button.label === "Connect Apple Calendar")!;
+  const verify = connection.buttons.find((button) => button.label === "Check helper")!;
+  await verify.click();
+  assert.equal(versions, 1);
+  assert.equal(reads, 0);
+  const connect = h.row("Calendar connection").buttons.find((button) => button.label === "Connect Apple Calendar")!;
   assert.ok(connect);
   await connect.click();
   assert.equal(reads, 1);
+});
+
+test("WS8.7 Check helper is a distinct protocol-only action, not implicit Calendar connection", async () => {
+  const h = createHarness(["renderCalendarSection"]);
+  let versions = 0;
+  let reads = 0;
+  h.tab.plugin.settings.eventKitHelperPath = "/private/tmp/owned-helper";
+  h.tab.plugin.calendarHelperProtocolStatus = "unchecked";
+  h.tab.plugin.checkCalendarHelperProtocol = async () => { versions += 1; };
+  h.tab.plugin.refreshExternalCalendars = async () => { reads += 1; };
+  h.tab.renderCalendarSection(h.container);
+  const row = h.rows.findLast((item) => item.name === "Calendar helper not checked");
+  assert.ok(row);
+  await row.buttons.find((button) => button.label === "Check helper")!.click();
+  assert.equal(versions, 1);
+  assert.equal(reads, 0);
+});
+
+test("Calendar status states preserve feedback and recovery controls under DOM class-token rules", async (t) => {
+  const cases = [
+    { discovery: "ready", protocol: "unchecked", available: true, title: "Calendar component found; not verified", statusClass: "" },
+    { discovery: "unknown", protocol: "unchecked", available: false, title: "Calendar setup not verified", statusClass: "" },
+    { discovery: "ready", protocol: "compatible", available: true, title: "Calendar connection", statusClass: "is-ready" },
+    { discovery: "missing", protocol: "unchecked", available: false, title: "Calendar component not installed", statusClass: "is-unavailable" },
+  ];
+  for (const state of cases) {
+    await t.test(state.title, () => {
+      const h = createHarness(["renderCalendarSection"]);
+      h.tab.plugin.calendarHelperProtocolStatus = state.protocol;
+      h.tab.plugin.calendarHelperDiscovery = () => ({ status: state.discovery });
+      h.tab.plugin.hasEventKitHelper = () => state.available;
+      h.tab.plugin.calendarFeedback = { tone: "neutral", message: "The last component check remains visible.", at: Date.now() };
+
+      h.tab.renderCalendarSection(h.container);
+
+      const connection = h.row(state.title);
+      assert.ok(connection.settingEl.classes.has("omd-settings-calendar-status"));
+      assert.equal(connection.settingEl.classes.has("is-ready"), state.statusClass === "is-ready");
+      assert.equal(connection.settingEl.classes.has("is-unavailable"), state.statusClass === "is-unavailable");
+      const renderedText = (element: Element): string => [element.textContent, ...element.children.map(renderedText)].join("\n");
+      assert.match(renderedText(h.container), /The last component check remains visible\./u);
+      assert.match(renderedText(h.container), /Advanced Calendar helper/u);
+      assert.equal(h.row("Default calendar").dropdowns[0]!.value, "");
+      assert.equal(h.row("Helper override").texts[0]!.value, "");
+      assert.equal(h.saveCalls(), 0);
+    });
+  }
+});
+
+test("Calendar installation recheck keeps its feedback and override after a verified component becomes unchecked", async () => {
+  const h = createHarness(["renderCalendarSection"]);
+  let rescans = 0;
+  let calendarReads = 0;
+  h.tab.plugin.checkCalendarCompanion = (afterInstallation: boolean) => {
+    assert.equal(afterInstallation, true);
+    rescans += 1;
+    h.tab.plugin.calendarHelperProtocolStatus = "unchecked";
+    h.tab.plugin.calendarFeedback = { tone: "neutral", message: "Component found; protocol and Calendar access are not verified.", at: Date.now() };
+  };
+  h.tab.plugin.refreshExternalCalendars = async () => { calendarReads += 1; };
+  h.tab.renderCalendarSection(h.container);
+  await h.row("Calendar connection").buttons.find((button) => button.label === "Recheck after installation")!.click();
+
+  assert.equal(rescans, 1);
+  assert.equal(calendarReads, 0);
+  assert.ok(h.row("Calendar component found; not verified").buttons.find((button) => button.label === "Check helper"));
+  const renderedText = (element: Element): string => [element.textContent, ...element.children.map(renderedText)].join("\n");
+  assert.match(renderedText(h.container), /Component found; protocol and Calendar access are not verified\./u);
+  assert.match(renderedText(h.container), /Advanced Calendar helper/u);
+  assert.equal(h.row("Default calendar").dropdowns[0]!.value, "");
+  assert.equal(h.row("Helper override").texts[0]!.value, "");
+});
+
+test("WS8.7 native recovery controls pass explicit recheck intent without installation side effects", async () => {
+  const h = createHarness(["answerProviderStatusSetting", "modelReadinessRail", "renderCalendarSection"]);
+  const calls: unknown[] = [];
+  h.tab.runAiSetupAction = async (action: () => Promise<void>) => await action();
+  h.tab.plugin.checkLocalAiConnection = async (context: unknown) => { calls.push(context); };
+  h.tab.plugin.checkCalendarCompanion = (afterInstallation: unknown) => { calls.push(afterInstallation); };
+  h.tab.plugin.hasEventKitHelper = () => false;
+  h.tab.answerProviderStatusSetting(h.container, "ollama");
+  await h.row("Answer setup").buttons.find((button) => button.label === "Recheck after installation")!.click();
+  h.tab.modelReadinessRail(h.container, "Answer model", { model: "qwen3:4b-instruct", code: "unchecked", detail: "Not verified" });
+  await h.row("Verify answer model").buttons.find((button) => button.label === "Recheck after model download")!.click();
+  h.tab.renderCalendarSection(h.container);
+  await h.row("Calendar component not installed").buttons.find((button) => button.label === "Recheck after installation")!.click();
+  assert.deepEqual(calls, ["ollama", "models", true]);
+  assert.equal(h.saveCalls(), 0);
+  assert.deepEqual(h.tab.plugin.settings.selectedCalendarIds, []);
 });
 
 test("Check setup remains permission-free when the external installation finishes after rendering", async () => {
@@ -689,14 +793,16 @@ test("Check setup remains permission-free when the external installation finishe
   h.tab.plugin.calendarHelperProtocolStatus = "unchecked";
   h.tab.plugin.checkCalendarCompanion = () => { rescans += 1; };
   h.tab.plugin.refreshExternalCalendars = async () => { reads += 1; };
+  h.tab.plugin.checkCalendarHelperProtocol = async () => { h.tab.plugin.calendarHelperProtocolStatus = "compatible"; };
   h.tab.renderCalendarSection(h.container);
   const check = h.row("Calendar component not installed").buttons.find((button) => button.label === "Check setup")!;
   available = true;
   await check.click();
   assert.equal(rescans, 1);
   assert.equal(reads, 0, "the old Check setup action must never become an implicit Calendar connection");
-  const ready = h.rows.findLast((row) => row.name === "Calendar component ready");
-  const connect = ready?.buttons.find((button) => button.label === "Connect Apple Calendar");
+  const found = h.row("Calendar component found; not verified");
+  await found.buttons.find((button) => button.label === "Check helper")!.click();
+  const connect = h.row("Calendar connection").buttons.find((button) => button.label === "Connect Apple Calendar");
   assert.ok(connect);
   await connect.click();
   assert.equal(reads, 1);

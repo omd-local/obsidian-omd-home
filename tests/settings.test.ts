@@ -767,11 +767,14 @@ test("Calendar helper override reports readiness without waiting for a manual re
   assert.match(automaticReady.overrideDescription, /Automatic helper ready/u);
 
   const unchecked = present("", "/vault/.obsidian/plugins/omd-home/omd-eventkit", true, false, "unchecked");
-  assert.equal(unchecked.connectionName, "Calendar component ready");
+  assert.equal(unchecked.connectionName, "Calendar component found; not verified");
   assert.equal(unchecked.statusClass, "");
-  assert.equal(unchecked.buttonText, "Connect Apple Calendar");
+  assert.equal(unchecked.buttonText, "Check helper");
   assert.match(unchecked.connectionDescription, /protocol.*calendar names and sources/iu);
-  assert.match(unchecked.connectionDescription, /macOS may ask for Full Access/iu);
+  assert.match(unchecked.connectionDescription, /without requesting Calendar access/iu);
+  const unknown = present("", "", false, false, "unchecked", "unknown");
+  assert.equal(unknown.connectionName, "Calendar setup not verified");
+  assert.doesNotMatch(unknown.connectionDescription, /not installed/iu);
 
   const incompatible = present("", "/vault/.obsidian/plugins/omd-home/omd-eventkit", true, false, "incompatible");
   assert.equal(incompatible.connectionName, "Update Calendar component");
@@ -894,6 +897,7 @@ function loadCalendarHelperPresentation(fileSource: string): (
   available: boolean,
   checking?: boolean,
   protocolStatus?: "unchecked" | "compatible" | "incompatible",
+  discoveryStatus?: "ready" | "missing" | "incompatible" | "unknown",
 ) => {
   custom: boolean;
   connectionName: string;
@@ -910,6 +914,7 @@ function loadCalendarHelperPresentation(fileSource: string): (
     "available",
     "checking",
     "protocolStatus",
+    "discoveryStatus",
     body.slice(1, -1),
   ) as ReturnType<typeof loadCalendarHelperPresentation>;
 }
