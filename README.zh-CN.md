@@ -10,7 +10,7 @@
 
 **本地优先 · AI 可选 · 出处可追溯 · 人工审阅**
 
-[**获取 OMD Home**](https://community.obsidian.md/plugins/omd-home) · [Mac 安装](https://omd-docs.shionshine.workers.dev/zh/install/) · [看看怎么用（两分钟视频）](https://www.youtube.com/watch?v=iV4kTw7-z4c)
+[**获取 OMD Home**](https://community.obsidian.md/plugins/omd-home) · [Mac 安装](https://omd-docs.shionshine.workers.dev/zh/install/) · [看看怎么用（两分钟视频）](https://www.youtube.com/watch?v=6Nz8RxuUlZI)
 
 OMD Home 0.2.9 · Obsidian 桌面版 1.11.4+ · Capture 需要独立安装的 [OMD Engine](https://github.com/omd-local/markdown-everything)。基础采集和审阅无需 AI 账号。
 
