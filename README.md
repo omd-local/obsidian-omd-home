@@ -10,7 +10,7 @@ Save articles, PDFs and other sources as Markdown in your own vault. Review them
 
 **Local-first · AI optional · Source traceability · Human review**
 
-[**Get OMD Home**](https://community.obsidian.md/plugins/omd-home) · [Install on Mac](https://omd-docs.shionshine.workers.dev/install/) · [See it in action (2 min)](https://www.youtube.com/watch?v=My4fUUdLzPg)
+[**Get OMD Home**](https://community.obsidian.md/plugins/omd-home) · [Install on Mac](https://omd-docs.shionshine.workers.dev/install/) · [See it in action (2 min)](https://www.youtube.com/watch?v=l4aPRBI1nfQ)
 
 OMD Home 0.2.9 · Obsidian desktop 1.11.4+ · Capture uses the separately installed [OMD Engine](https://github.com/omd-local/markdown-everything). Basic capture and review need no AI account.
 
